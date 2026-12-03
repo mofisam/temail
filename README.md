@@ -1,0 +1,278 @@
+# Temail (working name)
+
+Bulk email platform: PHP 8.2+, MySQL (mysqli), Bootstrap 5, plain MVC (no framework).
+
+**Built so far (modules 1-4):** MVC core, installer, login/register, token licensing bound to a domain, vendor admin (tokens, users, plans),
+settings (profile, SMTP sending accounts with test email, receiving mailboxes), contacts & groups (CRUD, bulk actions, CSV import/export, suppression).
+**Next:** templates, campaigns & scheduling (cron), tracking/bounces, inbox.
+
+## Settings, contacts and mail engine (added in part 2)
+
+- **SMTP accounts** (Settings → Sending): host/port/encryption/login, daily and hourly limits, default sender, **Send test** button
+  (shows the server's real reply). Passwords are stored encrypted (AES-256-GCM, key = `APP_KEY` in `.env`;
+  do not change that key after saving accounts or the saved passwords become unreadable).
+- **Mailboxes** (Settings → Receiving): IMAP login test works now; syncing mail into the inbox arrives with the inbox module.
+  Uses a built-in IMAP client, so the PHP `imap` extension is not required (it was removed from PHP core in 8.4).
+- **Safety:** SMTP/IMAP hosts that resolve to private or loopback addresses are refused (stops the server being pointed at your internal network).
+  For local development only, set `'allow_private_hosts' => true` in `config/config.php`. Set `'smtp_verify_peer' => false` only if a
+  provider uses a self-signed certificate.
+- **Contacts:** search, filter by status/group, sort, bulk add/remove group, unsubscribe/resubscribe, delete. Custom fields are
+  `key=value` lines and become merge tags (`{{city}}`) in templates.
+- **CSV import:** needs an `email` header; `first_name`, `last_name`, `phone`, `company` are recognised, any other column becomes a custom field.
+  Duplicates and invalid emails are skipped and counted. Anyone who previously unsubscribed or bounced is imported as not-emailable, so importing never re-subscribes anyone.
+- **Plan limits** (contacts, SMTP accounts) are enforced. Team members work inside their owner's data but cannot change SMTP/mailbox settings.
+
+## Templates and campaigns (added in part 3)
+
+- **Templates**: HTML editor with live preview, merge tags (`{{first_name}}`, `{{first_name|friend}}`, custom fields) and four starter layouts.
+- **Campaigns**: pick template, groups and sending account; save as draft, send as soon as possible, or schedule (your time zone, stored as UTC); optional repeat daily/weekly/monthly.
+- **Sending runs from cron, every minute**, otherwise nothing is ever sent:
+
+```
+* * * * * /usr/bin/php /full/path/to/temail/cron/send_queue.php >> /dev/null 2>&1
+```
+
+- Throttling per campaign (emails per run, pause between emails) plus per-account hourly/daily limits and the plan's monthly limit.
+- Failed sends retry after 5, 15 and 60 minutes (3 attempts). Bad addresses are suppressed; a wrong SMTP password pauses the campaign.
+- **Tracking and unsubscribe**: open pixel, click redirect and a one-click unsubscribe link (also sent as `List-Unsubscribe` headers). These need the correct `base_url`, which the installer takes from the domain you install on. Public routes: `/t/o/..`, `/t/c/..`, `/u/..`.
+- **Existing installs**: run `database/migrations/003_campaign_last_error.sql` once.
+- Status meanings: *Sent* = the receiving server accepted it; *Delivered* = confirmed by an open or click; *Bounced* = a failure report came back (see part 4).
+
+## Inbox and bounces (added in part 4)
+
+- **Second cron job** (receiving mail). Every 5 minutes is enough; the inbox also has a "Check mail" button:
+
+```
+*/5 * * * * /usr/bin/php /full/path/to/temail/cron/fetch_mail.php >> /dev/null 2>&1
+```
+
+- Add a mailbox under **Settings → Mailboxes** (IMAP). It is read-only on the server: nothing is deleted or marked read there. The first sync imports the latest 50 messages, later syncs only new ones.
+- **Bounce detection**: failure reports (standard delivery-status reports and old-style text bounces) are matched to the campaign recipient by Message-ID. A hard bounce marks the recipient and contact as bounced and adds the address to the suppression list. Soft bounces (mailbox full, blocked as spam, temporary) are recorded, and the third soft bounce for one address counts as hard. Out-of-office replies are ignored. For this to work, set the mailbox of your **sending address** to "Inbox and bounce notices".
+- **Inbox**: folders, star, search, bulk actions, conversation threads, replies from the right sending account, and replies to a campaign are flagged. Received HTML is shown in a locked-down sandbox; remote images are blocked until you click "Show images".
+- **Not included yet**: downloading attachments (they are listed as "had attachments"), POP3 (IMAP only), and sending with attachments from the inbox.
+- **Existing installs**: run `database/migrations/004_inbox.sql` once.
+
+## Sign-up forms, reports and the do-not-email list (added in part 5)
+
+- **Forms** (menu: Forms): create a form, choose the group new subscribers join, and share the hosted link, an iframe, or a plain HTML form. The public pages live at `/f/{key}` and need no login.
+- **Double opt-in** (on by default): the person gets an email through your *default sending account* and is only subscribed after clicking the link (links expire after 7 days). Until then the contact shows as *Pending* and is never emailed. Add at least one sending account and make sure `base_url` is right, otherwise confirmation emails cannot be sent (failures are written to the activity log as `form.confirm_failed`).
+- **Abuse protection**: hidden honeypot field, 8 submissions per IP per 10 minutes, one confirmation email per address per 10 minutes, identical answers whether or not an address already exists, bounced/complained/blocked addresses silently ignored, and anyone who unsubscribed can only return through a confirmation link.
+- **Reports**: totals, per-day chart, per-campaign table, clicked links, recent bounces and contact counts for the last 7, 30 or 90 days.
+- **Do-not-email list** (Reports → Do-not-email list): search, block addresses by hand, and remove unsubscribed/manual entries. Bounces and complaints are protected and cannot be removed.
+- **Existing installs**: run `database/migrations/005_signup_forms.sql` once.
+- The sign-up pages are the only places that may be framed by other websites; everything else sends `X-Frame-Options: SAMEORIGIN`.
+
+## Autoresponders (added in part 6)
+
+- **Autoresponders** (menu): a welcome series that starts when someone joins a group, however they join (sign-up form, import, added by hand). Up to 10 emails; each waits N hours after the previous one (24 = 1 day). Anyone who unsubscribes, bounces or is blocked leaves the series.
+- **Third cron job**, and the sender must keep running too, because the sender does the actual delivery:
+
+```
+*/5 * * * * /usr/bin/php /full/path/to/temail/cron/autoresponders.php >> /dev/null 2>&1
+```
+
+- By default only people who join **after** the autoresponder is created are included; tick "Also start it for people already in the group" when creating it to include everyone. That choice cannot be changed later.
+- Every email in a series has its own hidden campaign, so tracking, unsubscribe links, throttling, plan limits, retries, bounce handling and reports all work as for normal campaigns. Their reports are on the autoresponder's edit page and in Reports; they are not listed under Campaigns.
+- Template edits apply to emails sent from then on. If a step's sending account has a problem (for example a wrong password) it pauses itself and is retried every 30 minutes.
+- Deleting an autoresponder keeps the reports of what it already sent (shown as cancelled campaigns).
+- **Existing installs**: run `database/migrations/006_autoresponders.sql` once.
+
+## Install
+
+1. Upload the project. Point the web root at `public/`.
+   On shared hosting where you cannot change the web root, the root `.htaccess` forwards everything to `public/`.
+2. Make `config/` and `storage/` writable by PHP.
+3. Create an **empty** MySQL database and user.
+4. Open `https://your-domain/install`, fill in the database and your super admin account.
+   The installer imports `database/schema.sql`, writes `.env` (passwords and keys) and `config/config.php` (non-secret settings) and locks itself.
+5. Sign in, go to **Plans** (edit the three seeded ones if needed), then **License tokens → Generate**.
+
+## How licensing works
+
+- Only the super admin (you) can generate tokens. Format: `TM-XXXXX-XXXXX-XXXXX-XXXXX` (100 bits of randomness).
+- Only a SHA-256 hash is stored. The raw token is displayed **once** after generation. Copy it then.
+- A customer registers with a token (or enters one later under **License**). On first use the token is
+  bound to the domain the app is running on and the expiry clock starts (plan duration; blank = lifetime).
+- Every request re-checks: token active, not expired, not suspended/revoked, and activated for the **current domain**.
+  Failing any check sends the user to the License page. Super admins are exempt.
+- Admin actions per token: suspend, reactivate, revoke, reset domain binding (lets the holder move domains), extend by days, delete (unused only).
+- "Domains per token" lets one token cover several domains. Default is 1.
+- To force a fixed domain instead of using the Host header, set `license.domain` in `config/config.php`.
+
+### Be aware
+This is a self-contained check. If customers receive the source code and run it on their own server, a
+determined person can edit the check out. For that case you would need a remote license server that each
+install calls; the current design is solid when **you** host the app and customers only log in.
+
+## Security built in
+
+Prepared statements everywhere, Argon2id passwords, CSRF tokens on every POST, session fixation protection,
+HttpOnly/SameSite cookies, account lockout (5 failures = 15 min) and per-IP throttling, security headers,
+output escaping, private folders blocked by `.htaccess`.
+Bootstrap/Icons load from the jsDelivr CDN; download them into `public/assets` if you need them offline.
+
+## Folder map
+
+```
+public/            web root: index.php (front controller), assets/
+app/Core/          Router, Database (mysqli), Model, Session, Csrf, View, Request, Config
+app/Controllers/   Auth, Dashboard, License, Install, Admin/{Token,User,Plan}
+app/Models/        User, Plan, LicenseToken, Setting, ActivityLog
+app/Services/      Auth, LicenseService
+app/Middleware/    Guest, Auth, License, Admin
+app/Views/         layouts, auth, license, dashboard, admin, install
+config/            config.php (generated, no secrets), config.sample.php
+.env              (generated) passwords and keys; copy .env.example to make one by hand
+database/          schema.sql
+cron/              (scheduled jobs: added with the campaign module)
+storage/           logs, uploads (not web-accessible)
+tests/             smoke.php
+```
+
+## Tests
+
+None of these need a database:
+
+```
+php tests/smoke.php        tokens, passwords, router patterns, helpers
+php tests/logic_test.php  merge tags, link tracking, sanitising, scheduling and retry rules
+php tests/inbox_test.php  mail parsing, bounce detection, safe display of received HTML
+php tests/signup_test.php  double opt-in tokens, confirmation email, report helpers
+php tests/autoresponder_test.php  sequence rules and timing
+php tests/mail_test.php    encryption, host guard, MIME builder, CSV, SMTP + IMAP clients against local fake servers
+php tests/views_test.php   renders every page with sample data and fails on any PHP warning
+php tests/routes_test.php  every route maps to a real controller method and sits behind the license check
+```
+
+## Part 7: API keys
+
+Other websites and apps can add contacts and read campaign stats. Owners create keys in **Settings → API** (shown once; only a SHA-256 hash is stored; max 10 per account; can be turned off or deleted).
+
+* Auth: `Authorization: Bearer mf_...` (or `X-API-Key`). Account must be active with a valid license (otherwise 402). 120 requests/minute per key (429 + `Retry-After`).
+* Endpoints (`/api/v1/`): `ping`, `groups`, `POST contacts` (upsert; groups must exist; never re-subscribes anyone who unsubscribed/bounced/complained; respects the plan's contact limit), `GET contacts/{email}`, `POST contacts/{email}/unsubscribe`, `GET campaigns`, `GET campaigns/{id}` (with stats).
+* Existing installs: run `database/migrations/007_api_keys.sql`.
+* Apache must pass the Authorization header; the shipped `.htaccess` files do it. On servers that still drop it, use `X-API-Key`.
+* Test: `php tests/api_test.php`.
+
+## Part 8: Attachments
+
+* **Campaigns:** attach up to 5 files (5 MB each, 10 MB total) on the campaign form. Everyone on the list gets the same files. Duplicating a campaign offers to copy its files. Files are removed when you delete the campaign or untick them while editing. "Send test" includes them. If a file goes missing from the server, the campaign pauses with a clear message instead of sending without it.
+* **Blocked file types** (.exe, .js, .bat, .scr, .jar, .iso …) cannot be attached; mail providers reject them anyway.
+* **Inbox:** attachments of received mail are saved during mail sync (up to 10 MB each, 25 MB per message; bigger ones are listed as "too large to keep"). Messages fetched before this update only show a notice. Downloads are always forced (never opened inside the app) and risky types carry a warning badge. Messages larger than about 14 MB are not fully downloaded, so their attachments are not kept.
+* **Compose:** you can attach files to replies and new messages; the Sent copy keeps them.
+* **Storage:** `storage/uploads/{campaigns|inbox}/{account id}/{random name}`; never web-accessible. Back this folder up with the database. Deleting a message from Trash, a campaign or a mailbox deletes its files too.
+* **Server limits:** `public/.user.ini` raises PHP's upload limits (works on PHP-FPM/CGI hosting). If uploads fail with "too large", raise `upload_max_filesize` (8M) and `post_max_size` (20M) in php.ini or your hosting panel.
+* Existing installs: run `database/migrations/008_attachments.sql`.
+* Test: `php tests/attachment_test.php`.
+
+## Part 9: Go-live checklist, setup check and deliverability
+
+**In the app (Settings):**
+* **Setup check** tests PHP version and extensions, writable folders, HTTPS, debug mode, the installer lock, the saved site address, upload limits and whether the three cron jobs have run recently. It also prints the exact cron lines for your server.
+* **Deliverability** looks up the SPF, DKIM (give it your selector) and DMARC records of your sending domains and explains what to fix. It only checks domains of your own sending accounts.
+
+**Before you sell or share it:**
+1. Use a domain with a valid HTTPS certificate; point the web root at `public/` (or use the root `.htaccess` on shared hosting).
+2. Install, then open Settings → Setup check until nothing is red.
+3. Add the three cron jobs (`send_queue` every minute, `fetch_mail` and `autoresponders` every 5 minutes).
+4. Keep `APP_DEBUG` false (or `debug` false in `config/config.php`). Delete the `tests/` folder on the live server.
+5. Make a first super-admin token, activate it, and test the whole flow with a real SMTP account: send a test, run a tiny campaign to your own address, reply from the inbox.
+6. Set up SPF, DKIM and DMARC for the sending domain (Settings → Deliverability).
+7. Back up the database and `storage/uploads/` regularly.
+8. Run the SQL migrations `003`–`008` in `database/migrations/` if you upgraded from an earlier part.
+
+**Known limits** (worth telling customers): IMAP only for receiving (no POP3); the domain-bound token only protects you if the vendor hosts the app; for a self-hosted product you need a remote license server; the database code was written without access to MySQL, so run through every screen once after installing and report any SQL errors.
+
+## Part 10: Two editions (your hosted site and customers' self-hosted copies)
+
+One code base, two packages made by `tools/build_editions.php`:
+
+| | **Hosted edition** (your site) | **Self-hosted edition** (customers) |
+|---|---|---|
+| Vendor admin (tokens, plans, users) | yes | **not in the files** |
+| Registration | per your settings | closed; the installer creates one owner |
+| License check | own database | asks **your** server; trusts only answers **signed** with your key |
+| License server (`/api/license/v1/...`) | yes | not in the files |
+| Needs | database | database + cron `license_check.php` + internet access to your site |
+
+### How the self-hosted license works
+1. You create a token in **Admin → License tokens** and choose **"In a customer's own installation (self-hosted)"**. Tokens only work in the edition they were made for.
+2. The customer installs their copy, logs in and enters the token on the License page. Their copy sends the token, its domain and a random installation id to `https://your-site/api/license/v1/activate`.
+3. Your server applies the same rules as before (status, expiry, number of domains) and answers with a message **signed with your private key (Ed25519)**. The answer contains the plan limits, so a customer cannot raise their own limits.
+4. The copy stores the signed answer and re-checks the signature on every request. `cron/license_check.php` re-confirms every 6 hours. An answer stays valid for **3 days**, so a short outage of either side does not stop sending.
+5. Suspend or revoke a token, or let it expire, and the copy locks at its next check (within about 6 hours). **Reset domain** in the admin frees a token to be activated on another domain. Customers can also press **Release license** on their License page.
+6. The signed answer is bound to the token, domain, installation and a one-time random value, so an old answer cannot be replayed and an answer cannot be copied to another site. A wrong system clock is detected.
+
+### One-time setup on your hosted site
+```
+php tools/make_license_keys.php --write      # existing installs; new installs make the keys automatically
+mysql ... < database/migrations/009_editions.sql   # existing installs only
+php tools/build_editions.php --server=https://your-site.com
+```
+This writes `dist/temail-hosted.zip` and `dist/temail-selfhosted.zip`. The build **stops** if the customer package would contain vendor code or a secret. Send customers only the self-hosted zip. Rebuild it whenever you release an update.
+
+**Never lose or change the private key** (`LICENSE_PRIVATE_KEY` in `.env`; back it up). Changing it locks out every installed customer. Your site must stay reachable at the address you built in; that address is inside every customer package.
+
+### Customer installation
+Upload the self-hosted zip, point the web root at `public/`, open the site, run the installer, sign in, enter the token on the License page, and add the cron lines shown under Settings → Setup check (four, including the license check).
+
+### What this does and does not protect
+It stops token sharing and sharing of the files, because a copy without a valid, signed, domain-bound confirmation locks, and customers cannot forge your signatures. It cannot stop a **skilled developer who edits the PHP files** to remove the check: any PHP source you hand over can be changed. If that matters to you, additionally encode the self-hosted package with a PHP encoder (ionCube or SourceGuardian) before you ship it, and keep valuable features server-side behind your API. The domain binding on the hosted edition is fully enforced because you control that code.
+
+### Customer guide and monitoring
+`docs/CUSTOMER_INSTALL.md` ships in both packages: give it to customers. **Admin → Installations** lists every self-hosted copy with its domain, customer, plan, version and last check-in, and flags copies that went silent (they lock themselves after 3 days).
+
+### Tests
+`php tests/edition_test.php` covers signatures, the server rules, replay and tamper attempts, offline grace, revocation, domain moves, and the customer client against an in-memory fake vendor. The database parts of the license server (`LicenseServer.php`) have not been run against real MySQL.
+
+## Part 11: Updates (versions and database migrations)
+
+* The release number lives in `app/version.php`. Customers see it under **Settings → Updates**, and a self-hosted copy reports it to your license server (visible under Admin → Installations).
+* Every database change is a numbered file in `database/migrations/` (`010_something.sql`: only `ALTER TABLE` / `CREATE TABLE` / index statements). The installer marks all existing files as applied; **Settings → Updates** (or `php cron/migrate.php`) applies the new ones, once each, in order. "Already exists" errors count as done, so installs that ran earlier files by hand upgrade cleanly. If a statement fails, the update stops and shows the file and message; nothing after it runs. MySQL cannot roll back schema changes, so tell customers to back up first.
+* When the files are newer than the database, the owner sees a yellow "database update is waiting" bar on every page.
+
+### Shipping a new version
+1. Make your code changes; if the database changes, add the next numbered migration file **and** update `database/schema.sql` the same way (fresh installs use the schema, upgrades use the migration).
+2. Raise the number in `app/version.php`.
+3. Run `php tests/update_test.php` (it checks the migration files and that `schema.sql` is in step) and the other tests.
+4. `php tools/build_editions.php --server=https://your-site.com`, then give customers the new self-hosted zip. Upgrade your own hosted site the same way.
+* Hosted-only migrations (those touching vendor tables) are excluded from the customer package by the build tool's list; list a file in `VENDOR_ONLY` inside `tools/build_editions.php` if you add one.
+* Test: `php tests/update_test.php`. The runner itself (`Migrator::run`) has not been run against real MySQL: try it on a copy of a database first.
+
+## Part 12 – Interface redesign
+
+New visual system in `public/assets/css/app.css` (Bootstrap is still the base): Harbour sidebar with grouped navigation, slim top bar, Lagoon/Signal palette, Bricolage Grotesque + Figtree (Google Fonts), automatic dark mode from the system setting, soft status badges, settings sub-navigation, split-screen sign-in pages. The dashboard now shows a 30-day delivery flow (sent → delivered → opened → clicked), a 14-day sending chart, plan usage meters, recent and scheduled campaigns, unread replies and a setup checklist that hides itself when done. No JavaScript behaviour changed.
+
+## Part 13 – Temail name, protecting self-hosted copies, Paystack
+
+**Name.** The product is now Temail (tokens start with `TM-`; old `MF-` tokens still work).
+
+**What a self-hosting customer can and cannot do.** They own the server, so they can read and edit anything on it. Temail is built so that this gets them very little:
+- *Editing the database does not unlock anything.* The license is an Ed25519-signed answer from your server, stored and re-verified on every request. Plan limits come from that signed answer, not from a table they can edit. Only your server holds the signing key; the customer package holds the public key only.
+- *Editing files is detected.* Each customer package contains `app/integrity.json`, a list of every program file (PHP, JS, CSS, SQL) with its hash, signed by you when you run `tools/build_editions.php`. On every license check the copy re-hashes its files and reports the result to your server. Admin → Installations shows **Intact / Modified / Unverified** per customer, with the changed file names. `.htaccess`, `config/config.php` and uploads are not counted, so normal server tuning is not flagged.
+- *Strict mode* (Admin → Installations): when on, a copy that reports modified files is refused its license at the next check (within hours; it also loses the 3-day grace). Leave it off until you have seen a few real reports.
+- *The license server address and your public key live in program code* (`app/license_anchor.php`), not in an editable config file, so pointing a copy at a fake license server is itself a reported file change.
+- *Domain binding and reset* work as before: one token, one domain, reset only by you.
+
+**Honest limit.** Anyone who controls PHP source can remove checks, including the reporting code. No PHP-only design can stop a skilled person from doing that; it can only make it visible, inconvenient and a breach of your licence terms. To raise the bar substantially, encode the customer package with **ionCube** or **SourceGuardian** after `build_editions.php` (encode `app/` and keep `app/integrity.json` and `app/license_anchor.php` as they are); the check still works on encoded files. Also put a licence agreement in front of every sale, and prefer licensing self-hosted copies by time and domain rather than by monthly email counts, because a copy that sends through its own SMTP can reset its own usage counters.
+
+**Paystack (hosted site only).**
+1. In the `.env` file on temail.com add `PAYSTACK_SECRET_KEY="sk_live_…"` and `PAYSTACK_CURRENCY="NGN"` (use an `sk_test_` key first).
+2. In the Paystack dashboard (Settings → API Keys & Webhooks) set the webhook URL to `https://temail.com/api/paystack/webhook`. Admin → Payments shows the exact address.
+3. Set a **price** on each plan (Admin → Plans). Plans priced 0 are not sold online.
+4. Run the update (Settings → Updates, or `php cron/migrate.php`) to create the new `payments` table.
+5. Customers go to `https://temail.com/buy`, choose a plan and either *hosted* or *my own domain*, and pay on Paystack. The token is created **only after** Paystack's API confirms the payment, with the exact amount and currency stored at checkout. It appears on the receipt page, which stays reachable through a private link. The browser return and the webhook both finish the order, and it can only be finished once.
+Not built: refunds (do them in Paystack, then revoke the token in Admin → Tokens), emailing the token (the receipt link is the delivery; Admin → Payments lets you find and resend it), and subscriptions (a plan with a duration is a one-off purchase; renewing is buying again).
+
+### Where secrets live (`.env`)
+Passwords and keys are **not** in code or in `config/config.php`. They are in a `.env` file in the project folder, one level above `public/`, so the web server never serves it:
+
+| `.env` name | What it is |
+|---|---|
+| `APP_KEY` | Encrypts stored SMTP/IMAP passwords. Never change it once data exists. |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` | Database login. |
+| `LICENSE_PRIVATE_KEY` | Vendor site only. Signs license answers. |
+| `PAYSTACK_SECRET_KEY`, `PAYSTACK_CURRENCY` | Vendor site only. |
+| `APP_DEBUG` | `true` only while developing. |
+
+The installer creates it (mode 640). To make one by hand copy `.env.example`. Real server environment variables with the same names override the file. Rules: keep `.env` out of git (already in `.gitignore`), never upload it into `public/`, never email it, and keep it when updating (upload new files over the old ones but do not replace `.env`). `tools/build_editions.php` never copies it and now stops the build if any of your secret values (license private key, app key, database password, Paystack key) appears in a customer package. Settings → Setup check warns if secrets are still in `config.php`, if `.env` is missing, or if it is world-readable. If you already installed with an earlier version, move `app_key`, the `db` password and `license.private_key` from `config/config.php` into `.env`, then delete them from `config.php`.

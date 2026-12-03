@@ -1,0 +1,248 @@
+<?php
+declare(strict_types=1);
+
+use App\Controllers\Admin\InstallationController;
+use App\Controllers\Admin\PaymentController;
+use App\Controllers\Admin\PlanController;
+use App\Controllers\BuyController;
+use App\Controllers\PaystackWebhookController;
+use App\Controllers\Admin\TokenController;
+use App\Controllers\Admin\UserController;
+use App\Controllers\ApiController;
+use App\Controllers\ApiKeyController;
+use App\Controllers\AuthController;
+use App\Controllers\AutoresponderController;
+use App\Controllers\CampaignController;
+use App\Controllers\ContactController;
+use App\Controllers\ContactImportController;
+use App\Controllers\DashboardController;
+use App\Controllers\DeliverabilityController;
+use App\Controllers\HealthController;
+use App\Controllers\GroupController;
+use App\Controllers\InboxController;
+use App\Controllers\PublicFormController;
+use App\Controllers\ReportController;
+use App\Controllers\SignupFormController;
+use App\Controllers\SuppressionController;
+use App\Controllers\InstallController;
+use App\Controllers\LicenseController;
+use App\Controllers\MailboxController;
+use App\Controllers\SettingsController;
+use App\Controllers\UpdateController;
+use App\Controllers\SmtpController;
+use App\Controllers\TemplateController;
+use App\Controllers\TrackingController;
+use App\Core\Config;
+use App\Core\Edition;
+use App\Controllers\LicenseServerController;
+use App\Core\Router;
+use App\Middleware\AdminMiddleware;
+use App\Middleware\AuthMiddleware;
+use App\Middleware\GuestMiddleware;
+use App\Middleware\LicenseMiddleware;
+
+return static function (Router $r): void {
+    if (!Config::installed()) {
+        $r->get('/install', [InstallController::class, 'show']);
+        $r->post('/install', [InstallController::class, 'run']);
+        return;
+    }
+
+    $selfHosted = Edition::selfHosted();
+    $guest   = [GuestMiddleware::class];
+    $auth    = [AuthMiddleware::class];
+    $licensed = [AuthMiddleware::class, LicenseMiddleware::class];
+    $admin   = [AuthMiddleware::class, AdminMiddleware::class];
+
+    $r->get('/', [AuthController::class, 'home']);
+
+    // Public sign-up pages (visitors of the customer's website: no session, no login, no license check).
+    // POSTs are CSRF-exempt because the form is embedded on other sites; honeypot, per-IP limits and double opt-in protect them.
+    $r->get('/f/confirm/{token:s}', [PublicFormController::class, 'confirmPage']);
+    $r->post('/f/confirm/{token:s}', [PublicFormController::class, 'confirm'], [], false);
+    $r->get('/f/{key:s}', [PublicFormController::class, 'show']);
+    $r->post('/f/{key:s}', [PublicFormController::class, 'submit'], [], false);
+
+    // Public tracking endpoints (recipients' mail apps; no session, no login, no license check)
+    $r->get('/t/o/{tid:s}', [TrackingController::class, 'open']);
+    $r->get('/t/c/{tid:s}/{lid}', [TrackingController::class, 'click']);
+    $r->get('/u/{tid:s}', [TrackingController::class, 'unsubscribePage']);
+    // RFC 8058 one-click unsubscribe is a POST from a mail server with no session, so no CSRF token exists.
+    // Safe: the 128-bit tracking id is the credential and the action only ever unsubscribes.
+    $r->post('/u/{tid:s}', [TrackingController::class, 'unsubscribe'], [], false);
+
+    // JSON API (key-authenticated; no session, no CSRF, license checked inside the controller)
+    $r->get('/api/v1/ping', [ApiController::class, 'ping']);
+    $r->get('/api/v1/groups', [ApiController::class, 'groups']);
+    $r->post('/api/v1/contacts', [ApiController::class, 'addContact'], [], false);
+    $r->get('/api/v1/contacts/{email:s}', [ApiController::class, 'getContact']);
+    $r->post('/api/v1/contacts/{email:s}/unsubscribe', [ApiController::class, 'unsubscribeContact'], [], false);
+    $r->get('/api/v1/campaigns', [ApiController::class, 'campaigns']);
+    $r->get('/api/v1/campaigns/{id}', [ApiController::class, 'getCampaign']);
+
+    // License server for self-hosted copies (hosted edition only; the customer package does not contain this code)
+    if (!$selfHosted) {
+        $r->post('/api/license/v1/{action:s}', [LicenseServerController::class, 'handle'], [], false);
+
+        // Paystack checkout (public) and webhook (signature-checked, no session, no CSRF)
+        $r->get('/buy', [BuyController::class, 'show']);
+        $r->post('/buy', [BuyController::class, 'checkout']);
+        $r->get('/pay/return/{key:s}', [BuyController::class, 'receipt']);
+        $r->post('/api/paystack/webhook', [PaystackWebhookController::class, 'handle'], [], false);
+    }
+
+    // Authentication
+    $r->get('/login', [AuthController::class, 'showLogin'], $guest);
+    $r->post('/login', [AuthController::class, 'login'], $guest);
+    if (!$selfHosted) { // a customer's copy has one owner, created by the installer
+        $r->get('/register', [AuthController::class, 'showRegister'], $guest);
+        $r->post('/register', [AuthController::class, 'register'], $guest);
+    }
+    $r->post('/logout', [AuthController::class, 'logout'], $auth);
+
+    // License activation (no LicenseMiddleware: this is where blocked users land)
+    $r->get('/license', [LicenseController::class, 'show'], $auth);
+    $r->post('/license/activate', [LicenseController::class, 'activate'], $auth);
+    if ($selfHosted) {
+        $r->post('/license/check', [LicenseController::class, 'checkNow'], $auth);
+        $r->post('/license/release', [LicenseController::class, 'release'], $auth);
+    }
+
+    // App (needs a valid license)
+    $r->get('/dashboard', [DashboardController::class, 'index'], $licensed);
+
+    // Settings
+    $r->get('/settings', [SettingsController::class, 'index'], $licensed);
+    $r->post('/settings/profile', [SettingsController::class, 'updateProfile'], $licensed);
+    $r->post('/settings/password', [SettingsController::class, 'updatePassword'], $licensed);
+
+    $r->get('/settings/updates', [UpdateController::class, 'index'], $licensed);
+    $r->post('/settings/updates/run', [UpdateController::class, 'run'], $licensed);
+    $r->get('/settings/health', [HealthController::class, 'index'], $licensed);
+    $r->get('/settings/deliverability', [DeliverabilityController::class, 'index'], $licensed);
+    $r->post('/settings/deliverability', [DeliverabilityController::class, 'check'], $licensed);
+
+    $r->get('/settings/api', [ApiKeyController::class, 'index'], $licensed);
+    $r->post('/settings/api', [ApiKeyController::class, 'store'], $licensed);
+    $r->post('/settings/api/{id}/toggle', [ApiKeyController::class, 'toggle'], $licensed);
+    $r->post('/settings/api/{id}/delete', [ApiKeyController::class, 'destroy'], $licensed);
+
+    $r->get('/settings/smtp', [SmtpController::class, 'index'], $licensed);
+    $r->get('/settings/smtp/create', [SmtpController::class, 'create'], $licensed);
+    $r->post('/settings/smtp', [SmtpController::class, 'store'], $licensed);
+    $r->get('/settings/smtp/{id}/edit', [SmtpController::class, 'edit'], $licensed);
+    $r->post('/settings/smtp/{id}', [SmtpController::class, 'update'], $licensed);
+    $r->post('/settings/smtp/{id}/test', [SmtpController::class, 'test'], $licensed);
+    $r->post('/settings/smtp/{id}/delete', [SmtpController::class, 'destroy'], $licensed);
+
+    $r->get('/settings/mailboxes', [MailboxController::class, 'index'], $licensed);
+    $r->get('/settings/mailboxes/create', [MailboxController::class, 'create'], $licensed);
+    $r->post('/settings/mailboxes', [MailboxController::class, 'store'], $licensed);
+    $r->get('/settings/mailboxes/{id}/edit', [MailboxController::class, 'edit'], $licensed);
+    $r->post('/settings/mailboxes/{id}', [MailboxController::class, 'update'], $licensed);
+    $r->post('/settings/mailboxes/{id}/test', [MailboxController::class, 'test'], $licensed);
+    $r->post('/settings/mailboxes/{id}/toggle', [MailboxController::class, 'toggle'], $licensed);
+    $r->post('/settings/mailboxes/{id}/delete', [MailboxController::class, 'destroy'], $licensed);
+
+    // Contacts
+    $r->get('/contacts', [ContactController::class, 'index'], $licensed);
+    $r->get('/contacts/create', [ContactController::class, 'create'], $licensed);
+    $r->post('/contacts', [ContactController::class, 'store'], $licensed);
+    $r->get('/contacts/import', [ContactImportController::class, 'form'], $licensed);
+    $r->post('/contacts/import', [ContactImportController::class, 'run'], $licensed);
+    $r->get('/contacts/export', [ContactImportController::class, 'export'], $licensed);
+    $r->post('/contacts/bulk', [ContactController::class, 'bulk'], $licensed);
+    $r->get('/contacts/{id}/edit', [ContactController::class, 'edit'], $licensed);
+    $r->post('/contacts/{id}', [ContactController::class, 'update'], $licensed);
+    $r->post('/contacts/{id}/delete', [ContactController::class, 'destroy'], $licensed);
+
+    // Groups
+    $r->get('/groups', [GroupController::class, 'index'], $licensed);
+    $r->post('/groups', [GroupController::class, 'store'], $licensed);
+    $r->post('/groups/{id}', [GroupController::class, 'update'], $licensed);
+    $r->post('/groups/{id}/delete', [GroupController::class, 'destroy'], $licensed);
+
+    // Inbox (receive and reply)
+    $r->get('/inbox', [InboxController::class, 'index'], $licensed);
+    $r->get('/inbox/compose', [InboxController::class, 'compose'], $licensed);
+    $r->post('/inbox/send', [InboxController::class, 'send'], $licensed);
+    $r->post('/inbox/sync', [InboxController::class, 'sync'], $licensed);
+    $r->post('/inbox/bulk', [InboxController::class, 'bulk'], $licensed);
+    $r->get('/inbox/attachment/{id}', [InboxController::class, 'attachment'], $licensed);
+    $r->get('/inbox/{id}', [InboxController::class, 'show'], $licensed);
+    $r->post('/inbox/{id}/star', [InboxController::class, 'star'], $licensed);
+    $r->post('/inbox/{id}/move', [InboxController::class, 'move'], $licensed);
+    $r->post('/inbox/{id}/unread', [InboxController::class, 'markUnread'], $licensed);
+
+    // Autoresponders
+    $r->get('/autoresponders', [AutoresponderController::class, 'index'], $licensed);
+    $r->get('/autoresponders/create', [AutoresponderController::class, 'create'], $licensed);
+    $r->post('/autoresponders', [AutoresponderController::class, 'store'], $licensed);
+    $r->get('/autoresponders/{id}/edit', [AutoresponderController::class, 'edit'], $licensed);
+    $r->post('/autoresponders/{id}', [AutoresponderController::class, 'update'], $licensed);
+    $r->post('/autoresponders/{id}/delete', [AutoresponderController::class, 'destroy'], $licensed);
+
+    // Sign-up forms
+    $r->get('/forms', [SignupFormController::class, 'index'], $licensed);
+    $r->get('/forms/create', [SignupFormController::class, 'create'], $licensed);
+    $r->post('/forms', [SignupFormController::class, 'store'], $licensed);
+    $r->get('/forms/{id}/edit', [SignupFormController::class, 'edit'], $licensed);
+    $r->post('/forms/{id}', [SignupFormController::class, 'update'], $licensed);
+    $r->post('/forms/{id}/delete', [SignupFormController::class, 'destroy'], $licensed);
+
+    // Reports and the do-not-email list
+    $r->get('/reports', [ReportController::class, 'index'], $licensed);
+    $r->get('/suppression', [SuppressionController::class, 'index'], $licensed);
+    $r->post('/suppression', [SuppressionController::class, 'add'], $licensed);
+    $r->post('/suppression/{id}/remove', [SuppressionController::class, 'remove'], $licensed);
+
+    // Templates
+    $r->get('/templates', [TemplateController::class, 'index'], $licensed);
+    $r->get('/templates/create', [TemplateController::class, 'create'], $licensed);
+    $r->post('/templates', [TemplateController::class, 'store'], $licensed);
+    $r->get('/templates/{id}/edit', [TemplateController::class, 'edit'], $licensed);
+    $r->post('/templates/{id}', [TemplateController::class, 'update'], $licensed);
+    $r->post('/templates/{id}/duplicate', [TemplateController::class, 'duplicate'], $licensed);
+    $r->post('/templates/{id}/delete', [TemplateController::class, 'destroy'], $licensed);
+
+    // Campaigns
+    $r->get('/campaigns', [CampaignController::class, 'index'], $licensed);
+    $r->get('/campaigns/create', [CampaignController::class, 'create'], $licensed);
+    $r->post('/campaigns', [CampaignController::class, 'store'], $licensed);
+    $r->get('/campaigns/{id}', [CampaignController::class, 'show'], $licensed);
+    $r->get('/campaigns/{id}/edit', [CampaignController::class, 'edit'], $licensed);
+    $r->get('/campaigns/{id}/export', [CampaignController::class, 'export'], $licensed);
+    $r->post('/campaigns/{id}', [CampaignController::class, 'update'], $licensed);
+    $r->post('/campaigns/{id}/send-now', [CampaignController::class, 'sendNow'], $licensed);
+    $r->post('/campaigns/{id}/pause', [CampaignController::class, 'pause'], $licensed);
+    $r->post('/campaigns/{id}/resume', [CampaignController::class, 'resume'], $licensed);
+    $r->post('/campaigns/{id}/cancel', [CampaignController::class, 'cancel'], $licensed);
+    $r->post('/campaigns/{id}/test', [CampaignController::class, 'testSend'], $licensed);
+    $r->post('/campaigns/{id}/delete', [CampaignController::class, 'destroy'], $licensed);
+
+    // Vendor admin (hosted edition only; removed from the customer package)
+    if (!$selfHosted) {
+        $r->get('/admin/tokens', [TokenController::class, 'index'], $admin);
+        $r->get('/admin/tokens/create', [TokenController::class, 'create'], $admin);
+        $r->post('/admin/tokens', [TokenController::class, 'store'], $admin);
+        $r->post('/admin/tokens/{id}/suspend', [TokenController::class, 'suspend'], $admin);
+        $r->post('/admin/tokens/{id}/reactivate', [TokenController::class, 'reactivate'], $admin);
+        $r->post('/admin/tokens/{id}/revoke', [TokenController::class, 'revoke'], $admin);
+        $r->post('/admin/tokens/{id}/reset-domain', [TokenController::class, 'resetDomain'], $admin);
+        $r->post('/admin/tokens/{id}/extend', [TokenController::class, 'extend'], $admin);
+        $r->post('/admin/tokens/{id}/delete', [TokenController::class, 'destroy'], $admin);
+
+        $r->get('/admin/installations', [InstallationController::class, 'index'], $admin);
+        $r->post('/admin/installations/strict', [InstallationController::class, 'strict'], $admin);
+        $r->get('/admin/payments', [PaymentController::class, 'index'], $admin);
+
+        $r->get('/admin/users', [UserController::class, 'index'], $admin);
+        $r->post('/admin/users/{id}/suspend', [UserController::class, 'suspend'], $admin);
+        $r->post('/admin/users/{id}/activate', [UserController::class, 'activate'], $admin);
+
+        $r->get('/admin/plans', [PlanController::class, 'index'], $admin);
+        $r->post('/admin/plans', [PlanController::class, 'store'], $admin);
+        $r->post('/admin/plans/{id}', [PlanController::class, 'update'], $admin);
+        $r->post('/admin/plans/{id}/toggle', [PlanController::class, 'toggle'], $admin);
+    }
+};

@@ -1,0 +1,223 @@
+<?php
+declare(strict_types=1);
+
+// Run: php tests/views_test.php
+// Renders every view with sample data and turns any PHP warning/notice into a failure.
+// Catches typos, undefined variables and broken templates without needing a database or web server.
+define('ROOT_PATH', dirname(__DIR__));
+require ROOT_PATH . '/app/bootstrap.php';
+
+use App\Core\View;
+use App\Services\Auth;
+
+$_SERVER['SCRIPT_NAME'] = '/index.php';
+$_SERVER['REQUEST_URI'] = '/contacts';
+$_SERVER['HTTP_HOST'] = 'mail.example.com';
+$_SESSION = [];
+
+set_error_handler(static function (int $no, string $msg, string $file, int $line): bool {
+    throw new ErrorException($msg . ' in ' . basename($file) . ':' . $line, 0, $no, $file, $line);
+});
+
+// Pretend a user is logged in
+$user = ['id' => 5, 'name' => 'Ada Lovelace', 'email' => 'ada@example.com', 'role' => 'owner', 'owner_id' => null,
+    'timezone' => 'Africa/Lagos', 'status' => 'active', 'password_hash' => 'x'];
+$ref = new ReflectionClass(Auth::class);
+foreach (['loaded' => true, 'user' => $user] as $prop => $val) {
+    $p = $ref->getProperty($prop);
+    $p->setAccessible(true);
+    $p->setValue(null, $val);
+}
+
+$fail = 0;
+function render(string $name, string $view, array $data, string $layout, array $expect = []): void
+{
+    global $fail;
+    try {
+        $html = View::render($view, $data, $layout);
+        $missing = array_filter($expect, static fn($s) => !str_contains($html, $s));
+        if ($missing) {
+            throw new RuntimeException('missing: ' . implode(' | ', $missing));
+        }
+        echo "  ok   $name\n";
+    } catch (Throwable $e) {
+        $fail++;
+        echo "  FAIL $name  [" . $e->getMessage() . "]\n";
+    }
+}
+
+$now = '2026-11-24 10:00:00';
+$plan = ['id' => 1, 'name' => 'Starter', 'max_contacts' => 1000, 'max_emails_month' => 5000, 'max_smtp_accounts' => 1,
+    'max_team_members' => 1, 'price' => '5.00', 'duration_days' => 30, 'is_active' => 1];
+$lic = ['valid' => true, 'reason' => '', 'token' => ['token_hint' => 'ABCDE', 'expires_at' => '2026-12-01 00:00:00'], 'plan' => $plan,
+    'days_left' => 6, 'domain' => 'mail.example.com', 'admin' => false];
+$group = ['id' => 3, 'user_id' => 5, 'name' => 'VIP <b>', 'description' => 'Top', 'color' => '#ff0000', 'total' => 12, 'subscribed' => 10];
+$contact = ['id' => 9, 'user_id' => 5, 'email' => 'bob@x.co', 'first_name' => 'Bob', 'last_name' => '<script>', 'phone' => '+234 801', 'company' => 'Acme',
+    'custom_fields' => '{"city":"Lagos"}', 'status' => 'subscribed', 'created_at' => $now];
+$smtp = ['id' => 2, 'user_id' => 5, 'label' => 'Main', 'from_name' => 'Ada', 'from_email' => 'ada@example.com', 'reply_to' => null,
+    'host' => 'smtp.example.com', 'port' => 587, 'encryption' => 'tls', 'username' => 'ada', 'daily_limit' => 500, 'hourly_limit' => 100,
+    'is_default' => 1, 'is_verified' => 1, 'last_test_at' => $now, 'last_test_result' => 'OK: 250 queued'];
+$mbox = ['id' => 4, 'user_id' => 5, 'label' => 'Support', 'email' => 'help@example.com', 'protocol' => 'imap', 'host' => 'imap.example.com',
+    'port' => 993, 'encryption' => 'ssl', 'username' => 'help', 'purpose' => 'both', 'smtp_account_id' => 2, 'last_sync_at' => null,
+    'last_error' => 'Login failed', 'is_active' => 1];
+
+echo "Layouts and auth pages\n";
+render('login', 'auth/login', ['title' => 'Sign in', 'canRegister' => true], 'layouts/auth', ['Sign in', 'name="_csrf"']);
+render('register', 'auth/register', ['title' => 'Create'], 'layouts/auth', ['TM-XXXXX']);
+render('error 404', 'errors/error', ['title' => 'x', 'code' => 404, 'message' => 'm'], 'layouts/auth', ['404']);
+render('install', 'install/index', ['title' => 'Install', 'host' => 'a.com', 'selfHosted' => false, 'checks' => [['label' => 'PHP', 'ok' => true, 'required' => true]]], 'layouts/auth', ['Install', 'Super admin']);
+render('install (self-hosted)', 'install/index', ['title' => 'Install', 'host' => 'a.com', 'selfHosted' => true, 'checks' => [['label' => 'PHP', 'ok' => true, 'required' => true]]], 'layouts/auth', ['Your account (the owner)']);
+render('dashboard (customer)', 'dashboard/index', ['title' => 'D', 'user' => $user, 'lic' => $lic, 'counts' => ['contacts' => 5, 'campaigns' => 2, 'sent' => 100, 'queued' => 1],
+    'flow' => ['attempted' => 200, 'delivered' => 190, 'opened' => 80, 'clicked' => 20, 'bounced' => 10, 'unsubscribed' => 2],
+    'daily' => ['2026-11-30' => 50, '2026-12-01' => 150], 'inboxUnread' => 3, 'contactsTotal' => 9,
+    'recent' => [['id' => 1, 'name' => 'Black Friday', 'subject' => 'Deals', 'status' => 'completed', 'total_recipients' => 200, 'finished' => 200, 'opened' => 80]],
+    'upcoming' => [['id' => 2, 'name' => 'Newsletter', 'scheduled_at' => '2026-12-05 09:00:00', 'timezone' => 'Africa/Lagos']],
+    'setup' => ['smtp' => true, 'contacts' => false, 'templates' => false, 'campaign' => true]], 'layouts/app', ['Starter', 'expires in 6 day', 'Delivery, last 30 days', 'Black Friday', 'Get ready to send']);
+render('dashboard (empty)', 'dashboard/index', ['title' => 'D', 'user' => $user, 'lic' => $lic, 'counts' => ['contacts' => 0, 'campaigns' => 0, 'sent' => 0, 'queued' => 0]], 'layouts/app', ['Nothing sent in the last 30 days', 'No campaigns yet']);
+render('license page', 'license/index', ['title' => 'L', 'user' => $user, 'lic' => $lic, 'selfHosted' => false, 'lastCheck' => null, 'lastError' => null], 'layouts/app', ['License active']);
+
+echo "Vendor admin\n";
+$tok = ['id' => 1, 'token_hint' => 'ABCDE', 'plan_name' => 'Starter', 'issued_to' => 'Bob', 'holder_email' => 'b@x.co', 'grant_type' => 'paid', 'status' => 'active',
+    'domains' => 'a.com', 'active_domains' => 1, 'max_activations' => 1, 'expires_at' => $now];
+render('admin tokens', 'admin/tokens/index', ['title' => 'T', 'tokens' => [$tok], 'newTokens' => ['MF-AAAAA-BBBBB-CCCCC-DDDDD'], 'status' => '', 'search' => '',
+    'counts' => ['unused' => 1, 'active' => 1, 'suspended' => 0, 'revoked' => 0, 'expired' => 0]], 'layouts/app', ['MF-AAAAA-BBBBB-CCCCC-DDDDD', 'Suspend']);
+render('admin token create', 'admin/tokens/create', ['title' => 'G', 'plans' => [$plan]], 'layouts/app', ['Generate', 'self-hosted']);
+render('admin users', 'admin/users/index', ['title' => 'U', 'me' => $user, 'users' => [['id' => 7, 'name' => 'Bob', 'email' => 'b@x.co', 'role' => 'owner', 'status' => 'active',
+    'owner_id' => null, 'last_login_at' => $now, 'token_hint' => 'ABCDE', 'token_status' => 'active', 'expires_at' => null, 'plan_name' => 'Starter']]], 'layouts/app', ['Suspend']);
+render('admin plans', 'admin/plans/index', ['title' => 'P', 'plans' => [$plan]], 'layouts/app', ['New plan']);
+
+echo "Settings\n";
+render('settings profile', 'settings/profile', ['title' => 'S', 'tab' => 'profile', 'user' => $user, 'zones' => ['Africa/Lagos', 'UTC']], 'layouts/app', ['Change password']);
+render('smtp list', 'settings/smtp_index', ['title' => 'S', 'tab' => 'smtp', 'accounts' => [$smtp], 'limit' => 1, 'me' => $user], 'layouts/app', ['Send test', '1 / 1 used']);
+render('smtp list (empty)', 'settings/smtp_index', ['title' => 'S', 'tab' => 'smtp', 'accounts' => [], 'limit' => null, 'me' => $user], 'layouts/app', ['No sending account']);
+render('smtp form (new)', 'settings/smtp_form', ['title' => 'S', 'tab' => 'smtp', 'a' => null], 'layouts/app', ['Quick fill', 'Gmail']);
+render('smtp form (edit)', 'settings/smtp_form', ['title' => 'S', 'tab' => 'smtp', 'a' => $smtp], 'layouts/app', ['Leave blank to keep']);
+render('mailbox list', 'settings/mailbox_index', ['title' => 'S', 'tab' => 'mailboxes', 'mailboxes' => [$mbox]], 'layouts/app', ['Login failed', 'Inbox + bounces']);
+render('api keys', 'settings/api', ['title' => 'S', 'tab' => 'api', 'keys' => [['id' => 1, 'label' => 'Site <b>', 'key_hint' => 'ab12c', 'is_active' => 1, 'last_used_at' => null]], 'newKey' => 'mf_' . str_repeat('a', 40), 'base' => 'https://x.test', 'max' => 10], 'layouts/app', ['Your new API key', 'Site &lt;b&gt;', 'mf_…ab12c', 'Bearer mf_aaaa']);
+render('api keys (empty)', 'settings/api', ['title' => 'S', 'tab' => 'api', 'keys' => [], 'newKey' => null, 'base' => 'https://x.test', 'max' => 10], 'layouts/app', ['No API keys yet', 'mf_YOUR_KEY']);
+render('setup check', 'settings/health', ['title' => 'S', 'tab' => 'health', 'rows' => [['group' => 'Server', 'label' => 'PHP <version>', 'status' => 'ok', 'detail' => '8.3'], ['group' => 'Cron jobs', 'label' => 'Cron: sending queue', 'status' => 'fail', 'detail' => 'Has never run.']], 'summary' => ['ok' => 1, 'warn' => 0, 'fail' => 1], 'cronLines' => ['* * * * * /usr/bin/php /x/cron/send_queue.php']], 'layouts/app', ['must be fixed', 'PHP &lt;version&gt;', 'Has never run', 'send_queue.php']);
+render('deliverability (no account)', 'settings/deliverability', ['title' => 'S', 'tab' => 'deliverability', 'domains' => [], 'result' => null], 'layouts/app', ['Add a sending account first']);
+render('deliverability (result)', 'settings/deliverability', ['title' => 'S', 'tab' => 'deliverability', 'domains' => ['example.com' => ['a@example.com']], 'selector' => 'g',
+    'result' => ['domain' => 'example.com', 'selector' => 'g', 'lookupFailed' => false, 'spf' => ['status' => 'ok', 'record' => 'v=spf1 ~all <x>', 'notes' => ['Looks good.']], 'dkim' => null,
+        'dmarc' => ['status' => 'warn', 'record' => null, 'policy' => null, 'notes' => ['No DMARC record.']]]], 'layouts/app', ['v=spf1 ~all &lt;x&gt;', 'Not checked', 'No DMARC record', 'Habits that keep you']);
+render('license (self-hosted)', 'license/index', ['title' => 'L', 'lic' => ['valid' => true, 'reason' => '', 'token' => ['token_hint' => 'ABCDE', 'expires_at' => null], 'plan' => ['name' => 'Pro'], 'days_left' => null, 'domain' => 'shop.example.com', 'admin' => false], 'user' => ['owner_id' => null, 'role' => 'owner'], 'selfHosted' => true, 'lastCheck' => '2026-12-01 10:00:00', 'lastError' => 'Could not <reach>'], 'layouts/app', ['Check license now', 'Release license', 'Last confirmed with the vendor', 'Could not &lt;reach&gt;']);
+render('license (hosted)', 'license/index', ['title' => 'L', 'lic' => ['valid' => false, 'reason' => 'Not yet', 'token' => null, 'plan' => null, 'days_left' => null, 'domain' => 'x.com', 'admin' => false], 'user' => ['owner_id' => null, 'role' => 'owner'], 'selfHosted' => false, 'lastCheck' => null, 'lastError' => null], 'layouts/app', ['License not valid', 'Enter a license token']);
+render('admin installations', 'admin/installations/index', ['title' => 'I', 'q' => '', 'state' => '', 'counts' => ['online' => 1, 'quiet' => 0, 'lapsed' => 0, 'blocked' => 0, 'never' => 0, 'released' => 0],
+    'rows' => [['id' => 1, 'domain' => 'shop.<x>.com', 'app_version' => '1.0', 'integrity_status' => 'modified', 'integrity_detail' => '1 file(s): app/a.php', 'ip_address' => '1.2.3.4', 'last_check_at' => '2026-12-01 10:00:00', 'created_at' => '2026-11-01 10:00:00', 'is_active' => 1, 'token_id' => 2, 'token_hint' => 'ABCDE', 'token_status' => 'active', 'issued_to' => 'Ada & Co', 'expires_at' => null, 'plan_name' => 'Pro',
+        'health' => ['state' => 'online', 'label' => 'Online', 'class' => 'success', 'detail' => 'ok']]]], 'layouts/app', ['shop.&lt;x&gt;.com', 'Ada &amp; Co', 'Online', 'Modified', 'Strict mode']);
+render('admin installations (empty)', 'admin/installations/index', ['title' => 'I', 'q' => '', 'state' => '', 'counts' => [], 'rows' => []], 'layouts/app', ['No installations here yet']);
+render('updates (pending)', 'settings/updates', ['title' => 'S', 'tab' => 'updates', 'version' => '1.2.0', 'pending' => ['010_x.sql'], 'history' => [['filename' => '009_editions.sql', 'applied_at' => '2026-12-01 10:00:00']]], 'layouts/app', ['Temail 1.2.0', 'Update database (1)', '010_x.sql', '009_editions.sql']);
+render('updates (current)', 'settings/updates', ['title' => 'S', 'tab' => 'updates', 'version' => '1.0.0', 'pending' => [], 'history' => []], 'layouts/app', ['Database is up to date']);
+render('mailbox form (new)', 'settings/mailbox_form', ['title' => 'S', 'tab' => 'mailboxes', 'm' => null, 'smtp' => [$smtp]], 'layouts/app', ['Reply from']);
+render('mailbox form (edit)', 'settings/mailbox_form', ['title' => 'S', 'tab' => 'mailboxes', 'm' => $mbox, 'smtp' => [$smtp]], 'layouts/app', ['help@example.com']);
+
+echo "Contacts and groups\n";
+render('contacts list', 'contacts/index', ['title' => 'C', 'contacts' => [$contact], 'groupsOf' => [9 => [['id' => 3, 'name' => 'VIP <b>', 'color' => '#ff0000']]],
+    'groups' => [$group], 'filters' => ['q' => 'bo"b', 'status' => 'subscribed', 'group' => '3', 'sort' => 'email'], 'total' => 60, 'page' => 2, 'pages' => 3,
+    'allCount' => 60, 'limit' => 1000], 'layouts/app', ['bob@x.co', 'VIP &lt;b&gt;', '&lt;script&gt;', 'page=3', 'bo&quot;b']);
+render('contacts list (empty)', 'contacts/index', ['title' => 'C', 'contacts' => [], 'groupsOf' => [], 'groups' => [], 'filters' => ['q' => '', 'status' => '', 'group' => '', 'sort' => 'newest'],
+    'total' => 0, 'page' => 1, 'pages' => 1, 'allCount' => 0, 'limit' => null], 'layouts/app', ['No contacts yet']);
+render('contact form (new)', 'contacts/form', ['title' => 'C', 'c' => null, 'groups' => [$group], 'selected' => []], 'layouts/app', ['Add contact']);
+render('contact form (edit)', 'contacts/form', ['title' => 'C', 'c' => $contact, 'groups' => [$group], 'selected' => [3]], 'layouts/app', ['city=Lagos', 'checked']);
+render('contact form (bounced is locked)', 'contacts/form', ['title' => 'C', 'c' => ['status' => 'bounced'] + $contact, 'groups' => [], 'selected' => []], 'layouts/app', ['cannot be changed']);
+render('import form', 'contacts/import', ['title' => 'I', 'groups' => [$group], 'room' => 40, 'recent' => [['filename' => 'a.csv', 'created_at' => $now, 'total_rows' => 5, 'imported' => 3, 'duplicates' => 1, 'invalid' => 1]]], 'layouts/app', ['a.csv', '40']);
+render('groups list', 'groups/index', ['title' => 'G', 'groups' => [$group]], 'layouts/app', ['VIP &lt;b&gt;', 'Can be emailed']);
+
+echo "Templates, campaigns, tracking\n";
+$tpl = ['id' => 6, 'user_id' => 5, 'name' => 'Welcome <i>', 'category' => 'Onboarding', 'subject' => 'Hi {{first_name|there}}', 'html_body' => '<p>Hello {{first_name}}</p>',
+    'text_body' => null, 'updated_at' => $now];
+$camp = ['id' => 11, 'user_id' => 5, 'name' => 'Black <b>Friday', 'subject' => 'Deals "now"', 'html_body' => '<p>Hi</p>', 'text_body' => null, 'template_id' => 6,
+    'smtp_account_id' => 2, 'status' => 'sending', 'scheduled_at' => $now, 'timezone' => 'Africa/Lagos', 'repeat_rule' => 'weekly', 'repeat_until' => null,
+    'batch_size' => 50, 'delay_seconds' => 1, 'track_opens' => 1, 'track_clicks' => 1, 'total_recipients' => 40, 'started_at' => $now, 'completed_at' => null,
+    'last_error' => 'Sending account rejected the login', 'finished' => 10, 'opened' => 4];
+$stats = ['total' => 40, 'pending' => 30, 'sent' => 10, 'accepted' => 9, 'delivered' => 4, 'bounced' => 1, 'failed' => 0, 'skipped' => 0, 'opened' => 4, 'clicked' => 2, 'unsubscribed' => 1];
+$rcpt = ['id' => 1, 'email' => 'bob@x.co', 'status' => 'delivered', 'sent_at' => $now, 'open_count' => 2, 'click_count' => 1, 'unsubscribed_at' => null, 'error_message' => null];
+render('templates list', 'templates/index', ['title' => 'T', 'templates' => [$tpl], 'q' => ''], 'layouts/app', ['Welcome &lt;i&gt;', 'Onboarding']);
+render('templates list (empty)', 'templates/index', ['title' => 'T', 'templates' => [], 'q' => ''], 'layouts/app', ['No templates yet']);
+render('template form (new)', 'templates/form', ['title' => 'T', 't' => null, 'starters' => \App\Services\StarterTemplates::all(), 'chosen' => ''], 'layouts/app', ['Newsletter', 'Merge']);
+render('template form (edit)', 'templates/form', ['title' => 'T', 't' => $tpl, 'starters' => [], 'chosen' => ''], 'layouts/app', ['Edit template', 'Hello {{first_name}}']);
+render('campaigns list', 'campaigns/index', ['title' => 'C', 'campaigns' => [$camp], 'status' => '', 'total' => 1, 'page' => 1, 'pages' => 1], 'layouts/app', ['Black &lt;b&gt;Friday', '10 / 40', 'rejected the login']);
+render('campaigns list (empty)', 'campaigns/index', ['title' => 'C', 'campaigns' => [], 'status' => 'paused', 'total' => 0, 'page' => 1, 'pages' => 1], 'layouts/app', ['No campaigns with this status']);
+render('campaign form (new)', 'campaigns/form', ['title' => 'C', 'c' => null, 'groups' => [$group], 'smtp' => [$smtp], 'templates' => [$tpl], 'selected' => [], 'tz' => 'Africa/Lagos',
+    'localTime' => '', 'untilDate' => '', 'attachments' => [], 'copyFrom' => 0], 'layouts/app', ['Schedule for later', 'data-template-picker', 'VIP &lt;b&gt;', 'multipart/form-data']);
+render('campaign form (copy, with files)', 'campaigns/form', ['title' => 'C', 'c' => null, 'groups' => [$group], 'smtp' => [$smtp], 'templates' => [], 'selected' => [], 'tz' => 'Africa/Lagos', 'localTime' => '', 'untilDate' => '', 'attachments' => [['id' => 9, 'original_name' => 'Plan <1>.pdf', 'stored_name' => str_repeat('a', 32), 'mime_type' => 'application/pdf', 'size_bytes' => 204800]], 'copyFrom' => 4], 'layouts/app', ['Plan &lt;1&gt;.pdf', '200 KB', 'copy_attachments_from']);
+render('campaign form (edit)', 'campaigns/form', ['title' => 'C', 'c' => ['status' => 'scheduled'] + $camp, 'groups' => [$group], 'smtp' => [$smtp], 'templates' => [], 'selected' => [3], 'tz' => 'Africa/Lagos',
+    'localTime' => '2026-12-01T09:00', 'untilDate' => '2027-01-01', 'attachments' => [['id' => 9, 'original_name' => 'Plan <1>.pdf', 'stored_name' => str_repeat('a', 32), 'mime_type' => 'application/pdf', 'size_bytes' => 204800]], 'copyFrom' => 0], 'layouts/app', ['2026-12-01T09:00', 'checked', 'remove_attachments', 'Plan &lt;1&gt;.pdf']);
+render('campaign report', 'campaigns/show', ['title' => 'C', 'c' => $camp, 'stats' => $stats, 'groups' => [['id' => 3, 'name' => 'VIP <b>', 'color' => '#f00']], 'acct' => $smtp,
+    'links' => [['id' => 1, 'url' => 'https://x.co/a?b=1&c=2', 'click_total' => 3]], 'recipients' => [$rcpt], 'filter' => '', 'page' => 1, 'pages' => 1, 'audience' => null, 'attachments' => [['id' => 9, 'original_name' => 'Plan <1>.pdf', 'stored_name' => str_repeat('a', 32), 'mime_type' => 'application/pdf', 'size_bytes' => 204800]]],
+    'layouts/app', ['Plan &lt;1&gt;.pdf', 'bob@x.co', 'data-autorefresh', 'Pause', '25%', 'https://x.co/a?b=1&amp;c=2']);
+render('campaign report (draft)', 'campaigns/show', ['title' => 'C', 'c' => ['status' => 'draft', 'total_recipients' => 0, 'last_error' => null] + $camp, 'stats' => ['total' => 0] + $stats, 'groups' => [],
+    'acct' => null, 'links' => [], 'recipients' => [], 'filter' => '', 'page' => 1, 'pages' => 1, 'audience' => 12], 'layouts/app', ['Send now', 'account deleted']);
+render('unsubscribe confirm', 'tracking/unsubscribe', ['title' => 'U', 'email' => 'b**@x.co', 'tid' => str_repeat('a', 32), 'preview' => false], 'layouts/auth', ['Yes, unsubscribe me']);
+render('unsubscribe preview', 'tracking/unsubscribe', ['title' => 'U', 'email' => 'you@example.com', 'tid' => '', 'preview' => true], 'layouts/auth', ['preview link']);
+render('unsubscribed', 'tracking/unsubscribed', ['title' => 'U', 'email' => 'b**@x.co'], 'layouts/auth', ['You are unsubscribed']);
+
+echo "Inbox\n";
+$im = ['id' => 21, 'user_id' => 5, 'mailbox_id' => 4, 'from_name' => 'Bob <i>', 'from_email' => 'bob@x.co', 'to_emails' => 'help@example.com', 'cc_emails' => '', 'subject' => 'Re: Offer <b>',
+    'snippet' => "Thanks\nI am in", 'folder' => 'inbox', 'is_read' => 0, 'is_starred' => 1, 'has_attachments' => 1, 'received_at' => $now, 'thread_key' => str_repeat('a', 40),
+    'body_html' => '<p>Hello <b>there</b></p><img src="https://t.example/p.gif">', 'body_text' => 'Hello there', 'related_campaign_id' => 11, 'message_id' => 'm@x'];
+render('inbox list', 'inbox/index', ['title' => 'I', 'messages' => [$im], 'folder' => 'inbox', 'q' => 'of"fer', 'unreadOnly' => true, 'unread' => ['inbox' => 3], 'total' => 61, 'page' => 2, 'pages' => 3,
+    'hasMailbox' => true, 'syncedAt' => $now, 'errors' => ['Support: Login failed']], 'layouts/app', ['Bob &lt;i&gt;', 'Re: Offer &lt;b&gt;', 'Login failed', 'page=3', 'of&quot;fer', 'Check mail']);
+render('inbox list (empty, no mailbox)', 'inbox/index', ['title' => 'I', 'messages' => [], 'folder' => 'trash', 'q' => '', 'unreadOnly' => false, 'unread' => [], 'total' => 0, 'page' => 1, 'pages' => 1,
+    'hasMailbox' => false, 'syncedAt' => null, 'errors' => []], 'layouts/app', ['Nothing here', 'Settings → Mailboxes']);
+$doc = \App\Services\MailView::document($im['body_html'], false);
+render('message (html, images blocked)', 'inbox/show', ['title' => 'M', 'm' => $im, 'doc' => $doc, 'textHtml' => '', 'images' => false, 'attachments' => [['id' => 3, 'original_name' => 'Invoice <x>.pdf', 'stored_name' => str_repeat('b', 32), 'mime_type' => 'application/pdf', 'size_bytes' => 52000], ['id' => 4, 'original_name' => 'setup.exe', 'stored_name' => '', 'mime_type' => 'application/x-msdownload', 'size_bytes' => 30000000]], 'thread' => [['id' => 20, 'from_name' => 'Me', 'from_email' => 'me@x.co',
+    'subject' => 's', 'folder' => 'sent', 'received_at' => $now, 'snippet' => 'Hi']], 'campaign' => ['id' => 11, 'name' => 'Black Friday']], 'layouts/app',
+    ['inbox/attachment/3', 'Invoice &lt;x&gt;.pdf', '51 KB', 'could be unsafe', 'too large to keep', 'sandbox=', 'Remote images were blocked', 'Reply to campaign', 'Rest of this conversation', 'Bob &lt;i&gt;']);
+render('message (text only)', 'inbox/show', ['title' => 'M', 'm' => ['body_html' => null, 'has_attachments' => 0] + $im, 'doc' => null, 'textHtml' => \App\Services\MailView::text('Hello <there>'), 'images' => false,
+    'attachments' => [], 'thread' => [], 'campaign' => null], 'layouts/app', ['Hello &lt;there&gt;']);
+render('compose (new)', 'inbox/compose', ['title' => 'C', 'c' => ['to' => '', 'subject' => '', 'body' => '', 'reply_to_id' => 0, 'smtp_account_id' => 0], 'smtp' => [$smtp]], 'layouts/app', ['One recipient per message', 'name="attachments[]"', 'multipart/form-data']);
+render('compose (reply)', 'inbox/compose', ['title' => 'C', 'c' => ['to' => 'bob@x.co', 'subject' => 'Re: x', 'body' => "\n\n> q", 'reply_to_id' => 21, 'smtp_account_id' => 2], 'smtp' => [$smtp]], 'layouts/app', ['bob@x.co', '&gt; q', 'selected']);
+
+echo "Sign-up forms, reports, suppression\n";
+$form = ['id' => 8, 'user_id' => 5, 'name' => 'Footer <form>', 'public_key' => str_repeat('a', 32), 'group_id' => 3, 'group_name' => 'VIP <b>', 'double_opt_in' => 1,
+    'success_message' => 'Thanks "you"', 'is_active' => 1, 'joined' => 12, 'waiting' => 3];
+render('forms list', 'forms/index', ['title' => 'F', 'forms' => [$form], 'base' => 'https://app.example'], 'layouts/app', ['Footer &lt;form&gt;', 'VIP &lt;b&gt;', 'Double', 'https://app.example/f/' . str_repeat('a', 32)]);
+render('forms list (empty)', 'forms/index', ['title' => 'F', 'forms' => [], 'base' => 'https://app.example'], 'layouts/app', ['No forms yet']);
+render('form (new)', 'forms/form', ['title' => 'F', 'f' => [], 'id' => null, 'key' => null, 'groups' => [$group], 'base' => 'https://app.example'], 'layouts/app', ['After you save', 'checked']);
+render('form (edit, embed code)', 'forms/form', ['title' => 'F', 'f' => $form, 'id' => 8, 'key' => $form['public_key'], 'groups' => [$group], 'base' => 'https://app.example'], 'layouts/app',
+    ['&lt;iframe src=&quot;https://app.example/f/', 'name=&quot;website&quot;', 'Thanks &quot;you&quot;', 'Delete']);
+render('public form', 'public/form', ['title' => 'x', 'f' => $form, 'error' => 'Please enter a valid email address.', 'old' => ['email' => 'a"b@x.co', 'first_name' => '', 'last_name' => '']], 'layouts/auth', ['name="website"', 'a&quot;b@x.co', 'valid email']);
+render('public confirm button', 'public/confirm', ['title' => 'x', 'token' => 'abc.def'], 'layouts/auth', ['Yes, subscribe me', 'f/confirm/abc.def']);
+render('public message', 'public/message', ['title' => 'x', 'heading' => 'Check your email', 'text' => 'We sent <you> an email', 'ok' => true], 'layouts/auth', ['Check your email', 'We sent &lt;you&gt;']);
+$rep = ['days' => 30, 'since' => $now, 'totals' => ['sent' => 100, 'opened' => 40, 'clicked' => 10, 'bounced' => 3, 'hard' => 2, 'unsub' => 1],
+    'daily' => array_map(static fn($i) => ['date' => '2026-11-' . sprintf('%02d', $i + 1), 'sent' => $i * 3, 'opened' => $i], range(0, 29)),
+    'campaigns' => [['id' => 11, 'name' => 'Black <b>', 'status' => 'completed', 'last_sent' => $now, 'sent' => 100, 'opened' => 40, 'clicked' => 10, 'bounced' => 3, 'unsub' => 1]],
+    'bounces' => [['email' => 'gone@x.co', 'error_message' => 'Bounced: 550 no such user', 'status' => 'bounced_hard', 'campaign_id' => 11, 'campaign' => 'Black', 'sent_at' => $now]],
+    'links' => [['url' => 'https://x.co/?a=1&b=2', 'clicks' => 7, 'campaigns' => 1]],
+    'contacts' => ['by_status' => ['subscribed' => 90, 'pending' => 2], 'new' => 12, 'suppressed' => 4], 'replies' => 5];
+render('reports', 'reports/index', ['title' => 'R', 'r' => $rep], 'layouts/app', ['Black &lt;b&gt;', '40.0%', 'gone@x.co', 'https://x.co/?a=1&amp;b=2', 'Last 90 days', 'Do-not-email list (4)']);
+render('reports (nothing sent)', 'reports/index', ['title' => 'R', 'r' => ['totals' => array_map(static fn() => 0, $rep['totals']), 'campaigns' => [], 'bounces' => [], 'links' => []] + $rep], 'layouts/app', ['Nothing was sent in this period', 'No clicks yet']);
+render('suppression list', 'reports/suppression', ['title' => 'S', 'rows' => [['id' => 1, 'email' => 'a@x.co', 'reason' => 'unsubscribed', 'created_at' => $now], ['id' => 2, 'email' => 'b@x.co', 'reason' => 'hard_bounce', 'created_at' => $now]],
+    'q' => '', 'reason' => '', 'total' => 2, 'page' => 1, 'pages' => 1], 'layouts/app', ['a@x.co', 'Remove', 'protected']);
+
+echo "Autoresponders\n";
+$ar = ['id' => 4, 'user_id' => 5, 'name' => 'Welcome <series>', 'trigger_group_id' => 3, 'group_name' => 'VIP <b>', 'smtp_account_id' => 2, 'include_existing' => 0, 'is_active' => 1,
+    'steps' => 2, 'in_progress' => 7, 'finished' => 3];
+render('autoresponders list', 'autoresponders/index', ['title' => 'A', 'items' => [$ar]], 'layouts/app', ['Welcome &lt;series&gt;', 'VIP &lt;b&gt;', 'on']);
+render('autoresponders list (empty)', 'autoresponders/index', ['title' => 'A', 'items' => []], 'layouts/app', ['No autoresponders yet']);
+$tpls = [['id' => 6, 'name' => 'Welcome <i>', 'subject' => 's', 'category' => null, 'updated_at' => $now]];
+render('autoresponder form (new)', 'autoresponders/form', ['title' => 'A', 'a' => [], 'id' => null, 'steps' => [], 'stats' => [], 'progress' => null, 'groups' => [$group], 'smtp' => [$smtp], 'templates' => $tpls],
+    'layouts/app', ['Send after joining', 'data-step-template', 'Also start it for people already in the group', 'Welcome &lt;i&gt;']);
+render('autoresponder form (edit, with stats)', 'autoresponders/form', ['title' => 'A', 'a' => $ar, 'id' => 4,
+    'steps' => [['id' => 1, 'step_order' => 1, 'template_id' => 6, 'delay_hours' => 0, 'campaign_id' => 31], ['id' => 2, 'step_order' => 2, 'template_id' => 6, 'delay_hours' => 48, 'campaign_id' => 32]],
+    'stats' => [31 => ['sent' => 10, 'opened' => 4, 'clicked' => 1], 32 => ['sent' => 5, 'opened' => 2, 'clicked' => 0]], 'progress' => ['active' => 7, 'completed' => 3, 'stopped' => 1],
+    'groups' => [$group], 'smtp' => [$smtp], 'templates' => $tpls], 'layouts/app', ['10 sent', 'full report', 'campaigns/32', 'Stopped', 'value="48"']);
+$autoCamp = ['automation_step_id' => 31] + $camp;
+render('campaign report (autoresponder step: no action buttons)', 'campaigns/show', ['title' => 'C', 'c' => $autoCamp, 'stats' => $stats, 'groups' => [], 'acct' => $smtp, 'links' => [], 'recipients' => [$rcpt],
+    'filter' => '', 'page' => 1, 'pages' => 1, 'audience' => null], 'layouts/app', ['Part of an autoresponder', 'bob@x.co']);
+
+// ---- Paystack checkout, receipt, admin payments, integrity column
+$plan1 = ['id' => 1, 'name' => 'Starter <b>', 'price' => '15000.00', 'max_contacts' => 1000, 'max_emails_month' => 5000, 'duration_days' => 365];
+render('buy', 'buy/index', ['title' => 'Buy', 'wide' => true, 'plans' => [$plan1], 'currency' => 'NGN', 'ready' => true, 'picked' => 1], 'layouts/auth', ['Pay with Paystack', 'Starter &lt;b&gt;', '₦15,000', 'On my own domain']);
+render('buy (not ready)', 'buy/index', ['title' => 'Buy', 'wide' => true, 'plans' => [], 'currency' => 'NGN', 'ready' => false, 'picked' => 0], 'layouts/auth', ['not switched on']);
+$pay = ['id' => 1, 'reference' => 'TM-261202-ABCDEF123456', 'buyer_name' => 'Ada <x>', 'email' => 'ada@x.co', 'edition' => 'selfhosted', 'plan_id' => 1, 'access_key' => str_repeat('a', 32)];
+render('receipt paid', 'buy/receipt', ['title' => 'R', 'wide' => true, 'p' => $pay, 'state' => 'paid', 'message' => '', 'token' => 'TM-AAAAA-BBBBB-CCCCC-DDDDD', 'plan' => $plan1, 'receiptUrl' => 'https://temail.com/pay/return/k'], 'layouts/auth', ['TM-AAAAA-BBBBB-CCCCC-DDDDD', 'Payment received', 'Ada &lt;x&gt;']);
+render('receipt pending', 'buy/receipt', ['title' => 'R', 'wide' => true, 'p' => $pay, 'state' => 'pending', 'message' => 'Waiting', 'token' => null, 'plan' => $plan1, 'receiptUrl' => 'x'], 'layouts/auth', ['Confirming your payment']);
+render('receipt failed', 'buy/receipt', ['title' => 'R', 'wide' => true, 'p' => $pay, 'state' => 'failed', 'message' => 'No', 'token' => null, 'plan' => $plan1, 'receiptUrl' => 'x'], 'layouts/auth', ['Payment not completed', 'TM-261202-ABCDEF123456']);
+$payRow = $pay + ['plan_name' => 'Starter', 'amount_minor' => 1500000, 'currency' => 'NGN', 'status' => 'paid', 'created_at' => $now, 'token_hint' => 'DDDDD', 'token_status' => 'unused'];
+render('admin payments', 'admin/payments/index', ['title' => 'P', 'rows' => [$payRow], 'status' => '', 'sum' => [['currency' => 'NGN', 'total' => 1500000, 'n' => 1]], 'configured' => true, 'testMode' => true, 'webhook' => 'https://temail.com/api/paystack/webhook', 'currency' => 'NGN'], 'layouts/app', ['Test mode', 'api/paystack/webhook', '₦15,000', 'Receipt link']);
+render('admin payments (empty, not configured)', 'admin/payments/index', ['title' => 'P', 'rows' => [], 'status' => '', 'sum' => [], 'configured' => false, 'testMode' => false, 'webhook' => 'x', 'currency' => 'NGN'], 'layouts/app', ['Paystack is not set up', 'No payments yet']);
+
+echo $fail === 0 ? "\nAll views render cleanly\n" : "\n{$fail} view(s) FAILED\n";
+exit($fail === 0 ? 0 : 1);

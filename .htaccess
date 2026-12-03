@@ -1,0 +1,14 @@
+# Use this file only if your web root is the project folder (typical shared hosting).
+# Best practice: point the web root at /public instead and this file is not needed.
+Options -Indexes
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+    RewriteRule ^$ public/ [L]
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# Never serve .env or other dot-files
+<FilesMatch "^\.(?!well-known)">
+    Require all denied
+</FilesMatch>

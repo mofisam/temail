@@ -1,0 +1,76 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Services;
+
+/** HOSTED EDITION ONLY. Pure rules for Paystack payments (no database, no network), so they can be tested. */
+final class PaymentRules
+{
+    public const CURRENCIES = ['NGN', 'GHS', 'ZAR', 'KES', 'USD'];
+
+    /** 49999.5 -> 4999950. Paystack takes the smallest unit (kobo, pesewas, cents). */
+    public static function toMinor(float|string $price): int
+    {
+        return (int) round(((float) $price) * 100);
+    }
+
+    public static function money(int $minor, string $currency): string
+    {
+        $sym = ['NGN' => '₦', 'GHS' => 'GH₵', 'ZAR' => 'R', 'KES' => 'KSh ', 'USD' => '$'][$currency] ?? ($currency . ' ');
+        return $sym . number_format($minor / 100, $minor % 100 === 0 ? 0 : 2);
+    }
+
+    public static function newReference(): string
+    {
+        return 'TM-' . gmdate('ymd') . '-' . strtoupper(bin2hex(random_bytes(6)));
+    }
+
+    /** Validate the checkout form. @return array{0:?array{name:string,email:string,edition:string},1:?string} */
+    public static function parseCheckout(string $name, string $email, string $edition): array
+    {
+        $name = trim(preg_replace('/\s+/', ' ', $name) ?? '');
+        $email = strtolower(trim($email));
+        if ($name === '' || mb_strlen($name) > 120) {
+            return [null, 'Enter your name.'];
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) {
+            return [null, 'Enter a valid email address. Your receipt is tied to it.'];
+        }
+        return [['name' => $name, 'email' => $email, 'edition' => $edition === 'selfhosted' ? 'selfhosted' : 'hosted'], null];
+    }
+
+    /**
+     * Is this Paystack "verify" answer proof that THIS payment was made in full?
+     * Never trust the browser or the webhook body alone: the verify answer from Paystack's API decides, and the amount
+     * and currency must equal what we stored when checkout started.
+     *
+     * @param array<string,mixed> $payment our payments row
+     * @param array<string,mixed> $data    Paystack's "data" object from /transaction/verify
+     * @return array{0:bool,1:string} [ok, reason]
+     */
+    public static function judge(array $payment, array $data): array
+    {
+        if (($data['status'] ?? '') !== 'success') {
+            return [false, 'Paystack reports status "' . (string) ($data['status'] ?? 'unknown') . '".'];
+        }
+        if (!hash_equals((string) $payment['reference'], (string) ($data['reference'] ?? ''))) {
+            return [false, 'Reference mismatch.'];
+        }
+        if ((int) ($data['amount'] ?? -1) !== (int) $payment['amount_minor']) {
+            return [false, 'Amount paid (' . (int) ($data['amount'] ?? 0) . ') does not match the price (' . (int) $payment['amount_minor'] . ').'];
+        }
+        if (strtoupper((string) ($data['currency'] ?? '')) !== strtoupper((string) $payment['currency'])) {
+            return [false, 'Currency mismatch.'];
+        }
+        return [true, ''];
+    }
+
+    /** Paystack signs the raw webhook body with your secret key: HMAC-SHA512, hex, in x-paystack-signature. */
+    public static function webhookSignatureOk(string $rawBody, string $signatureHeader, string $secretKey): bool
+    {
+        if ($secretKey === '' || $signatureHeader === '') {
+            return false;
+        }
+        return hash_equals(hash_hmac('sha512', $rawBody, $secretKey), strtolower(trim($signatureHeader)));
+    }
+}

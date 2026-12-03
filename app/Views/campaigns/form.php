@@ -1,0 +1,121 @@
+<?php /** @var ?array $c @var array $attachments @var int $copyFrom @var array $groups @var array $smtp @var array $templates @var array $selected @var string $tz @var string $localTime @var string $untilDate */
+$editing = $c !== null && isset($c['id']);
+$v = fn(string $k, string $d = '') => old($k, (string) ($c[$k] ?? $d));
+$mode = old('mode', $editing && $c['status'] === 'scheduled' ? 'later' : 'draft');
+$smtpSel = (int) old('smtp_account_id', (string) ($c['smtp_account_id'] ?? 0));
+if ($smtpSel === 0) { foreach ($smtp as $a) { if ((int) $a['is_default'] === 1) { $smtpSel = (int) $a['id']; } } }
+$repeat = old('repeat_rule', (string) ($c['repeat_rule'] ?? 'none'));
+$trackO = $c === null || !array_key_exists('track_opens', $c) ? true : (int) $c['track_opens'] === 1;
+$trackC = $c === null || !array_key_exists('track_clicks', $c) ? true : (int) $c['track_clicks'] === 1;
+$htmlValue = $v('html_body');
+$textValue = $v('text_body');
+?>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 mb-0"><?= $editing ? 'Edit campaign' : 'New campaign' ?></h1>
+    <a class="btn btn-outline-secondary btn-sm" href="<?= e(url('campaigns')) ?>"><i class="bi bi-arrow-left"></i> All campaigns</a>
+</div>
+
+<?php if (!$smtp): ?>
+    <div class="alert alert-warning">You have no sending account yet. <a class="alert-link" href="<?= e(url('settings/smtp/create')) ?>">Add one in Settings</a> before you can send.</div>
+<?php endif; ?>
+<?php if (!$groups): ?>
+    <div class="alert alert-warning">You have no groups yet. <a class="alert-link" href="<?= e(url('groups')) ?>">Create a group</a> and add contacts first.</div>
+<?php endif; ?>
+
+<form method="post" action="<?= e(url($editing ? 'campaigns/' . (int) $c['id'] : 'campaigns')) ?>" enctype="multipart/form-data">
+    <?= csrf_field() ?>
+    <div class="card mb-3"><div class="card-header fw-semibold">1. Message</div><div class="card-body row g-3">
+        <div class="col-md-6"><label class="form-label" for="name">Campaign name <span class="text-body-secondary small">(only you see this)</span></label>
+            <input class="form-control" id="name" name="name" value="<?= $v('name') ?>" required maxlength="150"></div>
+        <div class="col-md-6"><label class="form-label" for="template_id">Start from a template</label>
+            <select class="form-select" id="template_id" name="template_id" data-template-picker data-current="<?= e((string) ($c['template_id'] ?? '')) ?>">
+                <option value="">— none —</option>
+                <?php foreach ($templates as $t): ?>
+                    <option value="<?= (int) $t['id'] ?>" <?= (int) old('template_id', (string) ($c['template_id'] ?? 0)) === (int) $t['id'] ? 'selected' : '' ?>
+                        data-subject="<?= e($t['subject']) ?>" data-html="<?= e($t['html_body']) ?>" data-text="<?= e((string) $t['text_body']) ?>"><?= e($t['name']) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <div class="form-text">Copies the template into this campaign. Later edits to the template do not change it.</div></div>
+        <div class="col-12"><label class="form-label" for="subject">Subject line</label>
+            <input class="form-control" id="subject" name="subject" value="<?= $v('subject') ?>" required maxlength="255"></div>
+        <div class="col-12"><?php require __DIR__ . '/../partials/editor.php'; ?></div>
+        <div class="col-12">
+            <label class="form-label" for="attachments"><i class="bi bi-paperclip"></i> Attachments <span class="text-body-secondary small">(optional, the same files go to everyone)</span></label>
+            <?php foreach ($attachments as $a): ?>
+                <div class="form-check small">
+                    <?php if ($editing): ?>
+                        <input class="form-check-input" type="checkbox" name="remove_attachments[]" value="<?= (int) $a['id'] ?>" id="rm<?= (int) $a['id'] ?>">
+                        <label class="form-check-label" for="rm<?= (int) $a['id'] ?>"><?= e($a['original_name']) ?> (<?= e(\App\Services\AttachmentRules::humanSize((int) $a['size_bytes'])) ?>) <span class="text-body-secondary">tick to remove</span></label>
+                    <?php else: ?>
+                        <?= e($a['original_name']) ?> (<?= e(\App\Services\AttachmentRules::humanSize((int) $a['size_bytes'])) ?>)
+                    <?php endif; ?>
+                </div>
+            <?php endforeach; ?>
+            <?php if (!$editing && $copyFrom > 0 && $attachments): ?>
+                <div class="form-check small mb-2"><input class="form-check-input" type="checkbox" name="copy_attachments_from" value="<?= (int) $copyFrom ?>" id="copyatt" checked>
+                    <label class="form-check-label" for="copyatt">Copy the files above from the original campaign</label></div>
+            <?php endif; ?>
+            <input class="form-control mt-1" type="file" id="attachments" name="attachments[]" multiple>
+            <div class="form-text">Up to <?= \App\Services\AttachmentRules::MAX_FILES ?> files, <?= \App\Services\AttachmentRules::humanSize(\App\Services\AttachmentRules::MAX_FILE_BYTES) ?> each, <?= \App\Services\AttachmentRules::humanSize(\App\Services\AttachmentRules::MAX_TOTAL_BYTES) ?> in total. Attachments make every email bigger and can hurt delivery to large lists; for big files, put a download link in the message instead.</div>
+        </div>
+    </div></div>
+
+    <div class="card mb-3"><div class="card-header fw-semibold">2. Who receives it</div><div class="card-body">
+        <?php if ($groups): ?>
+        <div class="row g-2">
+            <?php foreach ($groups as $g): ?>
+                <div class="col-md-6 col-xl-4">
+                    <label class="border rounded p-2 d-flex gap-2 align-items-start w-100">
+                        <input class="form-check-input mt-1" type="checkbox" name="groups[]" value="<?= (int) $g['id'] ?>" <?= in_array((int) $g['id'], $selected, true) ? 'checked' : '' ?>>
+                        <span><span class="fw-semibold"><?= e($g['name']) ?></span><br><span class="small text-body-secondary"><?= number_format((int) $g['subscribed']) ?> subscribed of <?= number_format((int) $g['total']) ?></span></span>
+                    </label>
+                </div>
+            <?php endforeach; ?>
+        </div>
+        <div class="form-text mt-2">Unsubscribed, bounced and suppressed addresses are skipped automatically, and a contact in two groups only gets one email.</div>
+        <?php else: ?><span class="text-body-secondary">No groups available.</span><?php endif; ?>
+    </div></div>
+
+    <div class="card mb-3"><div class="card-header fw-semibold">3. Sending</div><div class="card-body row g-3">
+        <div class="col-md-6"><label class="form-label" for="smtp_account_id">Send through</label>
+            <select class="form-select" id="smtp_account_id" name="smtp_account_id" required>
+                <?php foreach ($smtp as $a): ?>
+                    <option value="<?= (int) $a['id'] ?>" <?= $smtpSel === (int) $a['id'] ? 'selected' : '' ?>><?= e($a['label']) ?> — <?= e($a['from_email']) ?></option>
+                <?php endforeach; ?>
+            </select></div>
+        <div class="col-md-3"><label class="form-label" for="batch_size">Emails per cron run</label>
+            <input class="form-control" type="number" id="batch_size" name="batch_size" min="1" max="500" value="<?= $v('batch_size', '50') ?>" required></div>
+        <div class="col-md-3"><label class="form-label" for="delay_seconds">Pause between emails (s)</label>
+            <input class="form-control" type="number" id="delay_seconds" name="delay_seconds" min="0" max="60" value="<?= $v('delay_seconds', '1') ?>" required></div>
+        <div class="col-12 d-flex flex-wrap gap-4">
+            <div class="form-check"><input class="form-check-input" type="checkbox" id="track_opens" name="track_opens" value="1" <?= $trackO ? 'checked' : '' ?>><label class="form-check-label" for="track_opens">Track opens</label></div>
+            <div class="form-check"><input class="form-check-input" type="checkbox" id="track_clicks" name="track_clicks" value="1" <?= $trackC ? 'checked' : '' ?>><label class="form-check-label" for="track_clicks">Track link clicks</label></div>
+        </div>
+    </div></div>
+
+    <div class="card mb-3"><div class="card-header fw-semibold">4. When</div><div class="card-body">
+        <div class="d-flex flex-wrap gap-3 mb-3" data-schedule-mode="#when-later">
+            <div class="form-check"><input class="form-check-input" type="radio" name="mode" id="m-draft" value="draft" <?= $mode === 'draft' ? 'checked' : '' ?>><label class="form-check-label" for="m-draft">Save as draft</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="mode" id="m-now" value="now" <?= $mode === 'now' ? 'checked' : '' ?>><label class="form-check-label" for="m-now">Send as soon as possible</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="mode" id="m-later" value="later" <?= $mode === 'later' ? 'checked' : '' ?>><label class="form-check-label" for="m-later">Schedule for later</label></div>
+        </div>
+        <div id="when-later" class="row g-3">
+            <div class="col-md-4"><label class="form-label" for="scheduled_local">Date and time <span class="text-body-secondary small">(<?= e($tz) ?>)</span></label>
+                <input class="form-control" type="datetime-local" id="scheduled_local" name="scheduled_local" value="<?= old('scheduled_local', $localTime) ?>"></div>
+            <div class="col-md-4"><label class="form-label" for="repeat_rule">Repeat</label>
+                <select class="form-select" id="repeat_rule" name="repeat_rule">
+                    <?php foreach (['none' => 'Do not repeat', 'daily' => 'Every day', 'weekly' => 'Every week', 'monthly' => 'Every month'] as $k => $l): ?>
+                        <option value="<?= $k ?>" <?= $repeat === $k ? 'selected' : '' ?>><?= $l ?></option>
+                    <?php endforeach; ?>
+                </select></div>
+            <div class="col-md-4"><label class="form-label" for="repeat_until">Repeat until (optional)</label>
+                <input class="form-control" type="date" id="repeat_until" name="repeat_until" value="<?= old('repeat_until', $untilDate) ?>"></div>
+            <div class="col-12 form-text">Each repeat is a fresh send to whoever is subscribed at that time. Sending happens when cron runs, so the real send time can be a minute or so later.</div>
+        </div>
+    </div></div>
+
+    <div class="d-flex gap-2">
+        <button class="btn btn-primary" type="submit">Save</button>
+        <a class="btn btn-outline-secondary" href="<?= e(url($editing ? 'campaigns/' . (int) $c['id'] : 'campaigns')) ?>">Cancel</a>
+    </div>
+</form>

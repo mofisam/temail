@@ -1,0 +1,189 @@
+(function () {
+    'use strict';
+
+    // <form data-confirm="Are you sure?"> asks before submitting
+    document.addEventListener('submit', function (ev) {
+        var msg = ev.target && ev.target.getAttribute && ev.target.getAttribute('data-confirm');
+        if (msg && !window.confirm(msg)) {
+            ev.preventDefault();
+        }
+    });
+
+    // <button data-copy-target="#id"> copies that element's text
+    document.addEventListener('click', function (ev) {
+        var btn = ev.target.closest('[data-copy-target]');
+        if (!btn) { return; }
+        var el = document.querySelector(btn.getAttribute('data-copy-target'));
+        if (!el) { return; }
+        var text = el.innerText;
+        var done = function () {
+            var old = btn.innerHTML;
+            btn.innerHTML = '<i class="bi bi-check2"></i> Copied';
+            setTimeout(function () { btn.innerHTML = old; }, 1500);
+        };
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(done);
+        } else {
+            var ta = document.createElement('textarea');
+            ta.value = text; document.body.appendChild(ta); ta.select();
+            try { document.execCommand('copy'); done(); } catch (e) {}
+            document.body.removeChild(ta);
+        }
+    });
+
+    // <select data-preset> with option values "host|port|encryption" fills the server fields
+    document.querySelectorAll('select[data-preset]').forEach(function (sel) {
+        sel.addEventListener('change', function () {
+            var p = sel.value.split('|');
+            if (p.length !== 3) { return; }
+            ['host', 'port', 'encryption'].forEach(function (name, i) {
+                var f = document.querySelector('[name="' + name + '"]');
+                if (f) { f.value = p[i]; }
+            });
+        });
+    });
+
+    // Bulk selection on list pages: #check-all, .row-check, #sel-count, buttons marked data-needs-selection
+    (function () {
+        var all = document.getElementById('check-all');
+        var rows = document.querySelectorAll('.row-check');
+        if (!rows.length) { return; }
+        var count = document.getElementById('sel-count');
+        var buttons = document.querySelectorAll('[data-needs-selection]');
+        function refresh() {
+            var n = document.querySelectorAll('.row-check:checked').length;
+            if (count) { count.textContent = n; }
+            buttons.forEach(function (b) { b.disabled = n === 0; });
+            if (all) { all.checked = n > 0 && n === rows.length; all.indeterminate = n > 0 && n < rows.length; }
+        }
+        if (all) {
+            all.addEventListener('change', function () {
+                rows.forEach(function (r) { r.checked = all.checked; });
+                refresh();
+            });
+        }
+        rows.forEach(function (r) { r.addEventListener('change', refresh); });
+        refresh();
+    })();
+
+    // <button data-confirm-click="Sure?"> asks before the click goes through
+    document.addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-confirm-click]');
+        if (b && !window.confirm(b.getAttribute('data-confirm-click'))) { ev.preventDefault(); }
+    });
+
+    // Email editor: [data-editor] with textarea[data-editor-html], iframe[data-editor-preview], buttons [data-insert]
+    document.querySelectorAll('[data-editor]').forEach(function (box) {
+        var ta = box.querySelector('[data-editor-html]');
+        var frame = box.querySelector('[data-editor-preview]');
+        var sample = {};
+        try { sample = JSON.parse(box.getAttribute('data-sample') || '{}'); } catch (e) {}
+        var timer = null;
+
+        function esc(s) {
+            return String(s).replace(/[&<>"']/g, function (c) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+            });
+        }
+        function merge(src) {
+            return src.replace(/\{\{\s*([a-z][a-z0-9_]*)\s*(?:\|([^}]*))?\}\}/gi, function (m, key, dflt) {
+                var v = sample[key.toLowerCase()];
+                if (!v && dflt) { v = dflt.trim(); }
+                return v ? esc(v) : '';
+            });
+        }
+        function render() { if (frame && ta) { frame.srcdoc = merge(ta.value); } }
+
+        if (ta) {
+            ta.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(render, 250); });
+        }
+        box.querySelectorAll('[data-insert]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                if (!ta) { return; }
+                var text = b.getAttribute('data-insert');
+                var s = ta.selectionStart, e = ta.selectionEnd;
+                ta.value = ta.value.slice(0, s) + text + ta.value.slice(e);
+                ta.focus();
+                ta.selectionStart = ta.selectionEnd = s + text.length;
+                render();
+            });
+        });
+        box.querySelectorAll('[data-preview-width]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                box.querySelectorAll('[data-preview-width]').forEach(function (x) { x.classList.remove('active'); });
+                b.classList.add('active');
+                if (frame) { frame.style.width = b.getAttribute('data-preview-width'); }
+            });
+        });
+        render();
+        // Other scripts (campaign template picker) can ask for a refresh after changing the textarea
+        box.addEventListener('editor:refresh', render);
+    });
+
+    // Campaign form: picking a template copies its subject and body into the fields
+    document.querySelectorAll('select[data-template-picker]').forEach(function (sel) {
+        sel.addEventListener('change', function () {
+            var opt = sel.options[sel.selectedIndex];
+            if (!opt || !opt.value) { return; }
+            if (!window.confirm('Replace the subject and body with this template?')) { sel.value = sel.getAttribute('data-current') || ''; return; }
+            sel.setAttribute('data-current', opt.value);
+            var form = sel.form;
+            form.querySelector('[name="subject"]').value = opt.getAttribute('data-subject') || '';
+            var html = form.querySelector('[name="html_body"]');
+            html.value = opt.getAttribute('data-html') || '';
+            var text = form.querySelector('[name="text_body"]');
+            if (text) { text.value = opt.getAttribute('data-text') || ''; }
+            var box = form.querySelector('[data-editor]');
+            if (box) { box.dispatchEvent(new Event('editor:refresh')); }
+        });
+    });
+
+    // Campaign form: schedule mode shows/hides the date picker
+    document.querySelectorAll('[data-schedule-mode]').forEach(function (grp) {
+        var target = document.querySelector(grp.getAttribute('data-schedule-mode'));
+        function sync() {
+            var v = (grp.querySelector('input:checked') || {}).value;
+            if (target) { target.classList.toggle('d-none', v !== 'later'); }
+            var inp = target && target.querySelector('input[type="datetime-local"]');
+            if (inp) { inp.required = (v === 'later'); }
+        }
+        grp.addEventListener('change', sync);
+        sync();
+    });
+
+    // Report page: refresh every 15s while a campaign is sending
+    var live = document.querySelector('[data-autorefresh]');
+    if (live) {
+        setTimeout(function () { window.location.reload(); }, parseInt(live.getAttribute('data-autorefresh'), 10) || 15000);
+    }
+
+    // Autoresponder form: add / remove emails in the sequence
+    document.querySelectorAll('[data-steps]').forEach(function (box) {
+        var list = box.querySelector('[data-step-list]');
+        var tpl = box.querySelector('template[data-step-template]');
+        var max = parseInt(box.getAttribute('data-max'), 10) || 10;
+        function renumber() {
+            var rows = list.querySelectorAll('[data-step]');
+            rows.forEach(function (row, i) {
+                row.querySelector('[data-step-n]').textContent = String(i + 1);
+                row.querySelector('[data-step-wait-label]').textContent = i === 0 ? 'Send after joining (hours)' : 'Send after the previous email (hours)';
+            });
+            box.querySelector('[data-step-add]').disabled = rows.length >= max;
+        }
+        box.addEventListener('click', function (ev) {
+            if (ev.target.closest('[data-step-add]')) {
+                if (list.querySelectorAll('[data-step]').length < max) { list.appendChild(tpl.content.cloneNode(true)); renumber(); }
+            }
+            var rm = ev.target.closest('[data-step-remove]');
+            if (rm) {
+                if (list.querySelectorAll('[data-step]').length > 1) { rm.closest('[data-step]').remove(); renumber(); }
+            }
+        });
+        renumber();
+    });
+
+    // Tokens: auto-uppercase as typed
+    document.querySelectorAll('input[name="token"]').forEach(function (i) {
+        i.addEventListener('input', function () { i.value = i.value.toUpperCase(); });
+    });
+})();

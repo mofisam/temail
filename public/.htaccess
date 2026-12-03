@@ -1,0 +1,15 @@
+Options -Indexes
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # Let PHP see the "Authorization: Bearer ..." header (some Apache setups drop it); the API also accepts X-API-Key
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+    # Serve real files (assets) directly, send everything else to the front controller
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ index.php [L,QSA]
+</IfModule>
+
+# Never serve .env or other dot-files
+<FilesMatch "^\.(?!well-known)">
+    Require all denied
+</FilesMatch>

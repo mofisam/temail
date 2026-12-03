@@ -1,0 +1,134 @@
+<?php
+declare(strict_types=1);
+
+use App\Core\Csrf;
+use App\Core\Request;
+use App\Core\Session;
+use App\Services\Auth;
+
+/** HTML-escape for output. */
+function e(mixed $value): string
+{
+    return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+/** Absolute-path URL inside the app (respects sub-folder installs). */
+function url(string $path = ''): string
+{
+    return Request::base() . '/' . ltrim($path, '/');
+}
+
+function asset(string $path): string
+{
+    return url('assets/' . ltrim($path, '/'));
+}
+
+function csrf_field(): string
+{
+    return '<input type="hidden" name="_csrf" value="' . e(Csrf::token()) . '">';
+}
+
+/** Redirect and stop. $path is app-relative ("dashboard") or a full URL. */
+function redirect(string $path): never
+{
+    $target = preg_match('#^https?://#i', $path) ? $path : url($path);
+    header('Location: ' . $target);
+    exit;
+}
+
+/** Queue a one-time message shown on the next page. type: success|danger|warning|info */
+function flash(string $type, string $message): void
+{
+    Session::addMessage($type, $message);
+}
+
+/** Value of a previously submitted form field (after a redirect-back). */
+function old(string $key, mixed $default = ''): string
+{
+    $old = Session::flashed('old', []);
+    return e($old[$key] ?? $default);
+}
+
+/** Current UTC time as MySQL DATETIME. */
+function now(): string
+{
+    return gmdate('Y-m-d H:i:s');
+}
+
+/** Format a UTC datetime string in the given timezone for display. */
+function human_date(?string $utc, string $tz = 'Africa/Lagos', string $format = 'd M Y, H:i'): string
+{
+    if ($utc === null || $utc === '') {
+        return '—';
+    }
+    try {
+        $dt = new DateTimeImmutable($utc, new DateTimeZone('UTC'));
+        return $dt->setTimezone(new DateTimeZone($tz))->format($format);
+    } catch (Throwable) {
+        return e($utc);
+    }
+}
+
+function auth_user(): ?array
+{
+    return Auth::user();
+}
+
+function user_tz(): string
+{
+    $u = Auth::user();
+    return $u['timezone'] ?? 'Africa/Lagos';
+}
+
+/** True when the current path starts with $prefix (for nav highlighting). */
+function is_route(string $prefix): bool
+{
+    $path = Request::path();
+    $prefix = '/' . trim($prefix, '/');
+    return $path === $prefix || str_starts_with($path, $prefix . '/');
+}
+
+/** Bootstrap badge for a status string. */
+function status_badge(string $status): string
+{
+    $map = [
+        'unused' => 'secondary', 'active' => 'success', 'suspended' => 'warning',
+        'revoked' => 'danger', 'expired' => 'dark', 'paid' => 'primary',
+        'granted' => 'info', 'trial' => 'secondary', 'pending' => 'warning',
+        'draft' => 'secondary', 'scheduled' => 'info', 'sending' => 'primary', 'paused' => 'warning',
+        'completed' => 'success', 'cancelled' => 'dark', 'failed' => 'danger',
+        'sent' => 'info', 'delivered' => 'success', 'bounced_hard' => 'danger', 'bounced_soft' => 'warning',
+        'skipped' => 'secondary', 'complained' => 'danger',
+    ];
+    $cls = $map[$status] ?? 'secondary';
+    return '<span class="badge text-bg-' . $cls . '">' . e(ucfirst(str_replace('_', ' ', $status))) . '</span>';
+}
+
+function app_name(): string
+{
+    return \App\Models\Setting::get('app_name', 'Temail');
+}
+
+/** Unread inbox count for the menu badge. Cached per request; never breaks a page. */
+function inbox_unread(): int
+{
+    static $n = null;
+    if ($n === null) {
+        try {
+            $n = (int) \App\Core\Database::conn()->value("SELECT COUNT(*) FROM inbox_messages WHERE user_id = ? AND is_read = 0 AND folder = 'inbox'", [\App\Services\Account::id()]);
+        } catch (\Throwable) {
+            $n = 0;
+        }
+    }
+    return $n;
+}
+
+/** Absolute site address without trailing slash: the saved base_url, else derived from this request. */
+function site_base(): string
+{
+    $saved = rtrim((string) \App\Models\Setting::get('base_url', ''), '/');
+    if ($saved !== '') {
+        return $saved;
+    }
+    return (\App\Core\Request::isHttps() ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . \App\Core\Request::base();
+}
