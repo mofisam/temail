@@ -72,7 +72,7 @@ render('dashboard (customer)', 'dashboard/index', ['title' => 'D', 'user' => $us
     'daily' => ['2026-11-30' => 50, '2026-12-01' => 150], 'inboxUnread' => 3, 'contactsTotal' => 9,
     'recent' => [['id' => 1, 'name' => 'Black Friday', 'subject' => 'Deals', 'status' => 'completed', 'total_recipients' => 200, 'finished' => 200, 'opened' => 80]],
     'upcoming' => [['id' => 2, 'name' => 'Newsletter', 'scheduled_at' => '2026-12-05 09:00:00', 'timezone' => 'Africa/Lagos']],
-    'setup' => ['smtp' => true, 'contacts' => false, 'templates' => false, 'campaign' => true]], 'layouts/app', ['Starter', 'expires in 6 day', 'Delivery, last 30 days', 'Black Friday', 'Get ready to send']);
+    'setup' => ['smtp' => true, 'contacts' => false, 'templates' => false, 'campaign' => true]], 'layouts/app', ['Starter', 'ends in <strong>6 day', 'Delivery, last 30 days', 'Black Friday', 'Get ready to send']);
 render('dashboard (empty)', 'dashboard/index', ['title' => 'D', 'user' => $user, 'lic' => $lic, 'counts' => ['contacts' => 0, 'campaigns' => 0, 'sent' => 0, 'queued' => 0]], 'layouts/app', ['Nothing sent in the last 30 days', 'No campaigns yet']);
 render('license page', 'license/index', ['title' => 'L', 'user' => $user, 'lic' => $lic, 'selfHosted' => false, 'lastCheck' => null, 'lastError' => null], 'layouts/app', ['License active']);
 
@@ -218,6 +218,30 @@ render('receipt failed', 'buy/receipt', ['title' => 'R', 'wide' => true, 'p' => 
 $payRow = $pay + ['plan_name' => 'Starter', 'amount_minor' => 1500000, 'currency' => 'NGN', 'status' => 'paid', 'created_at' => $now, 'token_hint' => 'DDDDD', 'token_status' => 'unused'];
 render('admin payments', 'admin/payments/index', ['title' => 'P', 'rows' => [$payRow], 'status' => '', 'sum' => [['currency' => 'NGN', 'total' => 1500000, 'n' => 1]], 'configured' => true, 'testMode' => true, 'webhook' => 'https://temail.com/api/paystack/webhook', 'currency' => 'NGN'], 'layouts/app', ['Test mode', 'api/paystack/webhook', '₦15,000', 'Receipt link']);
 render('admin payments (empty, not configured)', 'admin/payments/index', ['title' => 'P', 'rows' => [], 'status' => '', 'sum' => [], 'configured' => false, 'testMode' => false, 'webhook' => 'x', 'currency' => 'NGN'], 'layouts/app', ['Paystack is not set up', 'No payments yet']);
+
+// ---- team, invitations, renewals
+$owner = ['id' => 1, 'name' => 'Ada <Owner>', 'email' => 'ada@x.co', 'role' => 'owner', 'owner_id' => null];
+$smtpRows = [['id' => 5, 'label' => 'Main SMTP', 'from_email' => 'hi@x.co']];
+$boxRows = [['id' => 7, 'label' => 'Support box', 'email' => 'support@x.co']];
+render('team', 'team/index', ['title' => 'Team', 'tab' => 'team', 'me' => $owner,
+    'members' => [['id' => 9, 'name' => 'Bola <b>', 'email' => 'bola@x.co', 'team_role' => 'viewer', 'status' => 'suspended', 'last_login_at' => null, 'created_at' => $now]],
+    'invites' => [['id' => 3, 'name' => 'Chi', 'email' => 'chi@x.co', 'team_role' => 'editor', 'expires_at' => '2026-12-12 10:00:00', 'created_at' => $now]],
+    'seats' => ['max' => 5, 'members' => 1, 'pending' => 1], 'smtp' => $smtpRows, 'boxes' => $boxRows,
+    'newLink' => ['link' => 'https://x.co/invite/' . str_repeat('a', 40), 'name' => 'Chi', 'email' => 'chi@x.co', 'note' => null]],
+    'layouts/app', ['Add a team member', 'Bola &lt;b&gt;', 'Suspended', 'Main SMTP', 'Support box', '2 of 5 seats used', 'invite/' . str_repeat('a', 40), 'Viewer']);
+render('team (no seats)', 'team/index', ['title' => 'Team', 'tab' => 'team', 'me' => $owner, 'members' => [], 'invites' => [], 'seats' => ['max' => 1, 'members' => 0, 'pending' => 0], 'smtp' => [], 'boxes' => [], 'newLink' => null], 'layouts/app', ['Your plan has one seat']);
+render('team member edit', 'team/edit', ['title' => 'Bola', 'tab' => 'team', 'me' => $owner, 'm' => ['id' => 9, 'name' => 'Bola', 'email' => 'bola@x.co', 'team_role' => 'editor', 'status' => 'active', 'last_login_at' => $now, 'created_at' => $now],
+    'smtp' => $smtpRows, 'boxes' => $boxRows, 'access' => ['smtp' => [5], 'mailbox' => []]], 'layouts/app', ['Save changes', 'Suspend', 'Remove from account', 'value="5" id="s5" checked']);
+render('invite page', 'team/invite', ['title' => 'Join', 'inv' => ['owner_name' => 'Ada <x>', 'team_role' => 'editor', 'email' => 'chi@x.co', 'name' => 'Chi'], 'token' => str_repeat('a', 40)], 'layouts/auth', ['Ada &lt;x&gt;', 'Create my login', 'Editor']);
+render('invite page (expired)', 'team/invite', ['title' => 'Join', 'inv' => null, 'token' => str_repeat('a', 40)], 'layouts/auth', ['no longer valid']);
+$tok = ['id' => 4, 'token_hint' => 'ZZZZZ', 'expires_at' => '2027-01-01 00:00:00', 'status' => 'active', 'edition' => 'hosted', 'plan_id' => 1];
+$renewPlans = [['id' => 1, 'name' => 'Starter', 'price' => '15000', 'max_contacts' => 1000, 'max_emails_month' => 5000, 'max_team_members' => 3, 'duration_days' => 365]];
+render('renew (in app)', 'buy/renew', ['title' => 'Renew', 'wide' => true, 'appLayout' => 'layouts/app', 't' => $tok, 'plan' => $renewPlans[0], 'plans' => $renewPlans, 'canRenew' => true, 'why' => '', 'ready' => true, 'currency' => 'NGN', 'action' => 'license/renew', 'raw' => null, 'name' => 'Ada', 'email' => 'ada@x.co'], 'layouts/app', ['Pay with Paystack', '₦15,000', 'adds 365 days', 'renewing early loses nothing']);
+render('renew (public, cannot)', 'buy/renew', ['title' => 'Renew', 'wide' => true, 'appLayout' => 'layouts/auth', 't' => ['status' => 'revoked'] + $tok, 'plan' => $renewPlans[0], 'plans' => $renewPlans, 'canRenew' => false, 'why' => 'This license was cancelled and cannot be renewed. Contact support.', 'ready' => true, 'currency' => 'NGN', 'action' => 'renew/checkout', 'raw' => 'TM-AAAAA-BBBBB-CCCCC-DDDDD', 'name' => '', 'email' => ''], 'layouts/auth', ['cannot be renewed']);
+render('renew (public form)', 'buy/renew', ['title' => 'Renew', 'wide' => true, 'appLayout' => 'layouts/auth', 't' => $tok, 'plan' => $renewPlans[0], 'plans' => $renewPlans, 'canRenew' => true, 'why' => '', 'ready' => true, 'currency' => 'NGN', 'action' => 'renew/checkout', 'raw' => 'TM-AAAAA-BBBBB-CCCCC-DDDDD', 'name' => '', 'email' => ''], 'layouts/auth', ['name="token" value="TM-AAAAA-BBBBB-CCCCC-DDDDD"', 'Your name']);
+render('renew find', 'buy/renew_find', ['title' => 'Renew', 'wide' => true, 'token' => ''], 'layouts/auth', ['Find my license']);
+render('receipt renewed', 'buy/receipt', ['title' => 'R', 'wide' => true, 'p' => $pay, 'state' => 'paid', 'message' => '', 'token' => null, 'plan' => $plan1, 'receiptUrl' => 'x', 'renewed' => $tok], 'layouts/auth', ['License renewed', '01 Jan 2027', 'Check license now']);
+render('receipt attention', 'buy/receipt', ['title' => 'R', 'wide' => true, 'p' => $pay, 'state' => 'attention', 'message' => 'Payment received, but ...', 'token' => null, 'plan' => $plan1, 'receiptUrl' => 'x', 'renewed' => null], 'layouts/auth', ['We received your payment']);
 
 echo $fail === 0 ? "\nAll views render cleanly\n" : "\n{$fail} view(s) FAILED\n";
 exit($fail === 0 ? 0 : 1);

@@ -1,5 +1,7 @@
 <?php
-/** @var array $lic @var array $user @var bool $selfHosted @var ?string $lastCheck @var ?string $lastError */
+/** @var array $lic @var array $user @var bool $selfHosted @var ?string $lastCheck @var ?string $lastError @var ?string $renewUrl @var ?string $renewToken */
+$renewUrl = $renewUrl ?? '';
+$renewToken = $renewToken ?? null;
 $isMember = $user['owner_id'] !== null;
 ?>
 <div class="row justify-content-center">
@@ -41,6 +43,19 @@ $isMember = $user['owner_id'] !== null;
                     </div>
                 <?php endif; ?>
             </div>
+            <?php
+            $expiring = !$lic['admin'] && !$isMember && $renewUrl !== '' && ($lic['token'] !== null && ($lic['token']['expires_at'] ?? null) !== null || (!$lic['valid'] && $lic['token'] !== null));
+            $soon = $lic['valid'] && $lic['days_left'] !== null && $lic['days_left'] <= 30;
+            if ($expiring): ?>
+            <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2 <?= (!$lic['valid'] || $soon) ? 'bg-warning-subtle' : '' ?>">
+                <span class="small"><?= !$lic['valid'] ? 'Your license has run out. Renew to keep sending.' : ($soon ? 'Your license ends soon. Renew now and no days are lost.' : 'You can renew any time. The days are added after your current end date.') ?></span>
+                <?php if ($selfHosted): ?>
+                    <form method="post" action="<?= e($renewUrl) ?>" target="_blank" rel="noopener"><input type="hidden" name="token" value="<?= e((string) $renewToken) ?>"><button class="btn <?= (!$lic['valid'] || $soon) ? 'btn-primary' : 'btn-outline-primary' ?>">Renew on <?= e((string) parse_url($renewUrl, PHP_URL_HOST)) ?></button></form>
+                <?php else: ?>
+                    <a class="btn <?= (!$lic['valid'] || $soon) ? 'btn-primary' : 'btn-outline-primary' ?>" href="<?= e($renewUrl) ?>">Renew license</a>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
         </div>
 
         <?php if ($selfHosted): ?>

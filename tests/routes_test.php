@@ -43,7 +43,7 @@ foreach ($routes as $r) {
         $problems[] = 'duplicate route';
     }
     $seen[$key] = true;
-    if ($r['method'] === 'POST' && $r['csrf'] === false && !in_array($r['regex'], ['#^/u/(?P<tid>[^/]+)$#', '#^/f/(?P<key>[^/]+)$#', '#^/f/confirm/(?P<token>[^/]+)$#', '#^/api/v1/contacts$#', '#^/api/license/v1/(?P<action>[^/]+)$#', '#^/api/paystack/webhook$#', '#^/api/v1/contacts/(?P<email>[^/]+)/unsubscribe$#'], true)) {
+    if ($r['method'] === 'POST' && $r['csrf'] === false && !in_array($r['regex'], ['#^/u/(?P<tid>[^/]+)$#', '#^/f/(?P<key>[^/]+)$#', '#^/f/confirm/(?P<token>[^/]+)$#', '#^/api/v1/contacts$#', '#^/api/license/v1/(?P<action>[^/]+)$#', '#^/api/paystack/webhook$#', '#^/renew/find$#', '#^/api/v1/contacts/(?P<email>[^/]+)/unsubscribe$#'], true)) {
         $problems[] = 'POST route without CSRF (only unsubscribe, the public sign-up form and the key-authenticated API may be exempt)';
     }
     if ($problems) {
@@ -57,9 +57,9 @@ echo '  ' . count($routes) . " routes checked\n";
 $unlicensed = [];
 foreach ($routes as $r) {
     $mw = array_map(static fn($m) => basename(str_replace('\\', '/', $m)), $r['middleware']);
-    $public = preg_match('#^\#\^/(install|login|register|logout|license|license/activate)?\$\##', $r['regex']);
+    $public = preg_match('#^\#\^/(install|login|register|logout|license|license/activate|license/renew)?\$\##', $r['regex']);
     $isAdmin = in_array('AdminMiddleware', $mw, true);
-    $tracking = (bool) preg_match('#^\#\^/(t/(o|c)|u|f|api|buy|pay)/#', $r['regex']) || in_array($r['regex'], ['#^/buy$#'], true);
+    $tracking = (bool) preg_match('#^\#\^/(t/(o|c)|u|f|api|buy|pay|invite|renew)/#', $r['regex']) || in_array($r['regex'], ['#^/buy$#', '#^/renew$#'], true);
     if (!$public && !$tracking && !$isAdmin && !in_array('LicenseMiddleware', $mw, true) && $r['regex'] !== '#^/$#') {
         $unlicensed[] = $r['method'] . ' ' . $r['regex'];
     }
@@ -79,7 +79,7 @@ $selfRoutes = $rp->getValue($selfRouter);
 $vendor = [];
 $haveCheck = false;
 foreach ($selfRoutes as $r) {
-    if (preg_match('#/admin|/api/license|/register|/buy|/pay/|/api/paystack#', $r['regex'])) {
+    if (preg_match('#/admin|/api/license|/register|/buy|/pay/|/renew|/license/renew|/api/paystack#', $r['regex'])) {
         $vendor[] = $r['regex'];
     }
     if (str_contains($r['regex'], '/license/check')) {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Core\Model;
+use App\Services\Senders;
 
 final class InboxMessage extends Model
 {
@@ -13,13 +14,14 @@ final class InboxMessage extends Model
 
     public static function owned(int $id, int $accountId): ?array
     {
-        return static::firstWhere(['id' => $id, 'user_id' => $accountId]);
+        // team members only see messages in the mailboxes the owner gave them
+        return static::db()->one('SELECT * FROM inbox_messages WHERE id = ? AND user_id = ?' . Senders::mailboxSql(), [$id, $accountId]);
     }
 
     /** Builds WHERE for the list views. $folder may be "starred". */
     private static function filter(int $accountId, string $folder, string $q, bool $unreadOnly): array
     {
-        $where = 'user_id = ?';
+        $where = 'user_id = ?' . Senders::mailboxSql();
         $p = [$accountId];
         if ($folder === 'starred') {
             $where .= " AND is_starred = 1 AND folder <> 'trash'";
@@ -60,7 +62,7 @@ final class InboxMessage extends Model
     public static function unreadByFolder(int $accountId): array
     {
         $out = [];
-        foreach (static::db()->all('SELECT folder, COUNT(*) AS c FROM inbox_messages WHERE user_id = ? AND is_read = 0 GROUP BY folder', [$accountId]) as $r) {
+        foreach (static::db()->all('SELECT folder, COUNT(*) AS c FROM inbox_messages WHERE user_id = ? AND is_read = 0' . Senders::mailboxSql() . ' GROUP BY folder', [$accountId]) as $r) {
             $out[$r['folder']] = (int) $r['c'];
         }
         return $out;
@@ -71,7 +73,7 @@ final class InboxMessage extends Model
     {
         return static::db()->all(
             "SELECT id, from_name, from_email, subject, folder, received_at, LEFT(COALESCE(body_text, ''), 200) AS snippet
-               FROM inbox_messages WHERE user_id = ? AND thread_key = ? AND id <> ? AND folder <> 'trash' ORDER BY received_at ASC LIMIT 30",
+               FROM inbox_messages WHERE user_id = ? AND thread_key = ? AND id <> ? AND folder <> 'trash'" . Senders::mailboxSql() . " ORDER BY received_at ASC LIMIT 30",
             [$accountId, $threadKey, $exceptId]
         );
     }
@@ -84,7 +86,7 @@ final class InboxMessage extends Model
         }
         $marks = implode(',', array_fill(0, count($ids), '?'));
         return static::db()->run(
-            "UPDATE inbox_messages SET {$column} = ? WHERE user_id = ? AND id IN ({$marks})",
+            "UPDATE inbox_messages SET {$column} = ? WHERE user_id = ? AND id IN ({$marks})" . Senders::mailboxSql(),
             array_merge([$value, $accountId], array_values($ids))
         );
     }
@@ -96,7 +98,7 @@ final class InboxMessage extends Model
             return [];
         }
         $marks = implode(',', array_fill(0, count($ids), '?'));
-        $rows = static::db()->all("SELECT id FROM inbox_messages WHERE user_id = ? AND folder = 'trash' AND id IN ({$marks})", array_merge([$accountId], array_values($ids)));
+        $rows = static::db()->all("SELECT id FROM inbox_messages WHERE user_id = ? AND folder = 'trash' AND id IN ({$marks})" . Senders::mailboxSql(), array_merge([$accountId], array_values($ids)));
         return array_map(static fn($r) => (int) $r['id'], $rows);
     }
 
@@ -106,6 +108,6 @@ final class InboxMessage extends Model
             return 0;
         }
         $marks = implode(',', array_fill(0, count($ids), '?'));
-        return static::db()->run("DELETE FROM inbox_messages WHERE user_id = ? AND folder = 'trash' AND id IN ({$marks})", array_merge([$accountId], array_values($ids)));
+        return static::db()->run("DELETE FROM inbox_messages WHERE user_id = ? AND folder = 'trash' AND id IN ({$marks})" . Senders::mailboxSql(), array_merge([$accountId], array_values($ids)));
     }
 }

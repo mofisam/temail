@@ -276,3 +276,20 @@ Passwords and keys are **not** in code or in `config/config.php`. They are in a 
 | `APP_DEBUG` | `true` only while developing. |
 
 The installer creates it (mode 640). To make one by hand copy `.env.example`. Real server environment variables with the same names override the file. Rules: keep `.env` out of git (already in `.gitignore`), never upload it into `public/`, never email it, and keep it when updating (upload new files over the old ones but do not replace `.env`). `tools/build_editions.php` never copies it and now stops the build if any of your secret values (license private key, app key, database password, Paystack key) appears in a customer package. Settings → Setup check warns if secrets are still in `config.php`, if `.env` is missing, or if it is world-readable. If you already installed with an earlier version, move `app_key`, the `db` password and `license.private_key` from `config/config.php` into `.env`, then delete them from `config.php`.
+
+## Part 14 — renewals, teams, collapsible sidebar
+
+**Renewing a license (self-service)**
+- Hosted customers: *License → Renew* (`/license/renew`). Pick a plan, pay with Paystack; the same token is extended (days are added after the current expiry, so renewing early loses nothing). A banner appears on the dashboard 30 days before expiry.
+- Self-hosted customers: the *License* page has a Renew button that sends them to your site (`/renew`), where they paste their token and pay. Their install sees the new date at the next verify, or via "Check license now".
+- Revoked, suspended, unused and lifetime tokens cannot be renewed.
+
+**Team members** (*Settings → Team*)
+- Owner creates an invite (name, email, role: editor or viewer). The link is shown once, expires in 7 days and can be emailed through the owner's own SMTP. The member sets their own password.
+- Viewers are read-only. Members cannot open Settings, Team, License or Admin.
+- The owner ticks which SMTP accounts and mailboxes each member may use; nothing is shared by default.
+- Seats come from the plan (`max_team_members`); the owner counts as one seat and pending invites count too.
+
+**Sidebar**: on desktop, the button at the top of the sidebar collapses it to icons (remembered per browser).
+
+Run `database/migrations/011_team_renewals.sql` when upgrading an existing install (fresh installs get it via schema.sql). The SQL has not been run against a real MySQL server yet; please report any SQL errors.

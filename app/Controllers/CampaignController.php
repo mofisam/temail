@@ -14,6 +14,7 @@ use App\Models\SmtpAccount;
 use App\Models\Template;
 use App\Models\UsageCounter;
 use App\Services\Account;
+use App\Services\Senders;
 use App\Services\AttachmentRules;
 use App\Services\AttachmentService;
 use App\Services\Auth;
@@ -91,7 +92,7 @@ final class CampaignController extends Controller
             'title'     => ($c && isset($c['id'])) ? 'Edit campaign' : 'New campaign',
             'c'         => $c,
             'groups'    => ContactGroup::withCounts($aid),
-            'smtp'      => SmtpAccount::forAccount($aid),
+            'smtp'      => Senders::smtp($aid),
             'templates' => Template::withBodies($aid),
             'selected'  => $selected,
             'tz'        => $tz,
@@ -258,6 +259,10 @@ final class CampaignController extends Controller
             flash('danger', 'Choose at least one group first (Edit).');
             redirect('campaigns/' . $id);
         }
+        if (!Senders::smtpOwned((int) $c['smtp_account_id'], Account::id())) {
+            flash('danger', 'You do not have access to the sending account this campaign uses. Ask the account owner.');
+            redirect('campaigns/' . $id);
+        }
         Campaign::update($id, ['status' => 'scheduled', 'scheduled_at' => now()]);
         ActivityLog::log((int) Auth::user()['id'], 'campaign.send_now', 'campaign', $id, $c['name']);
         flash('success', 'Queued. Sending starts on the next cron run (within a minute if cron runs every minute).');
@@ -283,6 +288,10 @@ final class CampaignController extends Controller
         $this->notAutomation($c);
         if ($c['status'] !== 'paused') {
             flash('warning', 'This campaign is not paused.');
+            redirect('campaigns/' . $id);
+        }
+        if (!Senders::smtpOwned((int) $c['smtp_account_id'], Account::id())) {
+            flash('danger', 'You do not have access to the sending account this campaign uses. Ask the account owner.');
             redirect('campaigns/' . $id);
         }
         $started = $c['started_at'] !== null;
@@ -329,7 +338,7 @@ final class CampaignController extends Controller
             flash('danger', 'Enter a valid email address for the test.');
             redirect('campaigns/' . $id);
         }
-        $acct = SmtpAccount::owned((int) $c['smtp_account_id'], Account::id());
+        $acct = Senders::smtpOwned((int) $c['smtp_account_id'], Account::id());
         if (!$acct) {
             flash('danger', 'The sending account for this campaign no longer exists.');
             redirect('campaigns/' . $id);
@@ -423,7 +432,7 @@ final class CampaignController extends Controller
             return $fail('Choose at least one group to send to.');
         }
         $smtpId = (int) Request::post('smtp_account_id', 0);
-        if (!SmtpAccount::owned($smtpId, $aid)) {
+        if (!Senders::smtpOwned($smtpId, $aid)) {
             return $fail('Choose a sending account. Add one under Settings → Sending if you have none.');
         }
         $templateId = (int) Request::post('template_id', 0);

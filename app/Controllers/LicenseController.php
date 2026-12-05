@@ -22,6 +22,8 @@ final class LicenseController extends Controller
             'selfHosted' => Edition::selfHosted(),
             'lastCheck'  => Edition::selfHosted() ? RemoteLicense::lastCheckAt() : null,
             'lastError'  => Edition::selfHosted() ? RemoteLicense::lastError() : null,
+            'renewUrl'   => Edition::selfHosted() ? (RemoteLicense::renewUrl() !== '' ? RemoteLicense::renewUrl() . '/find' : '') : url('license/renew'),
+            'renewToken' => Edition::selfHosted() && $user['owner_id'] === null ? RemoteLicense::renewToken() : null,
         ]);
     }
 

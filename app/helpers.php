@@ -115,7 +115,7 @@ function inbox_unread(): int
     static $n = null;
     if ($n === null) {
         try {
-            $n = (int) \App\Core\Database::conn()->value("SELECT COUNT(*) FROM inbox_messages WHERE user_id = ? AND is_read = 0 AND folder = 'inbox'", [\App\Services\Account::id()]);
+            $n = (int) \App\Core\Database::conn()->value("SELECT COUNT(*) FROM inbox_messages WHERE user_id = ? AND is_read = 0 AND folder = 'inbox'" . \App\Services\Senders::mailboxSql(), [\App\Services\Account::id()]);
         } catch (\Throwable) {
             $n = 0;
         }

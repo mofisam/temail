@@ -150,6 +150,19 @@ final class RemoteLicense
         return rtrim((string) (self::anchor()['server'] ?? Config::get('license.server', '')), '/');
     }
 
+    /** Where this copy's owner renews: the vendor's own site. */
+    public static function renewUrl(): string
+    {
+        $u = self::serverUrl();
+        return $u !== '' ? $u . '/renew' : '';
+    }
+
+    /** The token this copy runs on, for the "Renew" button (sent over HTTPS to the vendor's renew page). */
+    public static function renewToken(): ?string
+    {
+        return self::storedToken();
+    }
+
     /** @return ?array{payload:string,signature:string,token_enc:string} */
     private static function state(): ?array
     {

@@ -5,6 +5,7 @@ use App\Controllers\Admin\InstallationController;
 use App\Controllers\Admin\PaymentController;
 use App\Controllers\Admin\PlanController;
 use App\Controllers\BuyController;
+use App\Controllers\RenewController;
 use App\Controllers\PaystackWebhookController;
 use App\Controllers\Admin\TokenController;
 use App\Controllers\Admin\UserController;
@@ -28,6 +29,8 @@ use App\Controllers\InstallController;
 use App\Controllers\LicenseController;
 use App\Controllers\MailboxController;
 use App\Controllers\SettingsController;
+use App\Controllers\TeamController;
+use App\Controllers\InviteController;
 use App\Controllers\UpdateController;
 use App\Controllers\SmtpController;
 use App\Controllers\TemplateController;
@@ -88,6 +91,13 @@ return static function (Router $r): void {
         $r->get('/buy', [BuyController::class, 'show']);
         $r->post('/buy', [BuyController::class, 'checkout']);
         $r->get('/pay/return/{key:s}', [BuyController::class, 'receipt']);
+        // Renew an existing license by paying (the same token is extended)
+        $r->get('/renew', [RenewController::class, 'form']);
+        // CSRF-exempt on purpose: a self-hosted customer's own copy posts the token here from another domain. It only shows license info.
+        $r->post('/renew/find', [RenewController::class, 'find'], [], false);
+        $r->post('/renew/checkout', [RenewController::class, 'payPublic']);
+        $r->get('/license/renew', [RenewController::class, 'account'], $auth);
+        $r->post('/license/renew', [RenewController::class, 'accountPay'], $auth);
         $r->post('/api/paystack/webhook', [PaystackWebhookController::class, 'handle'], [], false);
     }
 
@@ -99,6 +109,10 @@ return static function (Router $r): void {
         $r->post('/register', [AuthController::class, 'register'], $guest);
     }
     $r->post('/logout', [AuthController::class, 'logout'], $auth);
+
+    // Team invitation link (both editions; the token in the link is the credential)
+    $r->get('/invite/{token:s}', [InviteController::class, 'show']);
+    $r->post('/invite/{token:s}', [InviteController::class, 'accept']);
 
     // License activation (no LicenseMiddleware: this is where blocked users land)
     $r->get('/license', [LicenseController::class, 'show'], $auth);
@@ -115,6 +129,14 @@ return static function (Router $r): void {
     $r->get('/settings', [SettingsController::class, 'index'], $licensed);
     $r->post('/settings/profile', [SettingsController::class, 'updateProfile'], $licensed);
     $r->post('/settings/password', [SettingsController::class, 'updatePassword'], $licensed);
+
+    $r->get('/settings/team', [TeamController::class, 'index'], $licensed);
+    $r->post('/settings/team/invite', [TeamController::class, 'invite'], $licensed);
+    $r->post('/settings/team/invites/{id}/revoke', [TeamController::class, 'revoke'], $licensed);
+    $r->get('/settings/team/{id}', [TeamController::class, 'edit'], $licensed);
+    $r->post('/settings/team/{id}', [TeamController::class, 'update'], $licensed);
+    $r->post('/settings/team/{id}/toggle', [TeamController::class, 'toggle'], $licensed);
+    $r->post('/settings/team/{id}/delete', [TeamController::class, 'destroy'], $licensed);
 
     $r->get('/settings/updates', [UpdateController::class, 'index'], $licensed);
     $r->post('/settings/updates/run', [UpdateController::class, 'run'], $licensed);

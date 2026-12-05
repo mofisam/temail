@@ -187,3 +187,23 @@
         i.addEventListener('input', function () { i.value = i.value.toUpperCase(); });
     });
 })();
+
+
+// Collapse / expand the desktop sidebar (remembered per browser)
+(function () {
+    var btn = document.getElementById('sidebarToggle');
+    if (!btn) { return; }
+    var root = document.documentElement;
+    function sync() {
+        var collapsed = root.getAttribute('data-sidebar') === 'collapsed';
+        btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        btn.setAttribute('aria-label', collapsed ? 'Expand menu' : 'Collapse menu');
+    }
+    btn.addEventListener('click', function () {
+        var collapsed = root.getAttribute('data-sidebar') === 'collapsed';
+        if (collapsed) { root.removeAttribute('data-sidebar'); } else { root.setAttribute('data-sidebar', 'collapsed'); }
+        try { localStorage.setItem('tm_sidebar', collapsed ? 'open' : 'collapsed'); } catch (e) {}
+        sync();
+    });
+    sync();
+})();

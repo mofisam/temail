@@ -49,7 +49,7 @@ final class BuyController extends Controller
         if (!$p) {
             $this->abort(404, 'We could not find that payment.');
         }
-        $state = $p['status'] === 'paid' && $p['token_enc'] ? 'paid' : null;
+        $state = PaymentService::done($p) ? 'paid' : null;
         $message = '';
         if ($state === null) {
             [$state, $message] = PaymentService::fulfil((string) $p['reference']);
@@ -59,6 +59,7 @@ final class BuyController extends Controller
             'title' => 'Your Temail license', 'wide' => true,
             'p' => $p, 'state' => $state, 'message' => $message,
             'token' => $state === 'paid' ? PaymentService::token($p) : null,
+            'renewed' => $p['renews_token_id'] !== null ? \App\Models\LicenseToken::find((int) $p['renews_token_id']) : null,
             'plan' => Plan::find((int) $p['plan_id']),
             'receiptUrl' => site_base() . '/pay/return/' . $key,
         ], 'layouts/auth');

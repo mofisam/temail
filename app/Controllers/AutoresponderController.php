@@ -14,6 +14,7 @@ use App\Models\ContactGroup;
 use App\Models\SmtpAccount;
 use App\Models\Template;
 use App\Services\Account;
+use App\Services\Senders;
 use App\Services\Auth;
 use App\Services\AutoresponderRules;
 use App\Services\AutoresponderService;
@@ -62,7 +63,7 @@ final class AutoresponderController extends Controller
             'stats'     => $stats,
             'progress'  => $a ? Autoresponder::progressCounts((int) $a['id']) : null,
             'groups'    => ContactGroup::withCounts($aid),
-            'smtp'      => SmtpAccount::forAccount($aid),
+            'smtp'      => Senders::smtp($aid),
             'templates' => Template::forAccount($aid),
         ]);
     }
@@ -166,7 +167,7 @@ final class AutoresponderController extends Controller
         if (!$group) {
             return [null, [], 'Choose the group that starts the sequence.'];
         }
-        $smtp = SmtpAccount::owned((int) Request::post('smtp_account_id', 0), $aid);
+        $smtp = Senders::smtpOwned((int) Request::post('smtp_account_id', 0), $aid);
         if (!$smtp) {
             return [null, [], 'Choose a sending account. Add one under Settings if you have none.'];
         }

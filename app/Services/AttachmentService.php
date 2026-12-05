@@ -172,7 +172,7 @@ final class AttachmentService
         return Database::conn()->one(
             'SELECT a.id, a.original_name, a.stored_name, a.mime_type, a.size_bytes, m.user_id
                FROM inbox_attachments a JOIN inbox_messages m ON m.id = a.message_id
-              WHERE a.id = ? AND m.user_id = ? LIMIT 1',
+              WHERE a.id = ? AND m.user_id = ?' . Senders::mailboxSql('m.mailbox_id') . ' LIMIT 1',
             [$id, $accountId]
         );
     }

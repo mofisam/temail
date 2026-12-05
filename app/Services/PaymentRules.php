@@ -73,4 +73,30 @@ final class PaymentRules
         }
         return hash_equals(hash_hmac('sha512', $rawBody, $secretKey), strtolower(trim($signatureHeader)));
     }
+
+    /**
+     * Can this license be renewed by paying? @param ?array<string,mixed> $token license_tokens row
+     * @return array{0:bool,1:string} [yes/no, why not]
+     */
+    public static function renewable(?array $token): array
+    {
+        if (!$token) {
+            return [false, 'No license was found to renew.'];
+        }
+        return match ((string) $token['status']) {
+            'unused'    => [false, 'This token has not been activated yet, so there is nothing to renew.'],
+            'suspended' => [false, 'This license is suspended. Contact support before renewing.'],
+            'revoked'   => [false, 'This license was cancelled and cannot be renewed. Contact support.'],
+            default     => $token['expires_at'] === null
+                ? [false, 'This is a lifetime license. It never expires.']
+                : [true, ''],
+        };
+    }
+
+    /** New expiry: the plan period is added to whichever is later, the current expiry or now (so renewing early loses no days). */
+    public static function renewedExpiry(?string $currentExpiry, int $durationDays, int $now): string
+    {
+        $from = $currentExpiry !== null ? max($now, (int) strtotime($currentExpiry . ' UTC')) : $now;
+        return gmdate('Y-m-d H:i:s', $from + max(1, $durationDays) * 86400);
+    }
 }

@@ -1,5 +1,19 @@
-<?php /** @var array $p @var string $state @var string $message @var ?string $token @var ?array $plan @var string $receiptUrl */ ?>
-<?php if ($state === 'paid' && $token): ?>
+<?php /** @var array $p @var string $state @var string $message @var ?string $token @var ?array $plan @var string $receiptUrl @var ?array $renewed */ ?>
+<?php if ($state === 'paid' && !$token): ?>
+    <h1 class="h4 mb-1"><i class="bi bi-check-circle-fill text-success"></i> License renewed</h1>
+    <p class="text-body-secondary">Thank you, <?= e($p['buyer_name']) ?>. Your <strong><?= e($plan['name'] ?? '') ?></strong> license now runs until
+        <strong><?= $renewed && $renewed['expires_at'] ? e(human_date($renewed['expires_at'], user_tz(), 'd M Y')) : 'further notice' ?></strong>.</p>
+    <?php if ($p['edition'] === 'selfhosted'): ?>
+        <div class="alert alert-info small">Nothing to enter. Your own Temail picks up the new date at its next automatic check (every few hours), or straight away: open <strong>License</strong> there and choose <strong>Check license now</strong>.</div>
+    <?php else: ?>
+        <div class="alert alert-info small">Nothing to enter. The new date is already active on your account.</div>
+    <?php endif; ?>
+    <p class="small text-body-secondary">Reference <?= e($p['reference']) ?>.</p>
+    <a class="btn btn-primary" href="<?= e(url($p['edition'] === 'selfhosted' ? 'login' : 'dashboard')) ?>">Continue</a>
+<?php elseif ($state === 'attention'): ?>
+    <h1 class="h4 mb-1">We received your payment</h1>
+    <p class="text-body-secondary"><?= e($message) ?></p>
+<?php elseif ($state === 'paid' && $token): ?>
     <h1 class="h4 mb-1"><i class="bi bi-check-circle-fill text-success"></i> Payment received</h1>
     <p class="text-body-secondary">Thank you, <?= e($p['buyer_name']) ?>. Here is your license token for the <strong><?= e($plan['name'] ?? '') ?></strong> plan.</p>
     <div class="panel p-3 mb-3">

@@ -40,3 +40,7 @@ Without cron nothing is sent and the license cannot be re-confirmed.
 ## Please do not edit program files
 
 Temail checks its own program files against a signed list and tells the vendor if any differ. Normal settings (`.env`, `config/config.php`, `.htaccess`, uploads) are fine to change. If you edit anything under `app/`, `public/` or `cron/`, the license may stop working. To restore, upload the original files from your download again.
+
+## Team members and renewing
+- Add people under **Settings → Team** (invite link, role, and which SMTP accounts and mailboxes they may use). The number of seats depends on your plan.
+- Renew from **License → Renew**; your license is extended after payment and no re-install is needed.

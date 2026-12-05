@@ -11,6 +11,7 @@ use App\Models\InboxMessage;
 use App\Models\Mailbox;
 use App\Models\SmtpAccount;
 use App\Services\Account;
+use App\Services\Senders;
 use App\Services\Auth;
 use App\Services\AttachmentRules;
 use App\Services\AttachmentService;
@@ -39,7 +40,7 @@ final class InboxController extends Controller
         $total = InboxMessage::countIn($aid, $folder, $q, $unreadOnly);
         $pages = max(1, (int) ceil($total / self::PER_PAGE));
         $page = min($pages, max(1, (int) Request::query('page', 1)));
-        $boxes = Mailbox::forAccount($aid);
+        $boxes = Senders::mailboxes($aid);
 
         $this->view('inbox/index', [
             'title'    => 'Inbox',
@@ -94,7 +95,7 @@ final class InboxController extends Controller
         }
         $old = (array) Session::flashed('old', []);
         $this->view('inbox/compose', [
-            'title' => 'New message', 'c' => $old + $c, 'smtp' => SmtpAccount::forAccount($aid),
+            'title' => 'New message', 'c' => $old + $c, 'smtp' => Senders::smtp($aid),
         ]);
     }
 
@@ -114,7 +115,7 @@ final class InboxController extends Controller
             flash('danger', 'A subject and a message (under 200 KB) are required.');
             $this->back('inbox/compose', $keep);
         }
-        $acct = SmtpAccount::owned($keep['smtp_account_id'], $aid);
+        $acct = Senders::smtpOwned($keep['smtp_account_id'], $aid);
         if (!$acct) {
             flash('danger', 'Choose which sending account to use.');
             $this->back('inbox/compose', $keep);
@@ -155,7 +156,7 @@ final class InboxController extends Controller
         }
 
         // Keep a copy under "Sent" (needs a mailbox to attach it to).
-        $boxes = Mailbox::forAccount($aid);
+        $boxes = Senders::mailboxes($aid);
         $box = $orig ? Mailbox::owned((int) $orig['mailbox_id'], $aid) : null;
         foreach ($boxes as $b) {
             $box ??= (int) $b['smtp_account_id'] === (int) $acct['id'] ? $b : null;

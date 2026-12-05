@@ -35,10 +35,10 @@ $pct = static fn(int $part, int $whole): string => $whole > 0 ? number_format($p
     </div></div>
 <?php return; endif; ?>
 
-<?php if ($lic['days_left'] !== null && $lic['days_left'] <= 7): ?>
-    <div class="alert alert-warning">
-        Your license expires in <?= (int) $lic['days_left'] ?> day(s).
-        <a href="<?= e(url('license')) ?>" class="alert-link">Enter a new token</a> to keep sending.
+<?php if ($lic['days_left'] !== null && $lic['days_left'] <= 30 && ($user['owner_id'] ?? null) === null): ?>
+    <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>Your license ends in <strong><?= (int) $lic['days_left'] ?> day<?= (int) $lic['days_left'] === 1 ? '' : 's' ?></strong>. Renew now and the days are added to your end date.</span>
+        <a href="<?= e(url('license')) ?>" class="btn btn-sm btn-warning">Renew license</a>
     </div>
 <?php endif; ?>
 

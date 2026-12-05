@@ -12,7 +12,7 @@ final class PaymentService
     private const MAX_PENDING_PER_IP_HOUR = 12;
 
     /** @return array{0:?string,1:?string} [Paystack checkout URL, error] */
-    public static function start(array $plan, string $name, string $email, string $edition, string $ip): array
+    public static function start(array $plan, string $name, string $email, string $edition, string $ip, ?int $renewsTokenId = null): array
     {
         if (!PaystackClient::configured()) {
             return [null, 'Online payment is not switched on yet. Please contact us to buy.'];
@@ -30,11 +30,11 @@ final class PaymentService
         $minor = PaymentRules::toMinor($plan['price']);
         $cur = PaystackClient::currency();
         $db->run(
-            'INSERT INTO payments (reference, access_key, email, buyer_name, plan_id, edition, amount_minor, currency, ip_address) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            [$ref, $key, $email, $name, (int) $plan['id'], $edition, $minor, $cur, $ip]
+            'INSERT INTO payments (reference, access_key, email, buyer_name, plan_id, edition, amount_minor, currency, ip_address, renews_token_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [$ref, $key, $email, $name, (int) $plan['id'], $edition, $minor, $cur, $ip, $renewsTokenId]
         );
         [$urlOut, $err] = PaystackClient::initialize($email, $minor, $cur, $ref, site_base() . '/pay/return/' . $key, [
-            'plan' => $plan['name'], 'edition' => $edition, 'buyer' => $name,
+            'plan' => $plan['name'], 'edition' => $edition, 'buyer' => $name, 'renewal' => $renewsTokenId !== null,
         ]);
         if ($urlOut === null) {
             $db->run("UPDATE payments SET status = 'failed' WHERE reference = ?", [$ref]);
@@ -60,7 +60,7 @@ final class PaymentService
         if (!$p) {
             return ['failed', 'Unknown payment.'];
         }
-        if ($p['status'] === 'paid' && $p['token_enc']) {
+        if (self::done($p)) {
             return ['paid', 'Payment received.'];
         }
         [$data, $err] = PaystackClient::verify($reference);
@@ -89,10 +89,13 @@ final class PaymentService
         }
         try {
             $row = $db->one('SELECT * FROM payments WHERE reference = ?', [$reference]);
-            if ($row['status'] === 'paid' && $row['token_enc']) {
+            if (self::done($row)) {
                 return ['paid', 'Payment received.'];
             }
             $plan = Plan::find((int) $row['plan_id']);
+            if ($row['renews_token_id'] !== null) {
+                return self::applyRenewal($row, $plan, $data);
+            }
             $raws = HostedLicense::create([
                 'plan_id' => (int) $row['plan_id'], 'grant_type' => 'paid', 'edition' => $row['edition'], 'quantity' => 1,
                 'issued_to' => $row['buyer_name'] . ' <' . $row['email'] . '>', 'payment_ref' => $reference,
@@ -110,6 +113,36 @@ final class PaymentService
         } finally {
             $db->value('SELECT RELEASE_LOCK(?)', [$lock]);
         }
+        return ['paid', 'Payment received.'];
+    }
+
+    /** A payment is finished once it has produced a token, or has extended one. */
+    public static function done(array $p): bool
+    {
+        return $p['status'] === 'paid' && ($p['token_enc'] || $p['renews_token_id'] !== null);
+    }
+
+    /**
+     * Paid renewal: add the plan period to the existing license. Runs under the payment lock.
+     * @return array{0:string,1:string}
+     */
+    private static function applyRenewal(array $row, ?array $plan, array $data): array
+    {
+        $db = Database::conn();
+        $t = $db->one('SELECT * FROM license_tokens WHERE id = ?', [(int) $row['renews_token_id']]);
+        [$ok, $why] = PaymentRules::renewable($t);
+        if (!$ok || !$plan || $plan['duration_days'] === null) {
+            // money was taken but the license cannot be extended automatically: keep the payment visible for the vendor
+            error_log('paystack renewal ' . $row['reference'] . ': ' . $why);
+            $db->run("UPDATE payments SET status = 'paid', paid_at = ?, gateway_id = ?, channel = ? WHERE id = ? AND status <> 'paid'", [gmdate('Y-m-d H:i:s'), substr((string) ($data['id'] ?? ''), 0, 40), substr((string) ($data['channel'] ?? ''), 0, 30), $row['id']]);
+            return ['attention', 'Payment received, but your license could not be extended automatically (' . $why . ') Contact us with reference ' . $row['reference'] . '.'];
+        }
+        $new = PaymentRules::renewedExpiry($t['expires_at'], (int) $plan['duration_days'], time());
+        $db->run("UPDATE license_tokens SET expires_at = ?, plan_id = ?, status = 'active' WHERE id = ?", [$new, (int) $plan['id'], (int) $t['id']]);
+        $db->run(
+            "UPDATE payments SET status = 'paid', paid_at = ?, gateway_id = ?, channel = ?, token_id = ? WHERE id = ?",
+            [gmdate('Y-m-d H:i:s'), substr((string) ($data['id'] ?? ''), 0, 40), substr((string) ($data['channel'] ?? ''), 0, 30), (int) $t['id'], $row['id']]
+        );
         return ['paid', 'Payment received.'];
     }
 
