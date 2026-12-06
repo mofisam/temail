@@ -99,7 +99,7 @@ final class MailboxController extends Controller
             if (($err = NetGuard::hostError((string) $m['host'])) !== null) {
                 throw new \RuntimeException($err);
             }
-            $imap = new ImapClient((string) $m['host'], (int) $m['port'], (string) $m['encryption'], 15, Config::get('smtp_verify_peer', true) !== false);
+            $imap = new ImapClient((string) $m['host'], (int) $m['port'], (string) $m['encryption'], 15, Config::get('smtp_verify_peer', true) !== false && (int) ($m['verify_cert'] ?? 1) === 1);
             $imap->connect();
             $imap->login((string) $m['username'], $pass);
             $count = $imap->select('INBOX');
@@ -147,7 +147,7 @@ final class MailboxController extends Controller
     private function keep(): array
     {
         $k = [];
-        foreach (['label', 'email', 'protocol', 'host', 'port', 'encryption', 'username', 'purpose', 'smtp_account_id'] as $f) {
+        foreach (['label', 'email', 'protocol', 'host', 'port', 'encryption', 'username', 'purpose', 'smtp_account_id', 'trust_cert'] as $f) {
             $k[$f] = Request::str($f, 190);
         }
         return $k;
@@ -203,7 +203,7 @@ final class MailboxController extends Controller
 
         $data = [
             'label' => $label, 'email' => $email, 'protocol' => $proto, 'host' => $host, 'port' => $port,
-            'encryption' => $enc, 'username' => $user, 'purpose' => $purpose,
+            'encryption' => $enc, 'username' => $user, 'purpose' => $purpose, 'verify_cert' => Request::post('trust_cert') ? 0 : 1,
             'smtp_account_id' => $smtpId > 0 ? $smtpId : null,
         ];
         if ($pass !== '') {

@@ -45,8 +45,9 @@ final class ImapClient
         }
         if ($this->encryption === 'tls') {
             $this->command('STARTTLS');
-            if (!@stream_socket_enable_crypto($this->sock, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
-                throw new \RuntimeException('Could not start a secure (TLS) session with the server.');
+            error_clear_last();
+            if (!@stream_socket_enable_crypto($this->sock, true, TlsError::method())) {
+                throw new \RuntimeException(TlsError::explain(error_get_last()['message'] ?? null, $this->host, $this->verifyPeer));
             }
         }
     }

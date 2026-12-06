@@ -21,7 +21,7 @@ final class Mailer
         $client = new SmtpClient(
             (string) $acct['host'], (int) $acct['port'], (string) $acct['encryption'],
             (string) $acct['username'], $pass, $timeout,
-            Config::get('smtp_verify_peer', true) !== false
+            Config::get('smtp_verify_peer', true) !== false && (int) ($acct['verify_cert'] ?? 1) === 1
         );
         $client->connect();
         return $client;

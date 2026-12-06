@@ -90,7 +90,7 @@ echo "Settings\n";
 render('settings profile', 'settings/profile', ['title' => 'S', 'tab' => 'profile', 'user' => $user, 'zones' => ['Africa/Lagos', 'UTC']], 'layouts/app', ['Change password']);
 render('smtp list', 'settings/smtp_index', ['title' => 'S', 'tab' => 'smtp', 'accounts' => [$smtp], 'limit' => 1, 'me' => $user], 'layouts/app', ['Send test', '1 / 1 used']);
 render('smtp list (empty)', 'settings/smtp_index', ['title' => 'S', 'tab' => 'smtp', 'accounts' => [], 'limit' => null, 'me' => $user], 'layouts/app', ['No sending account']);
-render('smtp form (new)', 'settings/smtp_form', ['title' => 'S', 'tab' => 'smtp', 'a' => null], 'layouts/app', ['Quick fill', 'Gmail']);
+render('smtp form (new)', 'settings/smtp_form', ['title' => 'S', 'tab' => 'smtp', 'a' => null], 'layouts/app', ['Quick fill', 'Gmail', "Trust this server's certificate"]);
 render('smtp form (edit)', 'settings/smtp_form', ['title' => 'S', 'tab' => 'smtp', 'a' => $smtp], 'layouts/app', ['Leave blank to keep']);
 render('mailbox list', 'settings/mailbox_index', ['title' => 'S', 'tab' => 'mailboxes', 'mailboxes' => [$mbox]], 'layouts/app', ['Login failed', 'Inbox + bounces']);
 render('api keys', 'settings/api', ['title' => 'S', 'tab' => 'api', 'keys' => [['id' => 1, 'label' => 'Site <b>', 'key_hint' => 'ab12c', 'is_active' => 1, 'last_used_at' => null]], 'newKey' => 'mf_' . str_repeat('a', 40), 'base' => 'https://x.test', 'max' => 10], 'layouts/app', ['Your new API key', 'Site &lt;b&gt;', 'mf_…ab12c', 'Bearer mf_aaaa']);
@@ -108,7 +108,7 @@ render('admin installations', 'admin/installations/index', ['title' => 'I', 'q' 
 render('admin installations (empty)', 'admin/installations/index', ['title' => 'I', 'q' => '', 'state' => '', 'counts' => [], 'rows' => []], 'layouts/app', ['No installations here yet']);
 render('updates (pending)', 'settings/updates', ['title' => 'S', 'tab' => 'updates', 'version' => '1.2.0', 'pending' => ['010_x.sql'], 'history' => [['filename' => '009_editions.sql', 'applied_at' => '2026-12-01 10:00:00']]], 'layouts/app', ['Temail 1.2.0', 'Update database (1)', '010_x.sql', '009_editions.sql']);
 render('updates (current)', 'settings/updates', ['title' => 'S', 'tab' => 'updates', 'version' => '1.0.0', 'pending' => [], 'history' => []], 'layouts/app', ['Database is up to date']);
-render('mailbox form (new)', 'settings/mailbox_form', ['title' => 'S', 'tab' => 'mailboxes', 'm' => null, 'smtp' => [$smtp]], 'layouts/app', ['Reply from']);
+render('mailbox form (new)', 'settings/mailbox_form', ['title' => 'S', 'tab' => 'mailboxes', 'm' => null, 'smtp' => [$smtp]], 'layouts/app', ['Reply from', "Trust this server's certificate"]);
 render('mailbox form (edit)', 'settings/mailbox_form', ['title' => 'S', 'tab' => 'mailboxes', 'm' => $mbox, 'smtp' => [$smtp]], 'layouts/app', ['help@example.com']);
 
 echo "Contacts and groups\n";

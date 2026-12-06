@@ -94,7 +94,7 @@ final class SmtpController extends Controller
             $data['is_default'] = 1; // an account must stay default until another one is chosen
         }
         // Changed connection details -> must be re-verified
-        foreach (['host', 'port', 'encryption', 'username', 'password_enc'] as $k) {
+        foreach (['host', 'port', 'encryption', 'username', 'password_enc', 'verify_cert'] as $k) {
             if (($data[$k] ?? $a[$k]) != $a[$k]) {
                 $data['is_verified'] = 0;
                 break;
@@ -167,7 +167,7 @@ final class SmtpController extends Controller
     private function keep(): array
     {
         $k = [];
-        foreach (['label', 'from_name', 'from_email', 'reply_to', 'host', 'port', 'encryption', 'username', 'daily_limit', 'hourly_limit', 'is_default'] as $f) {
+        foreach (['label', 'from_name', 'from_email', 'reply_to', 'host', 'port', 'encryption', 'username', 'daily_limit', 'hourly_limit', 'is_default', 'trust_cert'] as $f) {
             $k[$f] = Request::str($f, 190);
         }
         return $k; // never the password
@@ -228,6 +228,7 @@ final class SmtpController extends Controller
             'host' => $host, 'port' => $port, 'encryption' => $enc, 'username' => $user,
             'daily_limit' => $daily, 'hourly_limit' => $hourly,
             'is_default' => Request::post('is_default') ? 1 : 0,
+            'verify_cert' => Request::post('trust_cert') ? 0 : 1,
         ];
         if ($pass !== '') {
             $data['password_enc'] = Crypto::encrypt($pass);

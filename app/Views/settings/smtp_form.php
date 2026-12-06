@@ -4,6 +4,7 @@ $editing = $a !== null;
 $v = fn(string $k, mixed $d = '') => old($k, (string) ($a[$k] ?? $d));
 $enc = old('encryption', (string) ($a['encryption'] ?? 'tls'));
 $default = old('is_default', (string) ($a['is_default'] ?? '0'));
+$trust = old('trust_cert', isset($a['verify_cert']) && (int) $a['verify_cert'] === 0 ? '1' : '0');
 ?>
 <div class="row justify-content-center">
     <div class="col-xl-8">
@@ -46,6 +47,15 @@ $default = old('is_default', (string) ($a['is_default'] ?? '0'));
                             <option value="ssl" <?= $enc === 'ssl' ? 'selected' : '' ?>>SSL/TLS (465)</option>
                             <option value="none" <?= $enc === 'none' ? 'selected' : '' ?>>None (not safe)</option>
                         </select></div>
+
+
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="trust_cert" name="trust_cert" value="1" <?= $trust === '1' ? 'checked' : '' ?>>
+                            <label class="form-check-label" for="trust_cert">Trust this server's certificate</label>
+                            <div class="form-text">Tick this if the test says the certificate name does not match or is not trusted (common on shared hosting). The connection stays encrypted, but this site stops checking who the server is.</div>
+                        </div>
+                    </div>
 
                     <div class="col-md-6"><label class="form-label" for="username">Username</label>
                         <input class="form-control" id="username" name="username" value="<?= $v('username') ?>" required autocomplete="off"></div>

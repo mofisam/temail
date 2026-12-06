@@ -90,7 +90,7 @@ final class MailSync
             if (($err = NetGuard::hostError((string) $mb['host'])) !== null) {
                 throw new \RuntimeException($err);
             }
-            $imap = new ImapClient((string) $mb['host'], (int) $mb['port'], (string) $mb['encryption'], 20, Config::get('smtp_verify_peer', true) !== false);
+            $imap = new ImapClient((string) $mb['host'], (int) $mb['port'], (string) $mb['encryption'], 20, Config::get('smtp_verify_peer', true) !== false && (int) ($mb['verify_cert'] ?? 1) === 1);
             $imap->connect();
             $imap->login((string) $mb['username'], $pass);
             $imap->select('INBOX');

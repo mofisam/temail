@@ -314,3 +314,8 @@ Run `database/migrations/011_team_renewals.sql` when upgrading an existing insta
 
 ## Part 18 — sign-in history
 - Settings → Security now lists the person's last 15 sign-ins and security changes (signed in, wrong password, wrong two-step code, lock-out, password change, two-step on/off, recovery code used) with the IP address and time, so an owner can spot something unfamiliar. No database change: it reads the existing activity log. Failed passwords for real accounts are now recorded too.
+
+## Part 19 — TLS problems when testing SMTP / IMAP
+- Failed TLS handshakes now say why (certificate issued for another name, not trusted, expired, protocol mismatch) instead of a generic error. The client also asks for TLS 1.2/1.3 explicitly.
+- New per-account option **Trust this server's certificate** (SMTP accounts and mailboxes). Shared hosts often present a certificate for the server's own name rather than `mail.yourdomain.com`; tick it and the connection stays encrypted but this site stops checking the server's name. Prefer using the host name in the certificate when you know it.
+- Upgrade existing installs with `database/migrations/015_trust_cert.sql`. The SQL has not been run against a real MySQL server yet.

@@ -36,7 +36,8 @@ final class SmtpClient
         $scheme = $this->encryption === 'ssl' ? 'ssl://' : 'tcp://';
         $sock = @stream_socket_client($scheme . $this->host . ':' . $this->port, $errno, $errstr, $this->timeout, STREAM_CLIENT_CONNECT, $ctx);
         if (!$sock) {
-            throw new SmtpException("Could not connect to {$this->host}:{$this->port} ({$errstr})");
+            $why = $this->encryption === 'ssl' && $errno === 0 ? TlsError::explain($errstr . ' ' . (error_get_last()['message'] ?? ''), $this->host, $this->verifyPeer) : "Could not connect to {$this->host}:{$this->port} ({$errstr})";
+            throw new SmtpException($why);
         }
         stream_set_timeout($sock, $this->timeout);
         $this->sock = $sock;
@@ -50,8 +51,9 @@ final class SmtpClient
                 throw new SmtpException('The server does not offer STARTTLS. Choose another encryption setting.');
             }
             $this->cmd('STARTTLS', 220);
-            if (!@stream_socket_enable_crypto($this->sock, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
-                throw new SmtpException('Could not start a secure (TLS) session with the server.');
+            error_clear_last();
+            if (!@stream_socket_enable_crypto($this->sock, true, TlsError::method())) {
+                throw new SmtpException(TlsError::explain(error_get_last()['message'] ?? null, $this->host, $this->verifyPeer));
             }
             $caps = $this->ehlo($ehloHost);
         }
