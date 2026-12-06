@@ -15,7 +15,7 @@ final class PaymentController extends Controller
     public function index(): void
     {
         $status = Request::str('status', 10);
-        $where = in_array($status, ['pending', 'paid', 'failed'], true) ? 'WHERE p.status = ?' : '';
+        $where = in_array($status, ['pending', 'paid', 'failed', 'refunded'], true) ? 'WHERE p.status = ?' : '';
         $rows = Database::conn()->all(
             "SELECT p.*, pl.name AS plan_name, t.token_hint, t.status AS token_status
                FROM payments p JOIN plans pl ON pl.id = p.plan_id LEFT JOIN license_tokens t ON t.id = p.token_id
@@ -28,5 +28,12 @@ final class PaymentController extends Controller
             'configured' => PaystackClient::configured(), 'testMode' => PaystackClient::testMode(),
             'webhook' => site_base() . '/api/paystack/webhook', 'currency' => PaystackClient::currency(),
         ]);
+    }
+
+    public function refund(string $id): void
+    {
+        $err = \App\Services\PaymentService::refund((int) $id);
+        flash($err === null ? 'success' : 'danger', $err ?? 'Refund requested from Paystack. The license was taken back.');
+        redirect('admin/payments');
     }
 }

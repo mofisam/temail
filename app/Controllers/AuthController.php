@@ -37,6 +37,28 @@ final class AuthController extends Controller
             flash('danger', $message);
             $this->back('login', ['email' => $email]);
         }
+        redirect($message === 'mfa' ? 'login/2fa' : 'dashboard');
+    }
+
+    public function showMfa(): void
+    {
+        if (!Auth::mfaPending()) {
+            redirect('login');
+        }
+        $this->view('auth/mfa', ['title' => 'Two-step sign-in'], 'layouts/auth');
+    }
+
+    public function mfa(): void
+    {
+        [$ok, $message] = Auth::completeMfa(Request::str('code', 40));
+        if (!$ok) {
+            if ($message === 'expired') {
+                flash('danger', 'Sign-in timed out or too many wrong codes. Start again.');
+                redirect('login');
+            }
+            flash('danger', $message);
+            redirect('login/2fa');
+        }
         redirect('dashboard');
     }
 

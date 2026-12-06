@@ -65,6 +65,15 @@ CREATE TABLE license_activations (
   FOREIGN KEY (token_id) REFERENCES license_tokens(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+CREATE TABLE license_reminders (
+  token_id   INT UNSIGNED NOT NULL,
+  kind       VARCHAR(10) NOT NULL COMMENT 'd14, d3 or expired',
+  expires_on DATE NOT NULL COMMENT 'the expiry this reminder was about; a renewal changes it, so reminders start again',
+  sent_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (token_id, kind, expires_on),
+  FOREIGN KEY (token_id) REFERENCES license_tokens(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 CREATE TABLE payments (
   id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   reference     VARCHAR(64) NOT NULL UNIQUE COMMENT 'our Paystack transaction reference',
@@ -75,7 +84,7 @@ CREATE TABLE payments (
   edition       ENUM('hosted','selfhosted') NOT NULL DEFAULT 'hosted',
   amount_minor  BIGINT UNSIGNED NOT NULL COMMENT 'price at checkout time, in kobo/cents',
   currency      CHAR(3) NOT NULL DEFAULT 'NGN',
-  status        ENUM('pending','paid','failed') NOT NULL DEFAULT 'pending',
+  status        ENUM('pending','paid','failed','refunded') NOT NULL DEFAULT 'pending',
   gateway_id    VARCHAR(40) NULL COMMENT 'Paystack transaction id',
   channel       VARCHAR(30) NULL,
   token_id      INT UNSIGNED NULL,
@@ -84,6 +93,8 @@ CREATE TABLE payments (
   ip_address    VARCHAR(45) NULL,
   created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   paid_at       DATETIME NULL,
+  emailed_at    DATETIME NULL COMMENT 'when the receipt email was sent',
+  refunded_at   DATETIME NULL,
   INDEX idx_pay_status (status, created_at),
   INDEX idx_pay_email (email),
   FOREIGN KEY (plan_id) REFERENCES plans(id)
@@ -123,6 +134,9 @@ CREATE TABLE users (
   last_login_at  DATETIME NULL,
   failed_logins  TINYINT UNSIGNED NOT NULL DEFAULT 0,
   locked_until   DATETIME NULL,
+  totp_secret_enc TEXT NULL COMMENT 'encrypted authenticator secret; NULL = two-step sign-in is off',
+  totp_last_step BIGINT NULL COMMENT 'last accepted 30-second step, so a code cannot be reused',
+  recovery_codes_json TEXT NULL COMMENT 'sha256 hashes of unused recovery codes',
   created_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE,

@@ -24,6 +24,14 @@ final class Env
         'LICENSE_SERVER'     => 'license.server',
         'PAYSTACK_SECRET_KEY' => 'paystack.secret_key',
         'PAYSTACK_CURRENCY'  => 'paystack.currency',
+        'APP_URL'            => 'app_url',
+        'MAIL_HOST'          => 'mail.host',
+        'MAIL_PORT'          => 'mail.port',
+        'MAIL_ENCRYPTION'    => 'mail.encryption',
+        'MAIL_USER'          => 'mail.user',
+        'MAIL_PASS'          => 'mail.pass',
+        'MAIL_FROM'          => 'mail.from',
+        'MAIL_FROM_NAME'     => 'mail.from_name',
     ];
 
     /** Parse .env text: KEY=value, # comments, optional `export `, 'single' or "double" quotes ("\n" works in double quotes). No variable expansion. @return array<string,string> */
@@ -66,7 +74,7 @@ final class Env
             $v = $env[$name];
             if ($key === 'debug') {
                 $v = in_array(strtolower($v), ['1', 'true', 'yes', 'on'], true);
-            } elseif ($key === 'db.port') {
+            } elseif ($key === 'db.port' || $key === 'mail.port') {
                 $v = (int) $v;
             }
             $o[$key] = $v;

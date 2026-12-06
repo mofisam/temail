@@ -55,6 +55,43 @@ final class PaymentService
      */
     public static function fulfil(string $reference): array
     {
+        $res = self::fulfilInner($reference);
+        if ($res[0] === 'paid') {
+            self::emailReceipt($reference); // best effort; never changes the outcome
+        }
+        return $res;
+    }
+
+    /** Send the receipt email once. Claimed first so a browser return and the webhook cannot both send it. */
+    public static function emailReceipt(string $reference): void
+    {
+        try {
+            if (!VendorMail::configured()) {
+                return;
+            }
+            $db = Database::conn();
+            $p = $db->one('SELECT * FROM payments WHERE reference = ?', [$reference]);
+            if (!$p || !self::done($p) || $p['emailed_at'] !== null) {
+                return;
+            }
+            if ($db->run("UPDATE payments SET emailed_at = ? WHERE id = ? AND emailed_at IS NULL", [gmdate('Y-m-d H:i:s'), $p['id']]) !== 1) {
+                return;
+            }
+            $plan = Plan::find((int) $p['plan_id']);
+            $mail = LicenseNotices::receipt(
+                (string) $p['buyer_name'], (string) ($plan['name'] ?? 'license'), PaymentRules::money((int) $p['amount_minor'], (string) $p['currency']),
+                $reference, VendorMail::appUrl() . '/pay/return/' . $p['access_key'], $p['renews_token_id'] !== null, app_name()
+            );
+            if (VendorMail::send((string) $p['email'], $mail) !== null) {
+                $db->run('UPDATE payments SET emailed_at = NULL WHERE id = ?', [$p['id']]); // try again next time
+            }
+        } catch (\Throwable $e) {
+            error_log('receipt email: ' . $e->getMessage());
+        }
+    }
+
+    private static function fulfilInner(string $reference): array
+    {
         $db = Database::conn();
         $p = $db->one('SELECT * FROM payments WHERE reference = ?', [$reference]);
         if (!$p) {
@@ -144,6 +181,50 @@ final class PaymentService
             [gmdate('Y-m-d H:i:s'), substr((string) ($data['id'] ?? ''), 0, 40), substr((string) ($data['channel'] ?? ''), 0, 30), (int) $t['id'], $row['id']]
         );
         return ['paid', 'Payment received.'];
+    }
+
+    /**
+     * Take back what a payment gave. Idempotent: the status change is the claim, so the admin button and Paystack's
+     * refund.processed webhook can both arrive. A new license is revoked; a renewal loses the days it added.
+     * @return bool true when this call did the work
+     */
+    public static function applyRefund(string $reference): bool
+    {
+        $db = Database::conn();
+        $p = $db->one('SELECT * FROM payments WHERE reference = ?', [$reference]);
+        if (!$p || !PaymentRules::refundable($p)) {
+            return false;
+        }
+        if ($db->run("UPDATE payments SET status = 'refunded', refunded_at = ? WHERE id = ? AND status = 'paid'", [gmdate('Y-m-d H:i:s'), $p['id']]) !== 1) {
+            return false;
+        }
+        if ($p['token_id'] !== null) {
+            if ($p['renews_token_id'] !== null) {
+                $plan = Plan::find((int) $p['plan_id']);
+                $t = $db->one('SELECT expires_at FROM license_tokens WHERE id = ?', [(int) $p['token_id']]);
+                if ($plan && $plan['duration_days'] !== null && $t && $t['expires_at'] !== null) {
+                    $new = PaymentRules::refundedExpiry($t['expires_at'], (int) $plan['duration_days']);
+                    $db->run("UPDATE license_tokens SET expires_at = ?, status = IF(? <= UTC_TIMESTAMP() AND status = 'active', 'expired', status) WHERE id = ?", [$new, $new, (int) $p['token_id']]);
+                }
+            } else {
+                $db->run("UPDATE license_tokens SET status = 'revoked' WHERE id = ?", [(int) $p['token_id']]);
+            }
+        }
+        return true;
+    }
+
+    /** Admin button: refund through Paystack, then take the license back. @return ?string error, null on success */
+    public static function refund(int $paymentId): ?string
+    {
+        $p = Database::conn()->one('SELECT * FROM payments WHERE id = ?', [$paymentId]);
+        if (!$p || !PaymentRules::refundable($p)) {
+            return 'This payment cannot be refunded (it is not paid, or was already refunded).';
+        }
+        if (($err = PaystackClient::refund((string) $p['reference'])) !== null) {
+            return $err;
+        }
+        self::applyRefund((string) $p['reference']);
+        return null;
     }
 
     public static function token(array $payment): ?string

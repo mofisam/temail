@@ -64,6 +64,19 @@ final class PaystackClient
         return [$body['data'], null];
     }
 
+    /** Ask Paystack to refund a whole transaction. @return ?string error text, null when Paystack accepted the refund */
+    public static function refund(string $reference): ?string
+    {
+        [$status, $body] = self::request('POST', '/refund', json_encode(['transaction' => $reference], JSON_UNESCAPED_SLASHES));
+        if ($body === null) {
+            return 'Could not reach Paystack.';
+        }
+        if (!in_array($status, [200, 201], true) || empty($body['status'])) {
+            return (string) ($body['message'] ?? 'Paystack refused the refund.');
+        }
+        return null;
+    }
+
     /** @return array{0:int,1:?array<string,mixed>} */
     private static function request(string $method, string $path, ?string $json): array
     {

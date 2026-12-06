@@ -103,6 +103,7 @@ final class Auth
             } else {
                 $db->run('UPDATE users SET failed_logins = ? WHERE id = ?', [$fails, $user['id']]);
             }
+            ActivityLog::log((int) $user['id'], 'auth.login_failed', 'user', (int) $user['id']);
             self::record($email, $ip, false);
             return [false, $generic];
         }
@@ -117,16 +118,86 @@ final class Auth
         if (password_needs_rehash($user['password_hash'], defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_BCRYPT)) {
             $db->run('UPDATE users SET password_hash = ? WHERE id = ?', [self::hashPassword($password), $user['id']]);
         }
-        $db->run('UPDATE users SET failed_logins = 0, locked_until = NULL, last_login_at = ? WHERE id = ?', [now(), $user['id']]);
+        $db->run('UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = ?', [$user['id']]);
         self::record($email, $ip, true);
-        self::login((int) $user['id']);
-        ActivityLog::log((int) $user['id'], 'auth.login', 'user', (int) $user['id']);
+        if (!empty($user['totp_secret_enc'])) {
+            // Password was right; the second step decides. Nothing is signed in yet.
+            Session::set('mfa_user', (int) $user['id']);
+            Session::set('mfa_at', time());
+            Session::set('mfa_fails', 0);
+            return [true, 'mfa'];
+        }
+        self::finishLogin((int) $user['id']);
 
         // Occasional housekeeping so the table doesn't grow forever
         if (random_int(1, 50) === 1) {
             $db->run('DELETE FROM login_attempts WHERE created_at < ?', [gmdate('Y-m-d H:i:s', time() - 86400)]);
         }
         return [true, ''];
+    }
+
+    public static function finishLogin(int $userId): void
+    {
+        Database::conn()->run('UPDATE users SET last_login_at = ? WHERE id = ?', [now(), $userId]);
+        self::login($userId);
+        ActivityLog::log($userId, 'auth.login', 'user', $userId);
+    }
+
+    /**
+     * Second step of sign-in. @return array{0:bool,1:string} [ok, message]. Five wrong tries cancel the attempt.
+     */
+    public static function completeMfa(string $typed): array
+    {
+        $uid = (int) Session::get('mfa_user', 0);
+        if ($uid === 0 || time() - (int) Session::get('mfa_at', 0) > 600) {
+            self::cancelMfa();
+            return [false, 'expired'];
+        }
+        $u = \App\Models\User::find($uid);
+        if (!$u || $u['status'] !== 'active' || empty($u['totp_secret_enc'])) {
+            self::cancelMfa();
+            return [false, 'expired'];
+        }
+        $db = Database::conn();
+        $secret = Crypto::decrypt((string) $u['totp_secret_enc']);
+        $step = $secret !== null ? Totp::verify($secret, $typed, time(), $u['totp_last_step'] !== null ? (int) $u['totp_last_step'] : null) : null;
+        $ok = false;
+        if ($step !== null) {
+            $ok = $db->run('UPDATE users SET totp_last_step = ? WHERE id = ? AND (totp_last_step IS NULL OR totp_last_step < ?)', [$step, $uid, $step]) === 1;
+        } else {
+            $left = Totp::useRecovery((array) json_decode((string) ($u['recovery_codes_json'] ?? '[]'), true), $typed);
+            if ($left !== null) {
+                $ok = $db->run('UPDATE users SET recovery_codes_json = ? WHERE id = ? AND recovery_codes_json = ?', [json_encode($left), $uid, $u['recovery_codes_json']]) === 1;
+                if ($ok) {
+                    ActivityLog::log($uid, 'auth.recovery_code_used', 'user', $uid);
+                }
+            }
+        }
+        if (!$ok) {
+            ActivityLog::log($uid, 'auth.2fa_failed', 'user', $uid);
+            $fails = (int) Session::get('mfa_fails', 0) + 1;
+            if ($fails >= 5) {
+                self::cancelMfa();
+                return [false, 'expired'];
+            }
+            Session::set('mfa_fails', $fails);
+            return [false, 'That code did not work. Check the time on your phone and try again, or use a recovery code.'];
+        }
+        self::cancelMfa();
+        self::finishLogin($uid);
+        return [true, ''];
+    }
+
+    public static function cancelMfa(): void
+    {
+        Session::forget('mfa_user');
+        Session::forget('mfa_at');
+        Session::forget('mfa_fails');
+    }
+
+    public static function mfaPending(): bool
+    {
+        return (int) Session::get('mfa_user', 0) > 0 && time() - (int) Session::get('mfa_at', 0) <= 600;
     }
 
     public static function login(int $userId): void

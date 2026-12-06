@@ -82,5 +82,21 @@ check('bad key not "configured"', !PaystackClient::configured());
 Config::set('paystack.currency', 'EUR');
 check('unsupported currency falls back to NGN', PaystackClient::currency() === 'NGN');
 
+// ---- refunds
+check('refund removes the renewal days', R::refundedExpiry('2027-12-05 00:00:00', 365) === '2026-12-05 00:00:00');
+check('refund leaves a no-expiry license alone', R::refundedExpiry(null, 365) === null);
+$paid = ['status' => 'paid', 'refunded_at' => null, 'token_enc' => 'x', 'renews_token_id' => null];
+check('paid payment is refundable', R::refundable($paid));
+check('refunded, pending or unfinished are not', !R::refundable(['refunded_at' => '2026-01-01'] + $paid) && !R::refundable(['status' => 'pending'] + $paid) && !R::refundable(['token_enc' => null] + $paid));
+check('a renewal payment is refundable', R::refundable(['token_enc' => null, 'renews_token_id' => 4] + $paid));
+$calls = [];
+PaystackClient::$transport = function (string $m, string $u, ?string $j) use (&$calls): array { $calls[] = [$m, $u, $j]; return ['status' => 200, 'body' => '{"status":true,"message":"Refund has been queued"}']; };
+check('refund call succeeds', PaystackClient::refund('TM-1') === null && $calls[0][0] === 'POST' && str_ends_with($calls[0][1], '/refund') && str_contains((string) $calls[0][2], '"transaction":"TM-1"'));
+PaystackClient::$transport = fn() => ['status' => 400, 'body' => '{"status":false,"message":"Transaction not found"}'];
+check('refund refusal returns Paystack\'s message', PaystackClient::refund('X') === 'Transaction not found');
+PaystackClient::$transport = static fn() => null;
+check('refund when Paystack unreachable', PaystackClient::refund('X') === 'Could not reach Paystack.');
+PaystackClient::$transport = null;
+
 echo $fail === 0 ? "\nAll payment tests OK\n" : "\n$fail FAILED\n";
 exit($fail === 0 ? 0 : 1);

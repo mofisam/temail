@@ -293,3 +293,24 @@ The installer creates it (mode 640). To make one by hand copy `.env.example`. Re
 **Sidebar**: on desktop, the button at the top of the sidebar collapses it to icons (remembered per browser).
 
 Run `database/migrations/011_team_renewals.sql` when upgrading an existing install (fresh installs get it via schema.sql). The SQL has not been run against a real MySQL server yet; please report any SQL errors.
+
+## Part 15 — receipt emails and renewal reminders (hosted/vendor site)
+- Put the vendor mailbox in `.env`: `APP_URL`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_ENCRYPTION`, `MAIL_USER`, `MAIL_PASS`, `MAIL_FROM`, `MAIL_FROM_NAME` (see `.env.example`).
+- After a Paystack payment is confirmed, the buyer gets a receipt email with their private receipt link (the license token itself is only shown on that page, never emailed in clear). Sent once per payment; if sending fails it is retried the next time the receipt page or webhook runs.
+- Add a daily cron on the vendor site: `0 8 * * * php /path/to/temail/cron/renewal_reminders.php`. Customers get one email 14 days before expiry, one at 3 days, and one after it ends (each once per expiry date; a renewal restarts the cycle). Self-hosted customers' emails link to `/renew`.
+- Upgrade existing installs with `database/migrations/012_notices.sql`. These files are vendor-only and are not shipped in the customer package. The SQL has not been run against a real MySQL server yet.
+
+## Part 16 — refunds (hosted/vendor site)
+- Admin → Payments: each paid order has a **Refund** button. It asks Paystack to refund the full amount, then takes back what the payment gave: a new license is revoked; a renewal loses the days it added (if that puts the end date in the past, the license becomes expired).
+- Refunds started in the Paystack dashboard are picked up too: tick the `refund.processed` event for your webhook in Paystack. The action runs once even if both happen.
+- Upgrade existing installs with `database/migrations/013_refunds.sql`. The SQL has not been run against a real MySQL server yet.
+
+## Part 17 — two-step sign-in
+- Settings → Security (every signed-in person, members included): scan or type the key into an authenticator app (Google Authenticator, Authy, 1Password), confirm with a 6-digit code, and save the 8 one-time recovery codes shown once.
+- After the password, sign-in asks for the code. A code can't be reused; five wrong tries cancel the attempt; the step times out after 10 minutes. The secret is stored encrypted, the recovery codes only as hashes.
+- Turning it off needs the password and a code (or a recovery code).
+- If an owner loses both phone and recovery codes, a vendor admin with database access can clear `totp_secret_enc`, `totp_last_step` and `recovery_codes_json` on that user.
+- Upgrade existing installs with `database/migrations/014_two_factor.sql`. The SQL has not been run against a real MySQL server yet.
+
+## Part 18 — sign-in history
+- Settings → Security now lists the person's last 15 sign-ins and security changes (signed in, wrong password, wrong two-step code, lock-out, password change, two-step on/off, recovery code used) with the IP address and time, so an owner can spot something unfamiliar. No database change: it reads the existing activity log. Failed passwords for real accounts are now recorded too.

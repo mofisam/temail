@@ -215,8 +215,9 @@ $pay = ['id' => 1, 'reference' => 'TM-261202-ABCDEF123456', 'buyer_name' => 'Ada
 render('receipt paid', 'buy/receipt', ['title' => 'R', 'wide' => true, 'p' => $pay, 'state' => 'paid', 'message' => '', 'token' => 'TM-AAAAA-BBBBB-CCCCC-DDDDD', 'plan' => $plan1, 'receiptUrl' => 'https://temail.com/pay/return/k'], 'layouts/auth', ['TM-AAAAA-BBBBB-CCCCC-DDDDD', 'Payment received', 'Ada &lt;x&gt;']);
 render('receipt pending', 'buy/receipt', ['title' => 'R', 'wide' => true, 'p' => $pay, 'state' => 'pending', 'message' => 'Waiting', 'token' => null, 'plan' => $plan1, 'receiptUrl' => 'x'], 'layouts/auth', ['Confirming your payment']);
 render('receipt failed', 'buy/receipt', ['title' => 'R', 'wide' => true, 'p' => $pay, 'state' => 'failed', 'message' => 'No', 'token' => null, 'plan' => $plan1, 'receiptUrl' => 'x'], 'layouts/auth', ['Payment not completed', 'TM-261202-ABCDEF123456']);
-$payRow = $pay + ['plan_name' => 'Starter', 'amount_minor' => 1500000, 'currency' => 'NGN', 'status' => 'paid', 'created_at' => $now, 'token_hint' => 'DDDDD', 'token_status' => 'unused'];
+$payRow = $pay + ['plan_name' => 'Starter', 'amount_minor' => 1500000, 'currency' => 'NGN', 'status' => 'paid', 'created_at' => $now, 'token_hint' => 'DDDDD', 'token_status' => 'unused', 'refunded_at' => null, 'token_enc' => 'x', 'renews_token_id' => null, 'emailed_at' => null];
 render('admin payments', 'admin/payments/index', ['title' => 'P', 'rows' => [$payRow], 'status' => '', 'sum' => [['currency' => 'NGN', 'total' => 1500000, 'n' => 1]], 'configured' => true, 'testMode' => true, 'webhook' => 'https://temail.com/api/paystack/webhook', 'currency' => 'NGN'], 'layouts/app', ['Test mode', 'api/paystack/webhook', '₦15,000', 'Receipt link']);
+render('admin payments (refunded)', 'admin/payments/index', ['title' => 'P', 'rows' => [['status' => 'refunded', 'refunded_at' => $now] + $payRow], 'status' => 'refunded', 'sum' => [], 'configured' => true, 'testMode' => false, 'webhook' => 'x', 'currency' => 'NGN'], 'layouts/app', ['Refunded']);
 render('admin payments (empty, not configured)', 'admin/payments/index', ['title' => 'P', 'rows' => [], 'status' => '', 'sum' => [], 'configured' => false, 'testMode' => false, 'webhook' => 'x', 'currency' => 'NGN'], 'layouts/app', ['Paystack is not set up', 'No payments yet']);
 
 // ---- team, invitations, renewals
@@ -242,6 +243,13 @@ render('renew (public form)', 'buy/renew', ['title' => 'Renew', 'wide' => true, 
 render('renew find', 'buy/renew_find', ['title' => 'Renew', 'wide' => true, 'token' => ''], 'layouts/auth', ['Find my license']);
 render('receipt renewed', 'buy/receipt', ['title' => 'R', 'wide' => true, 'p' => $pay, 'state' => 'paid', 'message' => '', 'token' => null, 'plan' => $plan1, 'receiptUrl' => 'x', 'renewed' => $tok], 'layouts/auth', ['License renewed', '01 Jan 2027', 'Check license now']);
 render('receipt attention', 'buy/receipt', ['title' => 'R', 'wide' => true, 'p' => $pay, 'state' => 'attention', 'message' => 'Payment received, but ...', 'token' => null, 'plan' => $plan1, 'receiptUrl' => 'x', 'renewed' => null], 'layouts/auth', ['We received your payment']);
+
+// ---- two-step sign-in
+render('login 2fa', 'auth/mfa', ['title' => 'Two-step sign-in'], 'layouts/auth', ['Enter your code', 'name="code"', 'recovery']);
+$me2 = ['id' => 1, 'name' => 'Ada', 'email' => 'ada@x.co', 'role' => 'owner', 'owner_id' => null];
+render('security (off)', 'settings/security', ['title' => 'Security', 'tab' => 'security', 'on' => false, 'left' => 0, 'secret' => '', 'uri' => '', 'codes' => null, 'events' => []], 'layouts/app', ['Set up two-step sign-in', 'Off', 'Nothing recorded yet']);
+render('security (enrol)', 'settings/security', ['title' => 'Security', 'tab' => 'security', 'on' => false, 'left' => 0, 'secret' => 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 'uri' => 'otpauth://totp/x?secret=A', 'codes' => null, 'events' => []], 'layouts/app', ['GEZD GNBV', 'Turn on', 'authenticator']);
+render('security (on, codes)', 'settings/security', ['title' => 'Security', 'tab' => 'security', 'on' => true, 'left' => 1, 'secret' => '', 'uri' => '', 'codes' => ['abcd-2345', 'wxyz-6789'], 'events' => [['action' => 'auth.login', 'ip_address' => '1.2.3.4', 'created_at' => $now], ['action' => 'auth.login_failed', 'ip_address' => '5.6.7.8', 'created_at' => $now]]], 'layouts/app', ['abcd-2345', 'Save your recovery codes', '1 recovery code left', 'Turn off', 'Recent sign-ins', 'Signed in', 'Wrong password entered', '5.6.7.8']);
 
 echo $fail === 0 ? "\nAll views render cleanly\n" : "\n{$fail} view(s) FAILED\n";
 exit($fail === 0 ? 0 : 1);

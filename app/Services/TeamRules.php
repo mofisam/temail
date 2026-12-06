@@ -13,7 +13,7 @@ final class TeamRules
     public const INVITE_DAYS = 7;
 
     /** Pages every signed-in member may use, whatever the role (own profile and password, sign out, license notice). */
-    private const ALWAYS = ['settings', 'settings/profile', 'settings/password', 'logout', 'license', 'dashboard'];
+    private const ALWAYS = ['settings', 'settings/profile', 'settings/password', 'settings/security', 'settings/security/start', 'settings/security/enable', 'settings/security/disable', 'logout', 'license', 'dashboard'];
 
     /** Paths only the account owner may use. A member is refused even for a plain GET. */
     private const OWNER_ONLY = ['settings/', 'team', 'license/'];

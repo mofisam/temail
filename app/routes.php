@@ -6,6 +6,7 @@ use App\Controllers\Admin\PaymentController;
 use App\Controllers\Admin\PlanController;
 use App\Controllers\BuyController;
 use App\Controllers\RenewController;
+use App\Controllers\SecurityController;
 use App\Controllers\PaystackWebhookController;
 use App\Controllers\Admin\TokenController;
 use App\Controllers\Admin\UserController;
@@ -104,6 +105,12 @@ return static function (Router $r): void {
     // Authentication
     $r->get('/login', [AuthController::class, 'showLogin'], $guest);
     $r->post('/login', [AuthController::class, 'login'], $guest);
+    $r->get('/login/2fa', [AuthController::class, 'showMfa'], $guest);
+    $r->post('/login/2fa', [AuthController::class, 'mfa'], $guest);
+    $r->get('/settings/security', [SecurityController::class, 'index'], $licensed);
+    $r->post('/settings/security/start', [SecurityController::class, 'start'], $licensed);
+    $r->post('/settings/security/enable', [SecurityController::class, 'enable'], $licensed);
+    $r->post('/settings/security/disable', [SecurityController::class, 'disable'], $licensed);
     if (!$selfHosted) { // a customer's copy has one owner, created by the installer
         $r->get('/register', [AuthController::class, 'showRegister'], $guest);
         $r->post('/register', [AuthController::class, 'register'], $guest);
@@ -257,6 +264,7 @@ return static function (Router $r): void {
         $r->get('/admin/installations', [InstallationController::class, 'index'], $admin);
         $r->post('/admin/installations/strict', [InstallationController::class, 'strict'], $admin);
         $r->get('/admin/payments', [PaymentController::class, 'index'], $admin);
+        $r->post('/admin/payments/{id}/refund', [PaymentController::class, 'refund'], $admin);
 
         $r->get('/admin/users', [UserController::class, 'index'], $admin);
         $r->post('/admin/users/{id}/suspend', [UserController::class, 'suspend'], $admin);

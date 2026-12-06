@@ -99,4 +99,19 @@ final class PaymentRules
         $from = $currentExpiry !== null ? max($now, (int) strtotime($currentExpiry . ' UTC')) : $now;
         return gmdate('Y-m-d H:i:s', $from + max(1, $durationDays) * 86400);
     }
+
+    /** Expiry after taking a renewal's days back. Never moves a license that has no expiry. */
+    public static function refundedExpiry(?string $currentExpiry, int $durationDays): ?string
+    {
+        if ($currentExpiry === null) {
+            return null;
+        }
+        return gmdate('Y-m-d H:i:s', (int) strtotime($currentExpiry . ' UTC') - max(1, $durationDays) * 86400);
+    }
+
+    /** Only a finished, paid payment can be refunded, and only once. */
+    public static function refundable(array $p): bool
+    {
+        return $p['status'] === 'paid' && $p['refunded_at'] === null && PaymentService::done($p);
+    }
 }

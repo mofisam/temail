@@ -15,12 +15,12 @@ PAYSTACK_CURRENCY="NGN"</pre></div>
         <?php foreach ($sum as $s): ?><div class="kpi"><span class="v"><?= e(\App\Services\PaymentRules::money((int) $s['total'], (string) $s['currency'])) ?></span><span class="k"><?= (int) $s['n'] ?> paid order<?= (int) $s['n'] === 1 ? '' : 's' ?> (<?= e($s['currency']) ?>)</span></div><?php endforeach; ?>
     </div>
 <?php endif; ?>
-<nav class="subnav" aria-label="Filter"><?php foreach (['' => 'All', 'paid' => 'Paid', 'pending' => 'Pending', 'failed' => 'Failed'] as $k => $l): ?><a class="<?= $status === $k ? 'active' : '' ?>" href="<?= e(url('admin/payments') . ($k ? '?status=' . $k : '')) ?>"><?= e($l) ?></a><?php endforeach; ?></nav>
+<nav class="subnav" aria-label="Filter"><?php foreach (['' => 'All', 'paid' => 'Paid', 'pending' => 'Pending', 'failed' => 'Failed', 'refunded' => 'Refunded'] as $k => $l): ?><a class="<?= $status === $k ? 'active' : '' ?>" href="<?= e(url('admin/payments') . ($k ? '?status=' . $k : '')) ?>"><?= e($l) ?></a><?php endforeach; ?></nav>
 <?php if (!$rows): ?>
     <div class="panel"><div class="empty"><i class="bi bi-credit-card"></i><h3>No payments yet</h3><p class="mb-0">Orders appear here when someone starts a checkout on <a href="<?= e(url('buy')) ?>">/buy</a>.</p></div></div>
 <?php else: ?>
 <div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
-    <thead><tr><th>Date</th><th>Buyer</th><th>Plan</th><th>Where</th><th class="text-end">Amount</th><th>Status</th><th>Token</th></tr></thead>
+    <thead><tr><th>Date</th><th>Buyer</th><th>Plan</th><th>Where</th><th class="text-end">Amount</th><th>Status</th><th>Token</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($rows as $r): ?>
         <tr>
@@ -31,6 +31,9 @@ PAYSTACK_CURRENCY="NGN"</pre></div>
             <td class="text-end"><?= e(\App\Services\PaymentRules::money((int) $r['amount_minor'], (string) $r['currency'])) ?></td>
             <td><?= status_badge((string) $r['status']) ?></td>
             <td class="small"><?php if ($r['token_hint']): ?><span class="font-monospace">••••<?= e($r['token_hint']) ?></span> <?= status_badge((string) $r['token_status']) ?><div><a href="<?= e(url('pay/return/' . $r['access_key'])) ?>">Receipt link</a></div><?php else: ?>—<?php endif; ?></td>
+            <td class="text-end"><?php if (\App\Services\PaymentRules::refundable($r)): ?>
+                <form method="post" action="<?= e(url('admin/payments/' . (int) $r['id'] . '/refund')) ?>" data-confirm="<?= e($r['renews_token_id'] !== null ? 'Refund this renewal? The money goes back to the buyer and the days it added are removed.' : 'Refund this order? The money goes back to the buyer and the license is revoked.') ?>"><?= csrf_field() ?><button class="btn btn-sm btn-outline-danger">Refund</button></form>
+            <?php endif; ?></td>
         </tr>
     <?php endforeach; ?>
     </tbody></table></div></div>

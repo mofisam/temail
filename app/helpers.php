@@ -98,7 +98,7 @@ function status_badge(string $status): string
         'draft' => 'secondary', 'scheduled' => 'info', 'sending' => 'primary', 'paused' => 'warning',
         'completed' => 'success', 'cancelled' => 'dark', 'failed' => 'danger',
         'sent' => 'info', 'delivered' => 'success', 'bounced_hard' => 'danger', 'bounced_soft' => 'warning',
-        'skipped' => 'secondary', 'complained' => 'danger',
+        'skipped' => 'secondary', 'complained' => 'danger', 'refunded' => 'secondary',
     ];
     $cls = $map[$status] ?? 'secondary';
     return '<span class="badge text-bg-' . $cls . '">' . e(ucfirst(str_replace('_', ' ', $status))) . '</span>';

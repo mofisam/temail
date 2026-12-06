@@ -1,7 +1,7 @@
 <?php /** @var string $tab */
 $__me = auth_user();
 $__isOwner = $__me && ($__me['owner_id'] ?? null) === null;
-$__tabs = ['profile' => ['Profile', 'settings']];
+$__tabs = ['profile' => ['Profile', 'settings'], 'security' => ['Security', 'settings/security']];
 if ($__isOwner) { // team members only have their own profile here; the rest is the account owner's
     $__tabs += ['smtp' => ['Sending (SMTP)', 'settings/smtp'], 'mailboxes' => ['Receiving (mailboxes)', 'settings/mailboxes']];
     if (($__me['role'] ?? '') === 'owner') { $__tabs['team'] = ['Team', 'settings/team']; }

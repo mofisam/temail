@@ -25,6 +25,13 @@ final class PaystackWebhookController extends Controller
                 $this->json(['ok' => false], 503); // ask Paystack to retry
             }
         }
+        // Paystack says the refund went through (started here or in the Paystack dashboard): take the license back.
+        if (is_array($ev) && ($ev['event'] ?? '') === 'refund.processed') {
+            $ref = (string) ($ev['data']['transaction_reference'] ?? $ev['data']['transaction']['reference'] ?? '');
+            if ($ref !== '') {
+                PaymentService::applyRefund($ref);
+            }
+        }
         $this->json(['ok' => true]);
     }
 }
