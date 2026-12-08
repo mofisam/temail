@@ -62,6 +62,15 @@ final class SecurityController extends Controller
         redirect('settings/security');
     }
 
+    public function signOutOthers(): void
+    {
+        $u = Auth::user();
+        Auth::revokeOthers((int) $u['id']);
+        ActivityLog::log((int) $u['id'], 'auth.signout_others', 'user', (int) $u['id']);
+        flash('success', 'Every other device has been signed out. This browser stays signed in.');
+        redirect('settings/security');
+    }
+
     public function disable(): void
     {
         $u = Auth::user();

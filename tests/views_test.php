@@ -62,7 +62,7 @@ $mbox = ['id' => 4, 'user_id' => 5, 'label' => 'Support', 'email' => 'help@examp
     'last_error' => 'Login failed', 'is_active' => 1];
 
 echo "Layouts and auth pages\n";
-render('login', 'auth/login', ['title' => 'Sign in', 'canRegister' => true], 'layouts/auth', ['Sign in', 'name="_csrf"']);
+render('login', 'auth/login', ['title' => 'Sign in', 'canRegister' => true], 'layouts/auth', ['Sign in', 'name="_csrf"', 'Forgot password?', 'forgot-password']);
 render('register', 'auth/register', ['title' => 'Create'], 'layouts/auth', ['TM-XXXXX']);
 render('error 404', 'errors/error', ['title' => 'x', 'code' => 404, 'message' => 'm'], 'layouts/auth', ['404']);
 render('install', 'install/index', ['title' => 'Install', 'host' => 'a.com', 'selfHosted' => false, 'checks' => [['label' => 'PHP', 'ok' => true, 'required' => true]]], 'layouts/auth', ['Install', 'Super admin']);
@@ -211,11 +211,11 @@ render('campaign report (autoresponder step: no action buttons)', 'campaigns/sho
 $plan1 = ['id' => 1, 'name' => 'Starter <b>', 'price' => '15000.00', 'max_contacts' => 1000, 'max_emails_month' => 5000, 'duration_days' => 365];
 render('buy', 'buy/index', ['title' => 'Buy', 'wide' => true, 'plans' => [$plan1], 'currency' => 'NGN', 'ready' => true, 'picked' => 1], 'layouts/auth', ['Pay with Paystack', 'Starter &lt;b&gt;', '₦15,000', 'On my own domain']);
 render('buy (not ready)', 'buy/index', ['title' => 'Buy', 'wide' => true, 'plans' => [], 'currency' => 'NGN', 'ready' => false, 'picked' => 0], 'layouts/auth', ['not switched on']);
-$pay = ['id' => 1, 'reference' => 'TM-261202-ABCDEF123456', 'buyer_name' => 'Ada <x>', 'email' => 'ada@x.co', 'edition' => 'selfhosted', 'plan_id' => 1, 'access_key' => str_repeat('a', 32)];
+$pay = ['id' => 1, 'reference' => 'TM-261202-ABCDEF123456', 'buyer_name' => 'Ada <x>', 'email' => 'ada@x.co', 'edition' => 'selfhosted', 'plan_id' => 1, 'access_key' => str_repeat('a', 32), 'discount_minor' => 0, 'currency' => 'NGN', 'amount_minor' => 1500000, 'upgrade_token_id' => null, 'renews_token_id' => null];
 render('receipt paid', 'buy/receipt', ['title' => 'R', 'wide' => true, 'p' => $pay, 'state' => 'paid', 'message' => '', 'token' => 'TM-AAAAA-BBBBB-CCCCC-DDDDD', 'plan' => $plan1, 'receiptUrl' => 'https://temail.com/pay/return/k'], 'layouts/auth', ['TM-AAAAA-BBBBB-CCCCC-DDDDD', 'Payment received', 'Ada &lt;x&gt;']);
 render('receipt pending', 'buy/receipt', ['title' => 'R', 'wide' => true, 'p' => $pay, 'state' => 'pending', 'message' => 'Waiting', 'token' => null, 'plan' => $plan1, 'receiptUrl' => 'x'], 'layouts/auth', ['Confirming your payment']);
 render('receipt failed', 'buy/receipt', ['title' => 'R', 'wide' => true, 'p' => $pay, 'state' => 'failed', 'message' => 'No', 'token' => null, 'plan' => $plan1, 'receiptUrl' => 'x'], 'layouts/auth', ['Payment not completed', 'TM-261202-ABCDEF123456']);
-$payRow = $pay + ['plan_name' => 'Starter', 'amount_minor' => 1500000, 'currency' => 'NGN', 'status' => 'paid', 'created_at' => $now, 'token_hint' => 'DDDDD', 'token_status' => 'unused', 'refunded_at' => null, 'token_enc' => 'x', 'renews_token_id' => null, 'emailed_at' => null];
+$payRow = $pay + ['plan_name' => 'Starter', 'amount_minor' => 1500000, 'currency' => 'NGN', 'status' => 'paid', 'created_at' => $now, 'token_hint' => 'DDDDD', 'token_status' => 'unused', 'refunded_at' => null, 'token_enc' => 'x', 'renews_token_id' => null, 'upgrade_token_id' => null, 'discount_minor' => 0, 'coupon_id' => null, 'emailed_at' => null];
 render('admin payments', 'admin/payments/index', ['title' => 'P', 'rows' => [$payRow], 'status' => '', 'sum' => [['currency' => 'NGN', 'total' => 1500000, 'n' => 1]], 'configured' => true, 'testMode' => true, 'webhook' => 'https://temail.com/api/paystack/webhook', 'currency' => 'NGN'], 'layouts/app', ['Test mode', 'api/paystack/webhook', '₦15,000', 'Receipt link']);
 render('admin payments (refunded)', 'admin/payments/index', ['title' => 'P', 'rows' => [['status' => 'refunded', 'refunded_at' => $now] + $payRow], 'status' => 'refunded', 'sum' => [], 'configured' => true, 'testMode' => false, 'webhook' => 'x', 'currency' => 'NGN'], 'layouts/app', ['Refunded']);
 render('admin payments (empty, not configured)', 'admin/payments/index', ['title' => 'P', 'rows' => [], 'status' => '', 'sum' => [], 'configured' => false, 'testMode' => false, 'webhook' => 'x', 'currency' => 'NGN'], 'layouts/app', ['Paystack is not set up', 'No payments yet']);
@@ -249,7 +249,53 @@ render('login 2fa', 'auth/mfa', ['title' => 'Two-step sign-in'], 'layouts/auth',
 $me2 = ['id' => 1, 'name' => 'Ada', 'email' => 'ada@x.co', 'role' => 'owner', 'owner_id' => null];
 render('security (off)', 'settings/security', ['title' => 'Security', 'tab' => 'security', 'on' => false, 'left' => 0, 'secret' => '', 'uri' => '', 'codes' => null, 'events' => []], 'layouts/app', ['Set up two-step sign-in', 'Off', 'Nothing recorded yet']);
 render('security (enrol)', 'settings/security', ['title' => 'Security', 'tab' => 'security', 'on' => false, 'left' => 0, 'secret' => 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 'uri' => 'otpauth://totp/x?secret=A', 'codes' => null, 'events' => []], 'layouts/app', ['GEZD GNBV', 'Turn on', 'authenticator']);
-render('security (on, codes)', 'settings/security', ['title' => 'Security', 'tab' => 'security', 'on' => true, 'left' => 1, 'secret' => '', 'uri' => '', 'codes' => ['abcd-2345', 'wxyz-6789'], 'events' => [['action' => 'auth.login', 'ip_address' => '1.2.3.4', 'created_at' => $now], ['action' => 'auth.login_failed', 'ip_address' => '5.6.7.8', 'created_at' => $now]]], 'layouts/app', ['abcd-2345', 'Save your recovery codes', '1 recovery code left', 'Turn off', 'Recent sign-ins', 'Signed in', 'Wrong password entered', '5.6.7.8']);
+render('security (on, codes)', 'settings/security', ['title' => 'Security', 'tab' => 'security', 'on' => true, 'left' => 1, 'secret' => '', 'uri' => '', 'codes' => ['abcd-2345', 'wxyz-6789'], 'events' => [['action' => 'auth.login', 'ip_address' => '1.2.3.4', 'created_at' => $now], ['action' => 'auth.login_failed', 'ip_address' => '5.6.7.8', 'created_at' => $now]]], 'layouts/app', ['abcd-2345', 'Save your recovery codes', '1 recovery code left', 'Turn off', 'Recent sign-ins', 'Signed in', 'Wrong password entered', '5.6.7.8', 'Sign out everywhere else']);
+
+// ---- coupons
+render('admin coupons', 'admin/coupons/index', ['title' => 'Coupons', 'currency' => 'NGN', 'plans' => $renewPlans,
+    'coupons' => [['id' => 1, 'code' => 'LAUNCH20', 'kind' => 'percent', 'value' => '20.00', 'plan_id' => null, 'plan_name' => null, 'max_uses' => 10, 'uses' => 3, 'expires_at' => '2026-12-31 23:59:59', 'is_active' => 1, 'note' => 'for <Ada>'],
+                  ['id' => 2, 'code' => 'OFF2500', 'kind' => 'fixed', 'value' => '2500.00', 'plan_id' => 1, 'plan_name' => 'Starter', 'max_uses' => null, 'uses' => 0, 'expires_at' => null, 'is_active' => 0, 'note' => null]]],
+    'layouts/app', ['LAUNCH20', '20% off', '3 of 10', '₦2,500 off', 'Disabled', 'for &lt;Ada&gt;', 'Create coupon']);
+render('admin coupons (empty)', 'admin/coupons/index', ['title' => 'Coupons', 'currency' => 'NGN', 'plans' => [], 'coupons' => []], 'layouts/app', ['No coupons yet']);
+render('receipt with coupon', 'buy/receipt', ['title' => 'R', 'wide' => true, 'p' => ['discount_minor' => 300000] + $pay, 'state' => 'paid', 'message' => '', 'token' => null, 'plan' => $plan1, 'receiptUrl' => 'x', 'renewed' => $tok], 'layouts/auth', ['You saved ₦3,000 with your coupon']);
+
+// ---- upgrade
+$bigger = ['id' => 2, 'name' => 'Pro', 'price' => '40000', 'max_contacts' => 20000, 'max_emails_month' => 100000, 'max_team_members' => 10, 'duration_days' => 365, 'is_active' => 1];
+render('upgrade page', 'buy/upgrade', ['title' => 'Upgrade', 'wide' => true, 't' => $tok, 'plan' => $renewPlans[0], 'options' => [['plan' => $bigger, 'minor' => 1234500]], 'days' => 40, 'why' => '', 'ready' => true, 'currency' => 'NGN'], 'layouts/app', ['Pay ₦12,345', 'Pro', '40 days left', 'pay only the difference']);
+render('upgrade page (none)', 'buy/upgrade', ['title' => 'Upgrade', 'wide' => true, 't' => $tok, 'plan' => $renewPlans[0], 'options' => [], 'days' => 3, 'why' => 'Choose a bigger plan than your current one.', 'ready' => true, 'currency' => 'NGN'], 'layouts/app', ['Choose a bigger plan']);
+render('receipt upgraded', 'buy/receipt', ['title' => 'R', 'wide' => true, 'p' => ['upgrade_token_id' => 4, 'edition' => 'hosted'] + $pay, 'state' => 'paid', 'message' => '', 'token' => null, 'plan' => $bigger, 'receiptUrl' => 'x', 'renewed' => $tok], 'layouts/auth', ['Plan upgraded', 'still ends on', '01 Jan 2027']);
+
+// ---- usage warnings on the dashboard
+$planSmall = ['name' => 'Tiny', 'max_contacts' => 10, 'max_emails_month' => 100, 'max_smtp_accounts' => 1, 'max_team_members' => 1];
+$licSmall = ['plan' => $planSmall] + $lic;
+render('dashboard (near limit)', 'dashboard/index', ['title' => 'D', 'user' => $user, 'lic' => $licSmall, 'upgradeUrl' => 'https://x.co/license/upgrade', 'counts' => ['contacts' => 5, 'campaigns' => 2, 'sent' => 85, 'queued' => 0]], 'layouts/app', ['You have used 85 of 100 emails', '85%', 'Upgrade plan', 'license/upgrade']);
+render('dashboard (at limit)', 'dashboard/index', ['title' => 'D', 'user' => $user, 'lic' => $licSmall, 'upgradeUrl' => 'https://x.co/license', 'counts' => ['contacts' => 10, 'campaigns' => 2, 'sent' => 100, 'queued' => 0]], 'layouts/app', ['reached your plan', 'See your plan', 'alert-danger']);
+
+// ---- platform status
+render('admin status', 'admin/status/index', ['title' => 'S', 'rows' => [['group' => 'Scheduled jobs', 'label' => 'Sending (send_queue)', 'status' => 'fail', 'detail' => 'Has never run <x>.'], ['group' => 'Money', 'label' => 'Paystack', 'status' => 'ok', 'detail' => 'Live key configured.']], 'summary' => ['ok' => 1, 'warn' => 0, 'fail' => 1],
+    'errors' => [['job' => 'fetch_mail', 'started_at' => $now, 'errors' => 2, 'note' => 'mailboxes 3 <b>']]], 'layouts/app', ['Platform status', '1 thing(s) need fixing now', 'Has never run &lt;x&gt;.', 'Live key configured.', 'fetch_mail', 'mailboxes 3 &lt;b&gt;']);
+render('admin status (clean)', 'admin/status/index', ['title' => 'S', 'rows' => [], 'summary' => ['ok' => 0, 'warn' => 0, 'fail' => 0], 'errors' => []], 'layouts/app', ['Everything looks healthy', 'None recorded']);
+
+// ---- A/B subject test
+$abRes = \App\Services\AbTest::compare(['a' => ['sent' => 500, 'opened' => 200, 'clicked' => 40], 'b' => ['sent' => 500, 'opened' => 140, 'clicked' => 20]]);
+render('campaign report (A/B)', 'campaigns/show', ['title' => 'C', 'c' => ['subject_b' => 'Big <news>'] + $camp, 'stats' => $stats, 'groups' => [], 'acct' => $smtp, 'links' => [], 'attachments' => [], 'recipients' => [], 'filter' => '', 'page' => 1, 'pages' => 1, 'audience' => null, 'ab' => $abRes],
+    'layouts/app', ['A/B test', 'Big &lt;news&gt;', 'Ahead', '40.0%', '28.0%', 'unlikely to be luck']);
+render('campaign form (A/B)', 'campaigns/form', ['title' => 'C', 'c' => ['status' => 'draft', 'subject_b' => 'Second <one>'] + $camp, 'groups' => [$group], 'smtp' => [$smtp], 'templates' => [$tpl], 'selected' => [], 'tz' => 'Africa/Lagos', 'localTime' => '', 'untilDate' => '', 'attachments' => [], 'copyFrom' => 0], 'layouts/app', ['Subject B', 'Second &lt;one&gt;']);
+
+// ---- forgot / reset password
+render('forgot password', 'auth/forgot', ['title' => 'F', 'sent' => false], 'layouts/auth', ['Forgot your password?', 'Send the link', 'name="email"']);
+render('forgot password (sent)', 'auth/forgot', ['title' => 'F', 'sent' => true], 'layouts/auth', ['If an account uses that email address', '60 minutes']);
+render('reset password', 'auth/reset', ['title' => 'R', 'valid' => true, 'token' => str_repeat('a', 64), 'twoStep' => true], 'layouts/auth', ['Choose a new password', 'reset-password/' . str_repeat('a', 64), 'Two-step sign-in stays on']);
+render('reset password (bad link)', 'auth/reset', ['title' => 'R', 'valid' => false, 'token' => 'x', 'twoStep' => false], 'layouts/auth', ['no longer works', 'Get a new link']);
+
+// ---- onboarding checklist
+$obSteps = \App\Services\Onboarding::steps(['smtp_verified' => 1, 'contacts' => 0, 'campaigns' => 0, 'sent' => 0, 'cron_seen' => false]);
+render('dashboard (get started)', 'dashboard/index', ['title' => 'D', 'user' => $user, 'lic' => $lic, 'upgradeUrl' => 'x', 'counts' => ['contacts' => 0, 'campaigns' => 0, 'sent' => 0, 'queued' => 0], 'onboarding' => ['steps' => $obSteps] + \App\Services\Onboarding::progress($obSteps)],
+    'layouts/app', ['Get started', '1 of 5 done', 'Add your contacts', 'Do this next', 'text-decoration-line-through']);
+
+// ---- backup
+render('backup', 'settings/backup', ['title' => 'Backup', 'tab' => 'backup', 'zip' => true, 'counts' => ['contacts' => 1234, 'groups' => 3, 'templates' => 5, 'campaigns' => 9]], 'layouts/app', ['Download everything (ZIP)', '(1,234)', 'Restore templates', 'enctype="multipart/form-data"', 'settings/backup/download/contacts']);
+render('backup (no zip)', 'settings/backup', ['title' => 'Backup', 'tab' => 'backup', 'zip' => false, 'counts' => ['contacts' => 0, 'groups' => 0, 'templates' => 0, 'campaigns' => 0]], 'layouts/app', ['no ZIP support']);
 
 echo $fail === 0 ? "\nAll views render cleanly\n" : "\n{$fail} view(s) FAILED\n";
 exit($fail === 0 ? 0 : 1);

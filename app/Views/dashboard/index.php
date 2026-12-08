@@ -42,6 +42,44 @@ $pct = static fn(int $part, int $whole): string => $whole > 0 ? number_format($p
     </div>
 <?php endif; ?>
 
+<?php if (!empty($onboarding) && $onboarding['done'] < $onboarding['total']): $ob = $onboarding; ?>
+<div class="panel mb-3">
+    <div class="panel-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="h6 mb-0">Get started</h2>
+            <span class="small text-body-secondary"><?= (int) $ob['done'] ?> of <?= (int) $ob['total'] ?> done</span>
+        </div>
+        <div class="progress mb-3" style="height:6px" role="progressbar" aria-label="Setup progress" aria-valuenow="<?= (int) $ob['done'] ?>" aria-valuemin="0" aria-valuemax="<?= (int) $ob['total'] ?>"><div class="progress-bar" style="width:<?= (int) floor($ob['done'] / $ob['total'] * 100) ?>%"></div></div>
+        <ul class="list-unstyled mb-0 vstack gap-2">
+        <?php foreach ($ob['steps'] as $s): $isNext = $ob['next'] && $ob['next']['key'] === $s['key']; ?>
+            <li class="d-flex gap-2 align-items-start <?= $s['done'] ? 'text-body-secondary' : '' ?>">
+                <i class="bi <?= $s['done'] ? 'bi-check-circle-fill text-success' : 'bi-circle' ?> mt-1"></i>
+                <div class="flex-grow-1">
+                    <?php if ($s['done']): ?><span class="text-decoration-line-through"><?= e($s['title']) ?></span>
+                    <?php else: ?><a class="fw-semibold text-decoration-none" href="<?= e(url($s['path'])) ?>"><?= e($s['title']) ?></a>
+                        <div class="small text-body-secondary"><?= e($s['hint']) ?></div><?php endif; ?>
+                </div>
+                <?php if ($isNext): ?><a class="btn btn-sm btn-primary" href="<?= e(url($s['path'])) ?>">Do this next</a><?php endif; ?>
+            </li>
+        <?php endforeach; ?>
+        </ul>
+    </div>
+</div>
+<?php endif; ?>
+
+<?php
+if (($user['owner_id'] ?? null) === null && isset($counts)):
+    $warn = \App\Services\UsageWarnings::assess([
+        ['emails', (int) $counts['sent'], (int) ($lic['plan']['max_emails_month'] ?? 0), 'Campaigns pause until next month or until you move to a bigger plan.'],
+        ['contacts', (int) ($contactsTotal ?? $counts['contacts']), (int) ($lic['plan']['max_contacts'] ?? 0), 'You cannot add more contacts on this plan.'],
+    ]);
+    foreach ($warn as $w): ?>
+    <div class="alert alert-<?= $w['level'] === 'full' ? 'danger' : 'warning' ?> d-flex flex-wrap justify-content-between align-items-center gap-2" role="alert">
+        <span><?= e($w['text']) ?></span>
+        <a href="<?= e($upgradeUrl ?? url('license')) ?>" class="btn btn-sm <?= $w['level'] === 'full' ? 'btn-danger' : 'btn-warning' ?>"><?= ($upgradeUrl ?? '') !== '' && str_ends_with((string) $upgradeUrl, 'license') ? 'See your plan' : 'Upgrade plan' ?></a>
+    </div>
+<?php endforeach; endif; ?>
+
 <?php
 $flow = $flow ?? ['attempted' => 0, 'delivered' => 0, 'opened' => 0, 'clicked' => 0, 'bounced' => 0, 'unsubscribed' => 0];
 $daily = $daily ?? [];

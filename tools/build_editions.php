@@ -48,7 +48,7 @@ const VENDOR_ONLY = [
     'app/Controllers/LicenseServerController.php', 'app/Services/LicenseServer.php', 'app/Services/InstallationRules.php', 'app/Services/HostedLicense.php',
     'app/Models/LicenseToken.php', 'app/Models/Plan.php',
     'app/Controllers/BuyController.php', 'app/Controllers/RenewController.php', 'app/Controllers/PaystackWebhookController.php', 'app/Views/buy',
-    'app/Services/PaymentService.php', 'app/Services/VendorMail.php', 'app/Services/LicenseNotices.php', 'cron/renewal_reminders.php', 'app/Services/PaymentRules.php', 'app/Services/PaystackClient.php',
+    'app/Services/PaymentService.php', 'app/Services/VendorMail.php', 'app/Services/LicenseNotices.php', 'cron/renewal_reminders.php', 'app/Services/PaymentRules.php', 'app/Services/PlatformStatus.php', 'app/Services/CouponRules.php', 'app/Models/Coupon.php', 'app/Services/PaystackClient.php',
     'tools', 'tests', 'dist', '.env', 'config/config.php', 'config/installed.lock', 'config/config.php.bak', 'storage/logs', 'storage/uploads',
     'database/migrations/009_editions.sql',
 ];

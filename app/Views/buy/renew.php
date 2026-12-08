@@ -50,6 +50,8 @@ $sel = (int) (old('plan_id', '') ?: ($plan['id'] ?? 0));
             <div class="col-sm-6"><label class="form-label" for="e">Email</label><input class="form-control" id="e" type="email" name="email" value="<?= e($email) ?>" maxlength="190" required autocomplete="email"></div>
         </div>
     <?php endif; ?>
+    <div style="max-width:16rem"><label class="form-label" for="coupon">Coupon code <span class="text-body-secondary">(optional)</span></label>
+        <input class="form-control" id="coupon" name="coupon" value="<?= e(old('coupon')) ?>" maxlength="40" autocomplete="off" autocapitalize="characters"></div>
     <button class="btn btn-primary btn-lg" type="submit">Pay with Paystack</button>
     <p class="small text-body-secondary mb-0">You pay on Paystack by card, bank transfer or USSD. We never see your card details.</p>
 </form>

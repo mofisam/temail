@@ -114,4 +114,33 @@ final class PaymentRules
     {
         return $p['status'] === 'paid' && $p['refunded_at'] === null && PaymentService::done($p);
     }
+
+    /**
+     * Price to move a running license to a bigger plan for the days it has left (pay the difference in daily price).
+     * @param ?array $token license_tokens row  @param ?array $old current plan  @param array $new wanted plan
+     * @return array{0:?int,1:?string,2:int} [amount in kobo/cents, error, days left]
+     */
+    public static function upgradeQuote(?array $token, ?array $old, array $new, int $now): array
+    {
+        if (!$token || $token['status'] !== 'active' || $token['expires_at'] === null) {
+            return [null, 'Only a running, time-limited license can be upgraded. Renew first if it has ended.', 0];
+        }
+        $exp = (int) strtotime($token['expires_at'] . ' UTC');
+        if ($exp <= $now) {
+            return [null, 'Your license has ended. Renew it first, choosing the bigger plan.', 0];
+        }
+        $days = (int) ceil(($exp - $now) / 86400);
+        if (!$old || $old['duration_days'] === null || (float) $old['price'] <= 0 || $new['duration_days'] === null || (int) $new['duration_days'] < 1) {
+            return [null, 'This plan change cannot be priced automatically. Contact us.', $days];
+        }
+        if ((int) $old['id'] === (int) $new['id'] || (float) $new['price'] <= (float) $old['price']) {
+            return [null, 'Choose a bigger plan than your current one.', $days];
+        }
+        $perDay = (float) $new['price'] / (int) $new['duration_days'] - (float) $old['price'] / (int) $old['duration_days'];
+        $minor = (int) round($perDay * $days * 100);
+        if ($perDay <= 0 || $minor < CouponRules::MIN_CHARGE_MINOR) {
+            return [null, 'With only ' . $days . ' day' . ($days === 1 ? '' : 's') . ' left the difference is too small to charge. Renew into the bigger plan instead.', $days];
+        }
+        return [$minor, null, $days];
+    }
 }

@@ -12,7 +12,7 @@ final class PaymentService
     private const MAX_PENDING_PER_IP_HOUR = 12;
 
     /** @return array{0:?string,1:?string} [Paystack checkout URL, error] */
-    public static function start(array $plan, string $name, string $email, string $edition, string $ip, ?int $renewsTokenId = null): array
+    public static function start(array $plan, string $name, string $email, string $edition, string $ip, ?int $renewsTokenId = null, string $couponCode = ''): array
     {
         if (!PaystackClient::configured()) {
             return [null, 'Online payment is not switched on yet. Please contact us to buy.'];
@@ -29,9 +29,23 @@ final class PaymentService
         $key = bin2hex(random_bytes(16));
         $minor = PaymentRules::toMinor($plan['price']);
         $cur = PaystackClient::currency();
+        $couponId = null;
+        $off = 0;
+        if (CouponRules::normalize($couponCode) !== '') {
+            $coupon = \App\Models\Coupon::byCode(CouponRules::normalize($couponCode));
+            $err = CouponRules::check($coupon, (int) $plan['id'], time(), $coupon ? \App\Models\Coupon::paidUses((int) $coupon['id']) : 0);
+            if ($err !== null) {
+                return [null, $err];
+            }
+            [$minor, $off, $err] = CouponRules::apply($minor, $coupon);
+            if ($err !== null) {
+                return [null, $err];
+            }
+            $couponId = (int) $coupon['id'];
+        }
         $db->run(
-            'INSERT INTO payments (reference, access_key, email, buyer_name, plan_id, edition, amount_minor, currency, ip_address, renews_token_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            [$ref, $key, $email, $name, (int) $plan['id'], $edition, $minor, $cur, $ip, $renewsTokenId]
+            'INSERT INTO payments (reference, access_key, email, buyer_name, plan_id, edition, amount_minor, discount_minor, currency, ip_address, renews_token_id, coupon_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [$ref, $key, $email, $name, (int) $plan['id'], $edition, $minor, $off, $cur, $ip, $renewsTokenId, $couponId]
         );
         [$urlOut, $err] = PaystackClient::initialize($email, $minor, $cur, $ref, site_base() . '/pay/return/' . $key, [
             'plan' => $plan['name'], 'edition' => $edition, 'buyer' => $name, 'renewal' => $renewsTokenId !== null,
@@ -80,7 +94,7 @@ final class PaymentService
             $plan = Plan::find((int) $p['plan_id']);
             $mail = LicenseNotices::receipt(
                 (string) $p['buyer_name'], (string) ($plan['name'] ?? 'license'), PaymentRules::money((int) $p['amount_minor'], (string) $p['currency']),
-                $reference, VendorMail::appUrl() . '/pay/return/' . $p['access_key'], $p['renews_token_id'] !== null, app_name()
+                $reference, VendorMail::appUrl() . '/pay/return/' . $p['access_key'], $p['renews_token_id'] !== null ? 'renewal' : ($p['upgrade_token_id'] !== null ? 'upgrade' : 'new'), app_name()
             );
             if (VendorMail::send((string) $p['email'], $mail) !== null) {
                 $db->run('UPDATE payments SET emailed_at = NULL WHERE id = ?', [$p['id']]); // try again next time
@@ -130,6 +144,9 @@ final class PaymentService
                 return ['paid', 'Payment received.'];
             }
             $plan = Plan::find((int) $row['plan_id']);
+            if ($row['upgrade_token_id'] !== null) {
+                return self::applyUpgrade($row, $plan, $data);
+            }
             if ($row['renews_token_id'] !== null) {
                 return self::applyRenewal($row, $plan, $data);
             }
@@ -156,7 +173,54 @@ final class PaymentService
     /** A payment is finished once it has produced a token, or has extended one. */
     public static function done(array $p): bool
     {
-        return $p['status'] === 'paid' && ($p['token_enc'] || $p['renews_token_id'] !== null);
+        return $p['status'] === 'paid' && ($p['token_enc'] || $p['renews_token_id'] !== null || $p['upgrade_token_id'] !== null);
+    }
+
+    /** Start paying for a mid-term upgrade. The price is worked out here, never taken from the browser. */
+    public static function startUpgrade(array $plan, array $token, string $name, string $email, string $ip): array
+    {
+        if (!PaystackClient::configured()) {
+            return [null, 'Online payment is not switched on yet. Please contact us.'];
+        }
+        $old = Plan::find((int) $token['plan_id']);
+        [$minor, $err] = PaymentRules::upgradeQuote($token, $old, $plan, time());
+        if ($minor === null || (int) $plan['is_active'] !== 1) {
+            return [null, $err ?? 'That plan is not available.'];
+        }
+        $db = Database::conn();
+        if ((int) $db->value("SELECT COUNT(*) FROM payments WHERE ip_address = ? AND created_at > ?", [$ip, gmdate('Y-m-d H:i:s', time() - 3600)]) >= self::MAX_PENDING_PER_IP_HOUR) {
+            return [null, 'Too many checkout attempts. Try again in an hour.'];
+        }
+        $ref = PaymentRules::newReference();
+        $key = bin2hex(random_bytes(16));
+        $cur = PaystackClient::currency();
+        $db->run(
+            'INSERT INTO payments (reference, access_key, email, buyer_name, plan_id, edition, amount_minor, currency, ip_address, upgrade_token_id, upgrade_from_plan_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [$ref, $key, $email, $name, (int) $plan['id'], (string) $token['edition'], $minor, $cur, $ip, (int) $token['id'], (int) $token['plan_id']]
+        );
+        [$to, $e2] = PaystackClient::initialize($email, $minor, $cur, $ref, site_base() . '/pay/return/' . $key, ['plan' => $plan['name'], 'upgrade' => true, 'buyer' => $name]);
+        if ($to === null) {
+            $db->run("UPDATE payments SET status = 'failed' WHERE reference = ?", [$ref]);
+            return [null, $e2];
+        }
+        return [$to, null];
+    }
+
+    /** Paid upgrade: the same license moves to the bigger plan now; its end date does not change. */
+    private static function applyUpgrade(array $row, ?array $plan, array $data): array
+    {
+        $db = Database::conn();
+        $t = $db->one('SELECT * FROM license_tokens WHERE id = ?', [(int) $row['upgrade_token_id']]);
+        $good = $plan && $t && $t['status'] === 'active' && $t['expires_at'] !== null && strtotime($t['expires_at'] . ' UTC') > time();
+        $paid = [gmdate('Y-m-d H:i:s'), substr((string) ($data['id'] ?? ''), 0, 40), substr((string) ($data['channel'] ?? ''), 0, 30)];
+        if (!$good) {
+            error_log('paystack upgrade ' . $row['reference'] . ': license no longer running');
+            $db->run("UPDATE payments SET status = 'paid', paid_at = ?, gateway_id = ?, channel = ? WHERE id = ? AND status <> 'paid'", [...$paid, $row['id']]);
+            return ['attention', 'Payment received, but your license could not be upgraded automatically. Contact us with reference ' . $row['reference'] . '.'];
+        }
+        $db->run('UPDATE license_tokens SET plan_id = ? WHERE id = ?', [(int) $plan['id'], (int) $t['id']]);
+        $db->run("UPDATE payments SET status = 'paid', paid_at = ?, gateway_id = ?, channel = ?, token_id = ? WHERE id = ?", [...$paid, (int) $t['id'], $row['id']]);
+        return ['paid', 'Payment received.'];
     }
 
     /**
@@ -199,7 +263,9 @@ final class PaymentService
             return false;
         }
         if ($p['token_id'] !== null) {
-            if ($p['renews_token_id'] !== null) {
+            if ($p['upgrade_token_id'] !== null) {
+                $db->run('UPDATE license_tokens SET plan_id = ? WHERE id = ? AND plan_id = ?', [(int) $p['upgrade_from_plan_id'], (int) $p['upgrade_token_id'], (int) $p['plan_id']]);
+            } elseif ($p['renews_token_id'] !== null) {
                 $plan = Plan::find((int) $p['plan_id']);
                 $t = $db->one('SELECT expires_at FROM license_tokens WHERE id = ?', [(int) $p['token_id']]);
                 if ($plan && $plan['duration_days'] !== null && $t && $t['expires_at'] !== null) {

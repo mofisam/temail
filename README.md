@@ -319,3 +319,46 @@ Run `database/migrations/011_team_renewals.sql` when upgrading an existing insta
 - Failed TLS handshakes now say why (certificate issued for another name, not trusted, expired, protocol mismatch) instead of a generic error. The client also asks for TLS 1.2/1.3 explicitly.
 - New per-account option **Trust this server's certificate** (SMTP accounts and mailboxes). Shared hosts often present a certificate for the server's own name rather than `mail.yourdomain.com`; tick it and the connection stays encrypted but this site stops checking the server's name. Prefer using the host name in the certificate when you know it.
 - Upgrade existing installs with `database/migrations/015_trust_cert.sql`. The SQL has not been run against a real MySQL server yet.
+
+## Part 20 — coupons (hosted/vendor site)
+- Admin → Coupons: create a code that takes a percentage (1–99) or a fixed amount off, optionally for one plan only, with a maximum number of paid uses and a last day. Disable it any time; unused coupons can be deleted.
+- Buyers type the code in the "Coupon code" box on the buy page and on the renewal page. The discount is taken off before the order goes to Paystack, so Paystack charges, and the amount check verifies, the discounted price. The receipt shows what they saved.
+- A coupon can never make an order free (the charge must stay at 1.00 or more); issue a token by hand for free licenses. Uses are counted on paid payments, so two buyers paying at the same moment can both squeeze under the last use.
+- Upgrade existing installs with `database/migrations/016_coupons.sql`. The SQL has not been run against a real MySQL server yet.
+
+## Part 21 — upgrade a plan mid-term (hosted customers)
+- License → **Upgrade plan** (shown while the license is running). The customer sees each bigger plan with the price for the days they have left: the difference in daily price × days remaining. Paying moves the same license to the bigger plan straight away; the end date does not change.
+- The price is recalculated on the server when they pay. Downgrades, ended, suspended and lifetime licenses are refused; if the difference is under 1.00 they are told to renew into the bigger plan instead. Coupons do not apply to upgrades.
+- Refunding an upgrade from Admin → Payments puts the license back on its previous plan. The receipt email says "plan upgrade".
+- Self-hosted customers upgrade by renewing into the bigger plan on the vendor's `/renew` page.
+- Upgrade existing installs with `database/migrations/017_upgrades.sql`. The SQL has not been run against a real MySQL server yet.
+
+## Part 22 — usage warnings
+- The owner's dashboard shows a yellow banner when emails sent this month, or contacts, reach 80% of the plan, and a red one at 100%. It says what happens at the limit (campaigns pause; no more contacts can be added) and links to **Upgrade plan** on the hosted site, or to the License page on a self-hosted install. Team members don't see it. No database change.
+
+## Part 23 — platform status (hosted/vendor site)
+- Admin → **Status** shows, in one page: whether each cron job ran recently (sending, inbox/bounces, autoresponders and the daily renewal reminders, which now record their runs), campaigns that were due but never started, paused campaigns, **paid orders that delivered nothing**, whether Paystack is on a live key, whether receipt/reminder email and `APP_URL` are set, whether the code still matches its signed manifest, and the latest job runs with errors. No database change.
+
+## Part 24 — A/B test of subject lines
+- On the campaign form, fill in **Subject B** to test two subject lines. Each recipient is assigned a subject at random when the campaign is queued (a 50/50 split, fixed per recipient). Leave it empty for a normal campaign. Repeating campaigns keep the test; Duplicate copies both subjects.
+- The campaign page shows, per subject: emails sent, opened, clicked, and the rates. It marks a leader only when each subject has at least 30 emails sent and the gap in opens is statistically clear (95% confidence); otherwise it says there is no clear winner yet. Open counts depend on tracking images, so small gaps should not be trusted.
+- It is a split test, not an automatic "send the winner to the rest" test; copy the campaign and use the winning subject for the next send.
+- Upgrade existing installs with `database/migrations/018_ab_subject.sql`. The SQL has not been run against a real MySQL server yet.
+
+## Part 25 — sign out everywhere
+- Settings → Security has **Sign out everywhere else**: every other browser and device of that person is signed out at its next click; the current browser stays signed in. Changing the password does the same automatically. It works by a counter on the user (`users.session_epoch`) that each session must match, so it also works for sessions stored on other servers.
+- Upgrade existing installs with `database/migrations/019_session_epoch.sql` (people already signed in stay signed in). The SQL has not been run against a real MySQL server yet.
+- (A "forgot password" email flow was added in Part 26.)
+
+## Part 26 — forgot password
+- The sign-in page has **Forgot password?**. The person enters their email and always sees the same answer, whether or not the account exists. If it does, a single-use link valid for 60 minutes is emailed. Only a hash of the link is stored. Limits: 3 links an hour per account and 10 per IP, silently enforced.
+- Who sends the email: on temail.com it uses the vendor mailbox from `.env` (`MAIL_*`); on a self-hosted install it uses the account owner's own SMTP account (team members use their owner's), so a self-hosted install needs one working SMTP account, which it needs anyway. If none exists the link is not sent and the reason is written to the PHP error log.
+- Setting a new password signs the person out of every device, clears a lock-out, and does **not** switch off two-step sign-in (the authenticator code is still asked at sign-in). It is recorded in Security → Recent sign-ins.
+- Upgrade existing installs with `database/migrations/020_password_resets.sql`. The SQL and the email sending have not been run against a real MySQL/SMTP server yet.
+
+## Part 27 — "Get started" checklist
+- New owners see a checklist at the top of the dashboard: connect a verified sending account, add contacts, write a first campaign, switch on the sending job (it ticks once the sending cron has finished a run), and send. It highlights the next step with a button and disappears when all five are done. Team members don't see it. No database change.
+
+## Part 28 — Backup and restore templates
+
+Settings → Backup (owners only) lets an account download its own data: contacts (CSV, with groups and custom fields), groups (CSV), templates (JSON), and a campaign summary (CSV). "Download everything" builds one ZIP when PHP's ZipArchive is available; otherwise each file downloads separately. Contacts load back through Contacts → Import. Templates restore from `templates.json` on the same page: they are added next to existing ones, and a taken name becomes "Name (restored)". Spreadsheet formulas in exported cells are neutralised. Rules are in `app/Services/BackupRules.php`, tested by `tests/backup_test.php`.

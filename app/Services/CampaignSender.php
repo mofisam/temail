@@ -206,7 +206,7 @@ final class CampaignSender
                 }
 
                 try {
-                    [$messageId, $raw] = MessageBuilder::build($c, $acct, $r, (string) $r['tracking_id'], $linkIds, $base, $files);
+                    [$messageId, $raw] = MessageBuilder::build(['subject' => AbTest::subjectFor($c, (string) ($r['variant'] ?? 'a'))] + $c, $acct, $r, (string) $r['tracking_id'], $linkIds, $base, $files);
                     $reply = $client->send((string) $acct['from_email'], (string) $r['email'], $raw);
                     $db->run(
                         "UPDATE campaign_recipients SET status = 'sent', sent_at = ?, message_id = ?, smtp_response = ?, attempts = attempts + 1,

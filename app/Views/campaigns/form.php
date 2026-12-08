@@ -38,6 +38,9 @@ $textValue = $v('text_body');
             <div class="form-text">Copies the template into this campaign. Later edits to the template do not change it.</div></div>
         <div class="col-12"><label class="form-label" for="subject">Subject line</label>
             <input class="form-control" id="subject" name="subject" value="<?= $v('subject') ?>" required maxlength="255"></div>
+        <div class="col-12"><label class="form-label" for="subject_b">Subject B <span class="text-body-secondary small">(optional: A/B test)</span></label>
+            <input class="form-control" id="subject_b" name="subject_b" value="<?= $v('subject_b') ?>" maxlength="255">
+            <div class="form-text">Fill this in to test two subject lines. Half your contacts, chosen at random, get the first subject and half get this one. The campaign page then shows which got more opens.</div></div>
         <div class="col-12"><?php require __DIR__ . '/../partials/editor.php'; ?></div>
         <div class="col-12">
             <label class="form-label" for="attachments"><i class="bi bi-paperclip"></i> Attachments <span class="text-body-secondary small">(optional, the same files go to everyone)</span></label>

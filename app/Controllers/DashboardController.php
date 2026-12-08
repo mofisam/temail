@@ -20,6 +20,7 @@ final class DashboardController extends Controller
             'title' => 'Dashboard',
             'user'  => $user,
             'lic'   => LicenseService::current($user),
+            'upgradeUrl' => \App\Core\Edition::selfHosted() ? url('license') : url('license/upgrade'),
         ];
         if ($user['role'] !== 'super_admin') {
             $aid = Account::id();
@@ -30,6 +31,17 @@ final class DashboardController extends Controller
                 'sent'      => UsageCounter::used($aid),
                 'queued'    => (int) $db->value("SELECT COUNT(*) FROM campaigns WHERE user_id = ? AND automation_step_id IS NULL AND status IN ('scheduled','sending')", [$aid]),
             ];
+
+            if (($user['owner_id'] ?? null) === null) {
+                $steps = \App\Services\Onboarding::steps([
+                    'smtp_verified' => (int) $db->value('SELECT COUNT(*) FROM smtp_accounts WHERE user_id = ? AND is_verified = 1', [$aid]),
+                    'contacts' => (int) $db->value('SELECT COUNT(*) FROM contacts WHERE user_id = ?', [$aid]),
+                    'campaigns' => $data['counts']['campaigns'],
+                    'cron_seen' => (bool) $db->value("SELECT 1 FROM cron_runs WHERE job = 'send_queue' AND finished_at IS NOT NULL LIMIT 1"),
+                    'sent' => $data['counts']['sent'],
+                ]);
+                $data['onboarding'] = ['steps' => $steps] + \App\Services\Onboarding::progress($steps);
+            }
 
             // Last 30 days of delivery, for the flow bar.
             $since = gmdate('Y-m-d H:i:s', time() - 30 * 86400);

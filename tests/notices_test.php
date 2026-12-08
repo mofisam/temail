@@ -37,10 +37,13 @@ check('reminder names the date and link', str_contains($m['subject'], '19 Dec 20
 check('reminder html escapes the name', str_contains($m['html'], 'Ada &lt;b&gt;') && !str_contains($m['html'], 'Ada <b>'));
 $m = N::reminder('expired', 'Ada', '2026-12-01 00:00:00', 'https://temail.com/renew', 'Temail', true);
 check('self-hosted wording asks for the token', str_contains($m['text'], 'paste your license token') && str_contains($m['subject'], 'expired'));
-$r = N::receipt('Ada', 'Starter', '₦15,000.00', 'TM-1', 'https://temail.com/pay/return/abc', false, 'Temail');
+$r = N::receipt('Ada', 'Starter', '₦15,000.00', 'TM-1', 'https://temail.com/pay/return/abc', 'new', 'Temail');
 check('receipt has reference, amount and link', str_contains($r['text'], 'TM-1') && str_contains($r['text'], '₦15,000.00') && str_contains($r['text'], '/pay/return/abc'));
-$r = N::receipt('Ada', 'Starter', '₦15,000.00', 'TM-1', 'https://x/y', true, 'Temail');
+$r = N::receipt('Ada', 'Starter', '₦15,000.00', 'TM-1', 'https://x/y', 'renewal', 'Temail');
 check('renewal receipt does not promise a token', !str_contains($r['text'], 'license token') && str_contains($r['subject'], 'renewal'));
+
+$u = N::receipt('Ada', 'Pro', '₦5,000', 'TM-2', 'https://x/y', 'upgrade', 'Temail');
+check('upgrade receipt wording', str_contains($u['subject'], 'plan upgrade') && !str_contains($u['text'], 'license token'));
 
 // vendor mail with an injected transport
 check('not configured without MAIL_*', !VendorMail::configured() && VendorMail::send('a@b.co', ['subject' => 's', 'text' => 't', 'html' => 'h']) !== null);

@@ -52,7 +52,8 @@ $isMember = $user['owner_id'] !== null;
                 <?php if ($selfHosted): ?>
                     <form method="post" action="<?= e($renewUrl) ?>" target="_blank" rel="noopener"><input type="hidden" name="token" value="<?= e((string) $renewToken) ?>"><button class="btn <?= (!$lic['valid'] || $soon) ? 'btn-primary' : 'btn-outline-primary' ?>">Renew on <?= e((string) parse_url($renewUrl, PHP_URL_HOST)) ?></button></form>
                 <?php else: ?>
-                    <a class="btn <?= (!$lic['valid'] || $soon) ? 'btn-primary' : 'btn-outline-primary' ?>" href="<?= e($renewUrl) ?>">Renew license</a>
+                    <span class="d-flex gap-2"><?php if ($lic['valid']): ?><a class="btn btn-outline-secondary" href="<?= e(url('license/upgrade')) ?>">Upgrade plan</a><?php endif; ?>
+                    <a class="btn <?= (!$lic['valid'] || $soon) ? 'btn-primary' : 'btn-outline-primary' ?>" href="<?= e($renewUrl) ?>">Renew license</a></span>
                 <?php endif; ?>
             </div>
             <?php endif; ?>

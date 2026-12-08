@@ -73,6 +73,22 @@ final class Campaign extends Model
     }
 
     /** Recipient status counts plus unique opens/clicks/unsubscribes. */
+    /** Per-subject results for an A/B test. @return array{a:array,b:array} */
+    public static function abStats(int $campaignId): array
+    {
+        $out = ['a' => ['sent' => 0, 'opened' => 0, 'clicked' => 0], 'b' => ['sent' => 0, 'opened' => 0, 'clicked' => 0]];
+        foreach (static::db()->all(
+            "SELECT variant, COUNT(*) AS sent, SUM(open_count > 0) AS opened, SUM(click_count > 0) AS clicked
+               FROM campaign_recipients WHERE campaign_id = ? AND status IN ('sent','delivered','complained') GROUP BY variant",
+            [$campaignId]
+        ) as $r) {
+            if (isset($out[$r['variant']])) {
+                $out[$r['variant']] = ['sent' => (int) $r['sent'], 'opened' => (int) $r['opened'], 'clicked' => (int) $r['clicked']];
+            }
+        }
+        return $out;
+    }
+
     public static function stats(int $campaignId): array
     {
         $db = static::db();

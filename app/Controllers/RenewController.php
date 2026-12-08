@@ -35,6 +35,43 @@ final class RenewController extends Controller
         $this->pay($t, 'license/renew', (string) $u['name'], (string) $u['email']);
     }
 
+    // ---------------------------------------------------------------- upgrade a running license to a bigger plan (hosted customers)
+    public function upgrade(): void
+    {
+        $u = $this->owner();
+        $t = $u['license_token_id'] ? LicenseToken::find((int) $u['license_token_id']) : null;
+        $old = $t ? Plan::find((int) $t['plan_id']) : null;
+        $options = [];
+        foreach (Plan::active() as $p) {
+            [$minor, $err, $days] = PaymentRules::upgradeQuote($t, $old, $p, time());
+            if ($minor !== null) {
+                $options[] = ['plan' => $p, 'minor' => $minor];
+            }
+        }
+        [, $whyNot, $days] = $t ? PaymentRules::upgradeQuote($t, $old, ['id' => 0, 'price' => 1e9, 'duration_days' => 1], time()) : [null, 'No license was found.', 0];
+        $this->view('buy/upgrade', [
+            'title' => 'Upgrade your plan', 'wide' => true, 't' => $t, 'plan' => $old, 'options' => $options, 'days' => $days,
+            'why' => $options ? '' : (string) $whyNot, 'ready' => PaystackClient::configured(), 'currency' => PaystackClient::currency(),
+        ]);
+    }
+
+    public function upgradePay(): void
+    {
+        $u = $this->owner();
+        $t = $u['license_token_id'] ? LicenseToken::find((int) $u['license_token_id']) : null;
+        $plan = Plan::find((int) Request::post('plan_id', 0));
+        if (!$t || !$plan) {
+            flash('danger', 'Choose a plan to upgrade to.');
+            redirect('license/upgrade');
+        }
+        [$to, $err] = PaymentService::startUpgrade($plan, $t, (string) $u['name'], (string) $u['email'], Request::ip());
+        if ($to === null) {
+            flash('danger', (string) $err);
+            redirect('license/upgrade');
+        }
+        redirect($to);
+    }
+
     // ---------------------------------------------------------------- self-hosted customer (public page)
     public function form(): void
     {
@@ -86,7 +123,7 @@ final class RenewController extends Controller
         } elseif (!$plan || $plan['duration_days'] === null) {
             flash('danger', 'Choose a plan to renew with.');
         } else {
-            [$to, $err] = PaymentService::start($plan, $buyer['name'], $buyer['email'], (string) $t['edition'], Request::ip(), (int) $t['id']);
+            [$to, $err] = PaymentService::start($plan, $buyer['name'], $buyer['email'], (string) $t['edition'], Request::ip(), (int) $t['id'], Request::str('coupon', 40));
             if ($to !== null) {
                 redirect($to);
             }

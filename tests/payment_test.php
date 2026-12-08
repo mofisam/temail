@@ -98,5 +98,19 @@ PaystackClient::$transport = static fn() => null;
 check('refund when Paystack unreachable', PaystackClient::refund('X') === 'Could not reach Paystack.');
 PaystackClient::$transport = null;
 
+// ---- upgrade quotes
+$now = strtotime('2026-12-08 12:00:00 UTC');
+$starter = ['id' => 1, 'price' => '12000', 'duration_days' => 365];
+$pro = ['id' => 2, 'price' => '36500', 'duration_days' => 365];
+$tk = fn(int $daysLeft, string $st = 'active') => ['status' => $st, 'expires_at' => gmdate('Y-m-d H:i:s', $now + $daysLeft * 86400)];
+[$m, $e, $d] = R::upgradeQuote($tk(100), $starter, $pro, $now);
+check('upgrade price is the daily difference times days left', $e === null && $d === 100 && $m === (int) round((36500 / 365 - 12000 / 365) * 100 * 100));
+check('partial days round up', R::upgradeQuote(['status' => 'active', 'expires_at' => gmdate('Y-m-d H:i:s', $now + 3600)], $starter, ['price' => '36500000'] + $pro, $now)[2] === 1);
+check('a downgrade or the same plan is refused', R::upgradeQuote($tk(100), $pro, $starter, $now)[1] !== null && R::upgradeQuote($tk(100), $starter, $starter, $now)[1] !== null);
+check('expired, suspended or lifetime licenses are refused', R::upgradeQuote($tk(-1), $starter, $pro, $now)[1] !== null && R::upgradeQuote($tk(100, 'suspended'), $starter, $pro, $now)[1] !== null && R::upgradeQuote(['status' => 'active', 'expires_at' => null], $starter, $pro, $now)[1] !== null);
+check('a tiny difference is refused with advice to renew', str_contains((string) R::upgradeQuote($tk(1), $starter, ['price' => '12001'] + $pro, $now)[1], 'too small'));
+check('a lifetime old plan cannot be priced', R::upgradeQuote($tk(100), ['duration_days' => null] + $starter, $pro, $now)[1] !== null);
+check('no token, no quote', R::upgradeQuote(null, $starter, $pro, $now)[0] === null);
+
 echo $fail === 0 ? "\nAll payment tests OK\n" : "\n$fail FAILED\n";
 exit($fail === 0 ? 0 : 1);

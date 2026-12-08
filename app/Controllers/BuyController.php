@@ -33,10 +33,10 @@ final class BuyController extends Controller
             flash('danger', $err ?? 'Choose a plan.');
             $this->back('buy', ['name' => Request::str('name', 120), 'email' => Request::str('email', 190), 'plan_id' => (string) Request::post('plan_id', ''), 'edition' => Request::str('edition', 12)]);
         }
-        [$to, $err] = PaymentService::start($plan, $buyer['name'], $buyer['email'], $buyer['edition'], Request::ip());
+        [$to, $err] = PaymentService::start($plan, $buyer['name'], $buyer['email'], $buyer['edition'], Request::ip(), null, Request::str('coupon', 40));
         if ($to === null) {
             flash('danger', (string) $err);
-            $this->back('buy', ['name' => $buyer['name'], 'email' => $buyer['email'], 'plan_id' => (string) $plan['id'], 'edition' => $buyer['edition']]);
+            $this->back('buy', ['name' => $buyer['name'], 'email' => $buyer['email'], 'plan_id' => (string) $plan['id'], 'edition' => $buyer['edition'], 'coupon' => Request::str('coupon', 40)]);
         }
         redirect($to);
     }
@@ -59,7 +59,7 @@ final class BuyController extends Controller
             'title' => 'Your Temail license', 'wide' => true,
             'p' => $p, 'state' => $state, 'message' => $message,
             'token' => $state === 'paid' ? PaymentService::token($p) : null,
-            'renewed' => $p['renews_token_id'] !== null ? \App\Models\LicenseToken::find((int) $p['renews_token_id']) : null,
+            'renewed' => ($p['renews_token_id'] ?? $p['upgrade_token_id']) !== null ? \App\Models\LicenseToken::find((int) ($p['renews_token_id'] ?? $p['upgrade_token_id'])) : null,
             'plan' => Plan::find((int) $p['plan_id']),
             'receiptUrl' => site_base() . '/pay/return/' . $key,
         ], 'layouts/auth');

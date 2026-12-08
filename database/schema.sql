@@ -74,6 +74,20 @@ CREATE TABLE license_reminders (
   FOREIGN KEY (token_id) REFERENCES license_tokens(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+CREATE TABLE coupons (
+  id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  code       VARCHAR(40) NOT NULL UNIQUE,
+  kind       ENUM('percent','fixed') NOT NULL DEFAULT 'percent',
+  value      DECIMAL(10,2) NOT NULL COMMENT 'percent: 1-99; fixed: amount off, in the checkout currency',
+  plan_id    INT UNSIGNED NULL COMMENT 'NULL = any plan',
+  max_uses   INT UNSIGNED NULL COMMENT 'NULL = unlimited; counted on PAID payments',
+  expires_at DATETIME NULL,
+  is_active  TINYINT(1) NOT NULL DEFAULT 1,
+  note       VARCHAR(190) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (plan_id) REFERENCES plans(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
 CREATE TABLE payments (
   id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   reference     VARCHAR(64) NOT NULL UNIQUE COMMENT 'our Paystack transaction reference',
@@ -83,12 +97,16 @@ CREATE TABLE payments (
   plan_id       INT UNSIGNED NOT NULL,
   edition       ENUM('hosted','selfhosted') NOT NULL DEFAULT 'hosted',
   amount_minor  BIGINT UNSIGNED NOT NULL COMMENT 'price at checkout time, in kobo/cents',
+  discount_minor INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'already taken off amount_minor by a coupon',
   currency      CHAR(3) NOT NULL DEFAULT 'NGN',
   status        ENUM('pending','paid','failed','refunded') NOT NULL DEFAULT 'pending',
   gateway_id    VARCHAR(40) NULL COMMENT 'Paystack transaction id',
   channel       VARCHAR(30) NULL,
   token_id      INT UNSIGNED NULL,
   renews_token_id INT UNSIGNED NULL COMMENT 'set when this payment extends an existing license instead of creating one',
+  coupon_id     INT UNSIGNED NULL,
+  upgrade_token_id INT UNSIGNED NULL COMMENT 'set when this payment moves an existing license to a bigger plan',
+  upgrade_from_plan_id INT UNSIGNED NULL,
   token_enc     TEXT NULL COMMENT 'the license token, encrypted, so the buyer can open the receipt again',
   ip_address    VARCHAR(45) NULL,
   created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -137,6 +155,7 @@ CREATE TABLE users (
   totp_secret_enc TEXT NULL COMMENT 'encrypted authenticator secret; NULL = two-step sign-in is off',
   totp_last_step BIGINT NULL COMMENT 'last accepted 30-second step, so a code cannot be reused',
   recovery_codes_json TEXT NULL COMMENT 'sha256 hashes of unused recovery codes',
+  session_epoch  INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'raised to sign the person out of every other device',
   created_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE,
@@ -369,6 +388,7 @@ CREATE TABLE campaigns (
   user_id         INT UNSIGNED NOT NULL,
   name            VARCHAR(150) NOT NULL,
   subject         VARCHAR(255) NOT NULL,
+  subject_b       VARCHAR(255) NULL COMMENT 'second subject line; NULL = no A/B test',
   html_body       MEDIUMTEXT NOT NULL COMMENT 'snapshot of template at send time',
   text_body       MEDIUMTEXT NULL,
   template_id     INT UNSIGNED NULL,
@@ -414,6 +434,7 @@ CREATE TABLE campaign_recipients (
   campaign_id   INT UNSIGNED NOT NULL,
   contact_id    INT UNSIGNED NULL,
   email         VARCHAR(190) NOT NULL,
+  variant       CHAR(1) NOT NULL DEFAULT 'a',
   tracking_id   CHAR(32) NOT NULL UNIQUE COMMENT 'random id used in pixel/click/unsub URLs',
   message_id    VARCHAR(255) NULL COMMENT 'Message-ID header, used to match bounces',
   status        ENUM('pending','processing','sent','delivered','bounced_soft','bounced_hard','failed','skipped','complained') NOT NULL DEFAULT 'pending',
@@ -585,6 +606,19 @@ CREATE TABLE cron_runs (
   processed   INT UNSIGNED NOT NULL DEFAULT 0,
   errors      INT UNSIGNED NOT NULL DEFAULT 0,
   note        VARCHAR(255) NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE password_resets (
+  id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id    INT UNSIGNED NOT NULL,
+  token_hash CHAR(64) NOT NULL UNIQUE COMMENT 'sha256 of the link token; the token itself is never stored',
+  expires_at DATETIME NOT NULL,
+  used_at    DATETIME NULL,
+  ip_address VARCHAR(45) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_user (user_id, created_at),
+  INDEX idx_ip (ip_address, created_at),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE login_attempts (

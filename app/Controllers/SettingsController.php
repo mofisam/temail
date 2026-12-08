@@ -56,6 +56,7 @@ final class SettingsController extends Controller
         } else {
             User::update((int) $u['id'], ['password_hash' => Auth::hashPassword($new)]);
             \App\Core\Session::regenerate();
+            Auth::revokeOthers((int) $u['id']); // a changed password signs out every other device
             ActivityLog::log((int) $u['id'], 'auth.password_change', 'user', (int) $u['id']);
             flash('success', 'Password changed.');
         }

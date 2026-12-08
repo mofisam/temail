@@ -32,7 +32,7 @@ PAYSTACK_CURRENCY="NGN"</pre></div>
             <td><?= status_badge((string) $r['status']) ?></td>
             <td class="small"><?php if ($r['token_hint']): ?><span class="font-monospace">••••<?= e($r['token_hint']) ?></span> <?= status_badge((string) $r['token_status']) ?><div><a href="<?= e(url('pay/return/' . $r['access_key'])) ?>">Receipt link</a></div><?php else: ?>—<?php endif; ?></td>
             <td class="text-end"><?php if (\App\Services\PaymentRules::refundable($r)): ?>
-                <form method="post" action="<?= e(url('admin/payments/' . (int) $r['id'] . '/refund')) ?>" data-confirm="<?= e($r['renews_token_id'] !== null ? 'Refund this renewal? The money goes back to the buyer and the days it added are removed.' : 'Refund this order? The money goes back to the buyer and the license is revoked.') ?>"><?= csrf_field() ?><button class="btn btn-sm btn-outline-danger">Refund</button></form>
+                <form method="post" action="<?= e(url('admin/payments/' . (int) $r['id'] . '/refund')) ?>" data-confirm="<?= e($r['upgrade_token_id'] !== null ? 'Refund this upgrade? The money goes back to the buyer and the license returns to its previous plan.' : ($r['renews_token_id'] !== null ? 'Refund this renewal? The money goes back to the buyer and the days it added are removed.' : 'Refund this order? The money goes back to the buyer and the license is revoked.')) ?>"><?= csrf_field() ?><button class="btn btn-sm btn-outline-danger">Refund</button></form>
             <?php endif; ?></td>
         </tr>
     <?php endforeach; ?>

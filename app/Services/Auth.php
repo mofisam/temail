@@ -35,7 +35,7 @@ final class Auth
             return null;
         }
         $u = User::find((int) $id);
-        if (!$u || $u['status'] !== 'active') {
+        if (!$u || $u['status'] !== 'active' || !self::epochOk((int) Session::get('epoch', 0), (int) $u['session_epoch'])) {
             Session::destroy();
             return null;
         }
@@ -204,6 +204,23 @@ final class Auth
     {
         Session::regenerate();
         Session::set('user_id', $userId);
+        Session::set('epoch', (int) Database::conn()->value('SELECT session_epoch FROM users WHERE id = ?', [$userId]));
+        self::$loaded = false;
+        self::$user = null;
+    }
+
+    /** A session stays valid only while its stamp equals the person's current number. */
+    public static function epochOk(int $sessionEpoch, int $userEpoch): bool
+    {
+        return $sessionEpoch === $userEpoch;
+    }
+
+    /** Sign this person out everywhere except the browser making this call. */
+    public static function revokeOthers(int $userId): void
+    {
+        $db = Database::conn();
+        $db->run('UPDATE users SET session_epoch = session_epoch + 1 WHERE id = ?', [$userId]);
+        Session::set('epoch', (int) $db->value('SELECT session_epoch FROM users WHERE id = ?', [$userId]));
         self::$loaded = false;
         self::$user = null;
     }

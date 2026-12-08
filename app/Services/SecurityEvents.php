@@ -12,6 +12,8 @@ final class SecurityEvents
         'auth.2fa_failed'         => ['Wrong two-step code entered', 'warning'],
         'auth.locked'             => ['Account locked after too many wrong passwords', 'danger'],
         'auth.password_change'    => ['Password changed', 'info'],
+        'auth.signout_others'     => ['Signed out of all other devices', 'info'],
+        'auth.password_reset'     => ['Password reset with an emailed link', 'info'],
         'auth.2fa_on'             => ['Two-step sign-in turned on', 'info'],
         'auth.2fa_off'            => ['Two-step sign-in turned off', 'info'],
         'auth.recovery_code_used' => ['Signed in with a recovery code', 'warning'],

@@ -34,6 +34,8 @@ if (!VendorMail::configured()) {
 }
 
 $db = Database::conn();
+$db->run('INSERT INTO cron_runs (job, started_at) VALUES (?, ?)', ['renewal_reminders', now()]);
+$runId = $db->insertId();
 $now = time();
 $limit = gmdate('Y-m-d H:i:s', $now + 14 * 86400);
 $from = gmdate('Y-m-d H:i:s', $now - 7 * 86400);
@@ -42,6 +44,7 @@ $rows = $db->all(
     [$from, $limit]
 );
 $sent = 0;
+$failed = 0;
 foreach ($rows as $t) {
     $kind = LicenseNotices::due($t['expires_at'], $now);
     if ($kind === null) {
@@ -62,9 +65,11 @@ foreach ($rows as $t) {
     $mail = LicenseNotices::reminder($kind, $name, (string) $t['expires_at'], $url, app_name(), $selfHosted);
     if (($err = VendorMail::send($to, $mail)) !== null) {
         fwrite(STDERR, "Could not email $to: $err\n");
+        $failed++;
         continue;
     }
     $db->run('INSERT IGNORE INTO license_reminders (token_id, kind, expires_on) VALUES (?, ?, ?)', [$t['id'], $kind, $on]);
     $sent++;
 }
+$db->run('UPDATE cron_runs SET finished_at = ?, processed = ?, errors = ?, note = ? WHERE id = ?', [now(), $sent, $failed, "sent $sent, failed $failed", $runId]);
 echo "Reminders sent: $sent\n";

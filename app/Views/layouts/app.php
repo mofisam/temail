@@ -25,8 +25,10 @@ $adminNav = [
     ['License tokens', 'bi-key',    'admin/tokens'],
     ['Installations',  'bi-hdd-network', 'admin/installations'],
     ['Payments',       'bi-credit-card', 'admin/payments'],
+    ['Status',         'bi-activity', 'admin/status'],
     ['Users',          'bi-person-gear', 'admin/users'],
     ['Plans',          'bi-tags',   'admin/plans'],
+    ['Coupons',        'bi-ticket-perforated', 'admin/coupons'],
 ];
 $initial = strtoupper(substr(trim((string) ($me['name'] ?? '?')) ?: '?', 0, 1));
 ?>

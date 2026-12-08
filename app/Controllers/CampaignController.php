@@ -13,6 +13,7 @@ use App\Models\Setting;
 use App\Models\SmtpAccount;
 use App\Models\Template;
 use App\Models\UsageCounter;
+use App\Services\AbTest;
 use App\Services\Account;
 use App\Services\Senders;
 use App\Services\AttachmentRules;
@@ -60,7 +61,7 @@ final class CampaignController extends Controller
         if (($tid = (int) Request::query('template', 0)) > 0 && ($t = Template::owned($tid, $aid))) {
             $c = ['name' => $t['name'], 'subject' => $t['subject'], 'html_body' => $t['html_body'], 'text_body' => (string) $t['text_body'], 'template_id' => $t['id']];
         } elseif (($fid = (int) Request::query('from', 0)) > 0 && ($src = Campaign::owned($fid, $aid))) {
-            $c = ['name' => 'Copy of ' . $src['name'], 'subject' => $src['subject'], 'html_body' => $src['html_body'], 'text_body' => (string) $src['text_body'],
+            $c = ['name' => 'Copy of ' . $src['name'], 'subject' => $src['subject'], 'subject_b' => $src['subject_b'], 'html_body' => $src['html_body'], 'text_body' => (string) $src['text_body'],
                   'template_id' => $src['template_id'], 'smtp_account_id' => $src['smtp_account_id'], 'batch_size' => $src['batch_size'],
                   'delay_seconds' => $src['delay_seconds'], 'track_opens' => $src['track_opens'], 'track_clicks' => $src['track_clicks'],
                   'repeat_rule' => $src['repeat_rule']];
@@ -209,6 +210,7 @@ final class CampaignController extends Controller
             'title'      => $c['name'],
             'c'          => $c,
             'stats'      => Campaign::stats($id),
+            'ab'         => $c['subject_b'] !== null ? AbTest::compare(Campaign::abStats($id)) : null,
             'groups'     => Campaign::groupNames($id),
             'acct'       => SmtpAccount::find((int) $c['smtp_account_id']),
             'links'      => Campaign::links($id),
@@ -399,7 +401,7 @@ final class CampaignController extends Controller
     private function keep(): array
     {
         $k = [];
-        foreach (['name', 'subject', 'html_body', 'text_body', 'template_id', 'smtp_account_id', 'mode', 'scheduled_local', 'repeat_rule', 'repeat_until', 'batch_size', 'delay_seconds'] as $f) {
+        foreach (['name', 'subject', 'subject_b', 'html_body', 'text_body', 'template_id', 'smtp_account_id', 'mode', 'scheduled_local', 'repeat_rule', 'repeat_until', 'batch_size', 'delay_seconds'] as $f) {
             $k[$f] = (string) Request::post($f, '');
         }
         $k['groups'] = array_map('intval', (array) ($_POST['groups'] ?? []));
@@ -417,6 +419,10 @@ final class CampaignController extends Controller
         $subject = str_replace(["\r", "\n"], ' ', Request::str('subject', 255));
         $html = (string) Request::post('html_body', '');
         $text = (string) Request::post('text_body', '');
+        $subjectB = str_replace(["\r", "\n"], ' ', Request::str('subject_b', 255));
+        if ($subjectB !== '' && strcasecmp($subjectB, $subject) === 0) {
+            return $fail('Subject B is the same as the subject line. Write a different one to run an A/B test, or leave it empty.');
+        }
         if ($name === '' || $subject === '') {
             return $fail('Campaign name and subject are required.');
         }
@@ -485,7 +491,7 @@ final class CampaignController extends Controller
         }
 
         return [[
-            'name' => $name, 'subject' => $subject, 'html_body' => StarterTemplates::sanitize($html),
+            'name' => $name, 'subject' => $subject, 'subject_b' => $subjectB !== '' ? $subjectB : null, 'html_body' => StarterTemplates::sanitize($html),
             'text_body' => trim($text) !== '' ? $text : null,
             'template_id' => $templateId > 0 ? $templateId : null, 'smtp_account_id' => $smtpId,
             'status' => $mode === 'draft' ? 'draft' : 'scheduled',

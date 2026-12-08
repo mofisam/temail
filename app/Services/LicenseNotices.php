@@ -62,9 +62,14 @@ final class LicenseNotices
     }
 
     /** @return array{subject:string,text:string,html:string} */
-    public static function receipt(string $name, string $planName, string $amount, string $reference, string $receiptUrl, bool $renewal, string $app): array
+    public static function receipt(string $name, string $planName, string $amount, string $reference, string $receiptUrl, string $kind, string $app): array
     {
-        $what = $renewal ? "your $app license renewal ($planName)" : "your $app license ($planName)";
+        $renewal = $kind !== 'new';
+        $what = match ($kind) {
+            'renewal' => "your $app license renewal ($planName)",
+            'upgrade' => "your $app plan upgrade ($planName)",
+            default   => "your $app license ($planName)",
+        };
         $text = "Hi $name,\n\nThank you. We received $amount for $what.\nReference: $reference\n\nYour receipt" . ($renewal ? '' : ' and license token') . ": $receiptUrl\nKeep this link private.\n";
         $h = fn (string $v) => htmlspecialchars($v, ENT_QUOTES);
         $html = '<p>Hi ' . $h($name) . ',</p><p>Thank you. We received <strong>' . $h($amount) . '</strong> for ' . $h($what) . '.<br>Reference: ' . $h($reference)

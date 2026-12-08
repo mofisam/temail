@@ -1,14 +1,15 @@
 <?php /** @var array $p @var string $state @var string $message @var ?string $token @var ?array $plan @var string $receiptUrl @var ?array $renewed */ ?>
 <?php if ($state === 'paid' && !$token): ?>
-    <h1 class="h4 mb-1"><i class="bi bi-check-circle-fill text-success"></i> License renewed</h1>
-    <p class="text-body-secondary">Thank you, <?= e($p['buyer_name']) ?>. Your <strong><?= e($plan['name'] ?? '') ?></strong> license now runs until
+    <?php $up = $p['upgrade_token_id'] !== null; ?>
+    <h1 class="h4 mb-1"><i class="bi bi-check-circle-fill text-success"></i> <?= $up ? 'Plan upgraded' : 'License renewed' ?></h1>
+    <p class="text-body-secondary">Thank you, <?= e($p['buyer_name']) ?>. Your <strong><?= e($plan['name'] ?? '') ?></strong> license <?= $up ? 'is active with the bigger limits now and still ends on' : 'now runs until' ?>
         <strong><?= $renewed && $renewed['expires_at'] ? e(human_date($renewed['expires_at'], user_tz(), 'd M Y')) : 'further notice' ?></strong>.</p>
     <?php if ($p['edition'] === 'selfhosted'): ?>
         <div class="alert alert-info small">Nothing to enter. Your own Temail picks up the new date at its next automatic check (every few hours), or straight away: open <strong>License</strong> there and choose <strong>Check license now</strong>.</div>
     <?php else: ?>
         <div class="alert alert-info small">Nothing to enter. The new date is already active on your account.</div>
     <?php endif; ?>
-    <p class="small text-body-secondary">Reference <?= e($p['reference']) ?>.</p>
+    <p class="small text-body-secondary">Reference <?= e($p['reference']) ?>.<?php if ((int) $p['discount_minor'] > 0): ?> You saved <?= e(\App\Services\PaymentRules::money((int) $p['discount_minor'], (string) $p['currency'])) ?> with your coupon.<?php endif; ?></p>
     <a class="btn btn-primary" href="<?= e(url($p['edition'] === 'selfhosted' ? 'login' : 'dashboard')) ?>">Continue</a>
 <?php elseif ($state === 'attention'): ?>
     <h1 class="h4 mb-1">We received your payment</h1>
@@ -28,7 +29,7 @@
     <?php else: ?>
         <ol class="mb-3"><li>Sign in (or <a href="<?= e(url('register')) ?>">create your account</a>).</li><li>Paste this token when asked, or open <strong>License</strong> to enter it.</li></ol>
     <?php endif; ?>
-    <div class="alert alert-info small">Keep this page's address: <span class="user-select-all"><?= e($receiptUrl) ?></span><br>Anyone with the link can see your token, so do not share it. Reference <?= e($p['reference']) ?>.</div>
+    <div class="alert alert-info small">Keep this page's address: <span class="user-select-all"><?= e($receiptUrl) ?></span><br>Anyone with the link can see your token, so do not share it. Reference <?= e($p['reference']) ?>.<?php if ((int) $p['discount_minor'] > 0): ?> You saved <?= e(\App\Services\PaymentRules::money((int) $p['discount_minor'], (string) $p['currency'])) ?> with your coupon.<?php endif; ?></div>
     <a class="btn btn-primary" href="<?= e(url($p['edition'] === 'selfhosted' ? 'login' : 'register')) ?>">Continue</a>
 <?php elseif ($state === 'pending'): ?>
     <h1 class="h4 mb-1">Confirming your payment</h1>

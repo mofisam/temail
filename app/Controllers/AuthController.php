@@ -40,6 +40,46 @@ final class AuthController extends Controller
         redirect($message === 'mfa' ? 'login/2fa' : 'dashboard');
     }
 
+    public function showForgot(): void
+    {
+        $this->view('auth/forgot', ['title' => 'Forgot password', 'sent' => (bool) Session::flashed('reset_sent', false)], 'layouts/auth');
+    }
+
+    public function forgot(): void
+    {
+        $email = strtolower(Request::str('email', 190));
+        if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            \App\Services\PasswordReset::request($email, Request::ip());
+        }
+        Session::flashNext('reset_sent', true); // same answer whether or not the account exists
+        redirect('forgot-password');
+    }
+
+    public function showReset(string $token): void
+    {
+        $u = \App\Services\PasswordReset::lookup($token);
+        $this->view('auth/reset', ['title' => 'Choose a new password', 'valid' => $u !== null, 'token' => $token, 'twoStep' => $u !== null && !empty($u['totp_secret_enc'])], 'layouts/auth');
+    }
+
+    public function reset(string $token): void
+    {
+        $new = (string) Request::post('password', '');
+        if ($new !== (string) Request::post('password_confirm', '')) {
+            flash('danger', 'The two passwords do not match.');
+            redirect('reset-password/' . $token);
+        }
+        if (($err = Auth::passwordError($new)) !== null) {
+            flash('danger', $err);
+            redirect('reset-password/' . $token);
+        }
+        if (!\App\Services\PasswordReset::complete($token, $new)) {
+            flash('danger', 'This link has expired or was already used. Ask for a new one.');
+            redirect('forgot-password');
+        }
+        flash('success', 'Your password was changed and you were signed out everywhere. Sign in with the new one.');
+        redirect('login');
+    }
+
     public function showMfa(): void
     {
         if (!Auth::mfaPending()) {

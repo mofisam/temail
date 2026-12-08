@@ -57,9 +57,9 @@ echo '  ' . count($routes) . " routes checked\n";
 $unlicensed = [];
 foreach ($routes as $r) {
     $mw = array_map(static fn($m) => basename(str_replace('\\', '/', $m)), $r['middleware']);
-    $public = preg_match('#^\#\^/(install|login|login/2fa|register|logout|license|license/activate|license/renew)?\$\##', $r['regex']);
+    $public = preg_match('#^\#\^/(install|login|login/2fa|forgot-password|reset-password|register|logout|license|license/activate|license/renew|license/upgrade)?\$\##', $r['regex']);
     $isAdmin = in_array('AdminMiddleware', $mw, true);
-    $tracking = (bool) preg_match('#^\#\^/(t/(o|c)|u|f|api|buy|pay|invite|renew)/#', $r['regex']) || in_array($r['regex'], ['#^/buy$#', '#^/renew$#'], true);
+    $tracking = (bool) preg_match('#^\#\^/(t/(o|c)|u|f|api|buy|pay|invite|renew|reset-password)/#', $r['regex']) || in_array($r['regex'], ['#^/buy$#', '#^/renew$#'], true);
     if (!$public && !$tracking && !$isAdmin && !in_array('LicenseMiddleware', $mw, true) && $r['regex'] !== '#^/$#') {
         $unlicensed[] = $r['method'] . ' ' . $r['regex'];
     }
@@ -79,7 +79,7 @@ $selfRoutes = $rp->getValue($selfRouter);
 $vendor = [];
 $haveCheck = false;
 foreach ($selfRoutes as $r) {
-    if (preg_match('#/admin|/api/license|/register|/buy|/pay/|/renew|/license/renew|/api/paystack#', $r['regex'])) {
+    if (preg_match('#/admin|/api/license|/register|/buy|/pay/|/renew|/license/renew|/license/upgrade|/api/paystack#', $r['regex'])) {
         $vendor[] = $r['regex'];
     }
     if (str_contains($r['regex'], '/license/check')) {

@@ -77,10 +77,11 @@ final class CampaignService
             $vals = [];
             $params = [];
             foreach ($chunk as $r) {
-                $vals[] = "(?, ?, ?, ?, 'pending')";
-                array_push($params, $campaignId, (int) $r['id'], $r['email'], bin2hex(random_bytes(16)));
+                $vals[] = "(?, ?, ?, ?, ?, 'pending')";
+                $tid = bin2hex(random_bytes(16));
+                array_push($params, $campaignId, (int) $r['id'], $r['email'], $tid, AbTest::variantFor($tid));
             }
-            $db->run('INSERT INTO campaign_recipients (campaign_id, contact_id, email, tracking_id, status) VALUES ' . implode(',', $vals), $params);
+            $db->run('INSERT INTO campaign_recipients (campaign_id, contact_id, email, tracking_id, variant, status) VALUES ' . implode(',', $vals), $params);
         }
         return count($rows);
     }
@@ -138,7 +139,7 @@ final class CampaignService
         $db = Database::conn();
         $db->begin();
         $new = Campaign::insert([
-            'user_id' => $c['user_id'], 'name' => $c['name'], 'subject' => $c['subject'], 'html_body' => $c['html_body'],
+            'user_id' => $c['user_id'], 'name' => $c['name'], 'subject' => $c['subject'], 'subject_b' => $c['subject_b'] ?? null, 'html_body' => $c['html_body'],
             'text_body' => $c['text_body'], 'template_id' => $c['template_id'], 'smtp_account_id' => $c['smtp_account_id'],
             'status' => 'scheduled', 'scheduled_at' => $next, 'timezone' => $c['timezone'],
             'repeat_rule' => $c['repeat_rule'], 'repeat_until' => $c['repeat_until'],

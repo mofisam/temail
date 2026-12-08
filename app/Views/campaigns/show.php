@@ -17,7 +17,7 @@ $filters = ['' => 'All', 'pending' => 'Pending', 'sent' => 'Sent', 'delivered' =
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3" <?= $status === 'sending' ? 'data-autorefresh="15000"' : '' ?>>
     <div>
         <h1 class="h4 mb-1"><?= e($c['name']) ?> <?= status_badge($status) ?></h1>
-        <div class="text-body-secondary small">Subject: <?= e($c['subject']) ?></div>
+        <div class="text-body-secondary small">Subject: <?= e($c['subject']) ?><?php if (!empty($c['subject_b'])): ?> <span class="badge text-bg-info">A/B test</span><br>Subject B: <?= e($c['subject_b']) ?><?php endif; ?></div>
     </div>
     <?php if ($isAuto): ?>
     <div class="d-flex flex-wrap gap-2">
@@ -68,6 +68,25 @@ $filters = ['' => 'All', 'pending' => 'Pending', 'sent' => 'Sent', 'delivered' =
     </div>
     <div class="form-text mt-2">"Sent" means the receiving mail server accepted the message. Open and click tracking is what confirms a person's inbox got it; some mail apps block tracking images, so real opens can be higher.</div>
 </div></div>
+<?php endif; ?>
+
+<?php if (!empty($ab)): ?>
+<div class="card mb-3"><div class="card-header fw-semibold">A/B test: which subject works better?</div>
+    <div class="table-responsive"><table class="table align-middle mb-0">
+        <thead><tr><th>Subject</th><th class="text-end">Sent</th><th class="text-end">Opened</th><th class="text-end">Clicked</th></tr></thead>
+        <tbody>
+        <?php foreach (['a' => $c['subject'], 'b' => $c['subject_b']] as $v => $subj): $x = $ab[$v]; ?>
+            <tr class="<?= $ab['leader'] === $v ? 'table-success' : '' ?>">
+                <td><span class="badge text-bg-secondary me-1"><?= strtoupper($v) ?></span><?= e($subj) ?><?= $ab['leader'] === $v ? ' <span class="badge text-bg-success">Ahead</span>' : '' ?></td>
+                <td class="text-end"><?= number_format($x['sent']) ?></td>
+                <td class="text-end"><?= number_format($x['opened']) ?> <span class="text-body-secondary">(<?= number_format($x['open_rate'] * 100, 1) ?>%)</span></td>
+                <td class="text-end"><?= number_format($x['clicked']) ?> <span class="text-body-secondary">(<?= number_format($x['click_rate'] * 100, 1) ?>%)</span></td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table></div>
+    <div class="card-footer small"><?= e($ab['message']) ?> <span class="text-body-secondary">Opens are counted from tracking images, which some mail apps load automatically or block, so treat small gaps with care.</span></div>
+</div>
 <?php endif; ?>
 
 <div class="row g-3 mb-3">

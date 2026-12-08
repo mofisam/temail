@@ -41,6 +41,14 @@ require __DIR__ . '/_tabs.php'; ?>
     </div>
 </div>
 </div><div class="col-lg-5">
+    <div class="card mb-3">
+        <div class="card-header">Signed in somewhere you don't use?</div>
+        <div class="card-body small">
+            <p>Sign out of every other browser and device, such as a shared computer or a lost phone. This browser stays signed in. Changing your password does this automatically.</p>
+            <form method="post" action="<?= e(url('settings/security/signout-others')) ?>" data-confirm="Sign out of all other devices?"><?= csrf_field() ?><button class="btn btn-outline-danger btn-sm">Sign out everywhere else</button></form>
+        </div>
+    </div>
+
     <div class="card">
         <div class="card-header">Recent sign-ins and changes</div>
         <?php if (!$events): ?>

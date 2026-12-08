@@ -3,7 +3,9 @@ declare(strict_types=1);
 
 use App\Controllers\Admin\InstallationController;
 use App\Controllers\Admin\PaymentController;
+use App\Controllers\Admin\CouponController;
 use App\Controllers\Admin\PlanController;
+use App\Controllers\Admin\StatusController;
 use App\Controllers\BuyController;
 use App\Controllers\RenewController;
 use App\Controllers\SecurityController;
@@ -14,6 +16,7 @@ use App\Controllers\ApiController;
 use App\Controllers\ApiKeyController;
 use App\Controllers\AuthController;
 use App\Controllers\AutoresponderController;
+use App\Controllers\BackupController;
 use App\Controllers\CampaignController;
 use App\Controllers\ContactController;
 use App\Controllers\ContactImportController;
@@ -99,18 +102,25 @@ return static function (Router $r): void {
         $r->post('/renew/checkout', [RenewController::class, 'payPublic']);
         $r->get('/license/renew', [RenewController::class, 'account'], $auth);
         $r->post('/license/renew', [RenewController::class, 'accountPay'], $auth);
+        $r->get('/license/upgrade', [RenewController::class, 'upgrade'], $auth);
+        $r->post('/license/upgrade', [RenewController::class, 'upgradePay'], $auth);
         $r->post('/api/paystack/webhook', [PaystackWebhookController::class, 'handle'], [], false);
     }
 
     // Authentication
     $r->get('/login', [AuthController::class, 'showLogin'], $guest);
     $r->post('/login', [AuthController::class, 'login'], $guest);
+    $r->get('/forgot-password', [AuthController::class, 'showForgot'], $guest);
+    $r->post('/forgot-password', [AuthController::class, 'forgot'], $guest);
+    $r->get('/reset-password/{token:s}', [AuthController::class, 'showReset'], $guest);
+    $r->post('/reset-password/{token:s}', [AuthController::class, 'reset'], $guest);
     $r->get('/login/2fa', [AuthController::class, 'showMfa'], $guest);
     $r->post('/login/2fa', [AuthController::class, 'mfa'], $guest);
     $r->get('/settings/security', [SecurityController::class, 'index'], $licensed);
     $r->post('/settings/security/start', [SecurityController::class, 'start'], $licensed);
     $r->post('/settings/security/enable', [SecurityController::class, 'enable'], $licensed);
     $r->post('/settings/security/disable', [SecurityController::class, 'disable'], $licensed);
+    $r->post('/settings/security/signout-others', [SecurityController::class, 'signOutOthers'], $licensed);
     if (!$selfHosted) { // a customer's copy has one owner, created by the installer
         $r->get('/register', [AuthController::class, 'showRegister'], $guest);
         $r->post('/register', [AuthController::class, 'register'], $guest);
@@ -147,6 +157,9 @@ return static function (Router $r): void {
 
     $r->get('/settings/updates', [UpdateController::class, 'index'], $licensed);
     $r->post('/settings/updates/run', [UpdateController::class, 'run'], $licensed);
+    $r->get('/settings/backup', [BackupController::class, 'index'], $licensed);
+    $r->get('/settings/backup/download/{what:s}', [BackupController::class, 'download'], $licensed);
+    $r->post('/settings/backup/templates', [BackupController::class, 'restoreTemplates'], $licensed);
     $r->get('/settings/health', [HealthController::class, 'index'], $licensed);
     $r->get('/settings/deliverability', [DeliverabilityController::class, 'index'], $licensed);
     $r->post('/settings/deliverability', [DeliverabilityController::class, 'check'], $licensed);
@@ -270,6 +283,11 @@ return static function (Router $r): void {
         $r->post('/admin/users/{id}/suspend', [UserController::class, 'suspend'], $admin);
         $r->post('/admin/users/{id}/activate', [UserController::class, 'activate'], $admin);
 
+        $r->get('/admin/status', [StatusController::class, 'index'], $admin);
+        $r->get('/admin/coupons', [CouponController::class, 'index'], $admin);
+        $r->post('/admin/coupons', [CouponController::class, 'store'], $admin);
+        $r->post('/admin/coupons/{id}/toggle', [CouponController::class, 'toggle'], $admin);
+        $r->post('/admin/coupons/{id}/delete', [CouponController::class, 'destroy'], $admin);
         $r->get('/admin/plans', [PlanController::class, 'index'], $admin);
         $r->post('/admin/plans', [PlanController::class, 'store'], $admin);
         $r->post('/admin/plans/{id}', [PlanController::class, 'update'], $admin);
