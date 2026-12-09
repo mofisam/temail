@@ -56,6 +56,7 @@ final class HealthController extends Controller
                 '* * * * * /usr/bin/php ' . ROOT_PATH . '/cron/send_queue.php >/dev/null 2>&1',
                 '*/5 * * * * /usr/bin/php ' . ROOT_PATH . '/cron/fetch_mail.php >/dev/null 2>&1',
                 '*/5 * * * * /usr/bin/php ' . ROOT_PATH . '/cron/autoresponders.php >/dev/null 2>&1',
+                '* * * * * /usr/bin/php ' . ROOT_PATH . '/cron/webhooks.php >/dev/null 2>&1',
             ], Edition::selfHosted() ? ['0 */6 * * * /usr/bin/php ' . ROOT_PATH . '/cron/license_check.php >/dev/null 2>&1'] : []),
         ]);
     }

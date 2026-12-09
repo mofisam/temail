@@ -6,9 +6,14 @@ $isAdmin = $me && $me['role'] === 'super_admin';
 $navGroups = [
     '' => [['Dashboard', 'bi-grid-1x2', 'dashboard', true]],
     'Send' => [
+        ['Compose', 'bi-pencil-square', 'compose', true],
         ['Campaigns', 'bi-send', 'campaigns', true],
         ['Autoresponders', 'bi-arrow-repeat', 'autoresponders', true],
         ['Templates', 'bi-file-earmark-richtext', 'templates', true],
+    ],
+    'Plan' => [
+        ['Schedule', 'bi-clock-history', 'schedule', true],
+        ['Calendar', 'bi-calendar3', 'calendar', true],
     ],
     'Audience' => [
         ['Contacts', 'bi-people', 'contacts', true],

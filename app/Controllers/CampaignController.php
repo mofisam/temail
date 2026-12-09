@@ -19,6 +19,7 @@ use App\Services\Senders;
 use App\Services\AttachmentRules;
 use App\Services\AttachmentService;
 use App\Services\Auth;
+use App\Services\CalendarRules;
 use App\Services\CampaignRules;
 use App\Services\CampaignService;
 use App\Services\Mailer;
@@ -70,6 +71,9 @@ final class CampaignController extends Controller
         } elseif (($starter = StarterTemplates::all()[(string) Request::query('starter', '')] ?? null) !== null) {
             $c = ['subject' => $starter['subject'], 'html_body' => $starter['html'], 'text_body' => ''];
         }
+        if (($day = (string) Request::query('date', '')) !== '' && ($at = CalendarRules::dayToUtc($day, user_tz())) !== null && $at >= gmdate('Y-m-d H:i:s', time() - 86400)) {
+            $c = ($c ?? []) + ['scheduled_at' => $at]; // picked a day on the Calendar: start with 09:00 that day
+        }
         $this->form($c, $selected ?? [], $copyFrom ?? 0);
     }
 
@@ -77,6 +81,7 @@ final class CampaignController extends Controller
     {
         $c = $this->owned($id);
         $this->notAutomation($c);
+        $this->notDirect($c);
         $this->mustBeEditable($c);
         $this->form($c, Campaign::groupIds($id));
     }
@@ -135,6 +140,7 @@ final class CampaignController extends Controller
     {
         $c = $this->owned($id);
         $this->notAutomation($c);
+        $this->notDirect($c);
         $this->mustBeEditable($c);
         [$data, $groupIds, $mode, $error] = $this->collect($c);
         if ($error !== null) {
@@ -387,6 +393,15 @@ final class CampaignController extends Controller
         if ($c['automation_step_id'] !== null) {
             flash('warning', 'This is part of an autoresponder. Change it from the Autoresponders page.');
             redirect('autoresponders');
+        }
+    }
+
+    /** A message from Compose cannot be edited once queued; cancel it and write it again. */
+    private function notDirect(array $c): void
+    {
+        if (($c['kind'] ?? 'bulk') === 'direct') {
+            flash('warning', 'This is a message from Compose, so it cannot be edited. Cancel it and write a new one.');
+            redirect('campaigns/' . $c['id']);
         }
     }
 

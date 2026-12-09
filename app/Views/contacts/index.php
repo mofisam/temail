@@ -90,7 +90,7 @@ $statusClass = ['subscribed' => 'success', 'pending' => 'warning', 'unsubscribed
                         </td>
                         <td><span class="badge text-bg-<?= e($statusClass[$c['status']] ?? 'secondary') ?>"><?= e(ucfirst($c['status'])) ?></span></td>
                         <td class="small"><?= e(human_date($c['created_at'], user_tz(), 'd M Y')) ?></td>
-                        <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="<?= e(url('contacts/' . (int) $c['id'] . '/edit')) ?>">Edit</a></td>
+                        <td class="text-end text-nowrap"><a class="btn btn-sm btn-outline-secondary" href="<?= e(url('compose?to=' . rawurlencode((string) $c['email']))) ?>" title="Write to <?= e($c['email']) ?>" aria-label="Write to <?= e($c['email']) ?>"><i class="bi bi-envelope"></i></a> <a class="btn btn-sm btn-outline-secondary" href="<?= e(url('contacts/' . (int) $c['id'] . '/edit')) ?>">Edit</a></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>

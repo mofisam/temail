@@ -183,17 +183,6 @@ CREATE TABLE team_invites (
   INDEX idx_invite_owner (owner_id, accepted_at),
   FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
-CREATE TABLE password_resets (
-  id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  user_id     INT UNSIGNED NOT NULL,
-  token_hash  CHAR(64) NOT NULL,
-  expires_at  DATETIME NOT NULL,
-  used_at     DATETIME NULL,
-  created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-  INDEX (token_hash)
-) ENGINE=InnoDB;
-
 CREATE TABLE api_keys (
   id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   user_id     INT UNSIGNED NOT NULL,
@@ -387,6 +376,7 @@ CREATE TABLE campaigns (
   id              INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   user_id         INT UNSIGNED NOT NULL,
   name            VARCHAR(150) NOT NULL,
+  kind            ENUM('bulk','direct') NOT NULL DEFAULT 'bulk' COMMENT 'direct = a one-to-one message from Compose',
   subject         VARCHAR(255) NOT NULL,
   subject_b       VARCHAR(255) NULL COMMENT 'second subject line; NULL = no A/B test',
   html_body       MEDIUMTEXT NOT NULL COMMENT 'snapshot of template at send time',
@@ -618,6 +608,26 @@ CREATE TABLE password_resets (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_user (user_id, created_at),
   INDEX idx_ip (ip_address, created_at),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE webhooks (
+  id               INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id          INT UNSIGNED NOT NULL,
+  label            VARCHAR(80) NOT NULL,
+  url              VARCHAR(500) NOT NULL,
+  secret_enc       TEXT NOT NULL COMMENT 'signing secret, encrypted',
+  events           VARCHAR(200) NOT NULL COMMENT 'comma list of event types',
+  is_active        TINYINT(1) NOT NULL DEFAULT 1,
+  last_event_id    BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'email_events cursor: everything up to here has been handled',
+  failures         INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'consecutive failures',
+  next_attempt_at  DATETIME NULL,
+  last_status      INT NULL,
+  last_error       VARCHAR(255) NULL,
+  last_success_at  DATETIME NULL,
+  created_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_user (user_id),
+  INDEX idx_active (is_active, next_attempt_at),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 

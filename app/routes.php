@@ -17,6 +17,10 @@ use App\Controllers\ApiKeyController;
 use App\Controllers\AuthController;
 use App\Controllers\AutoresponderController;
 use App\Controllers\BackupController;
+use App\Controllers\CalendarController;
+use App\Controllers\ComposeController;
+use App\Controllers\ScheduleController;
+use App\Controllers\WebhookController;
 use App\Controllers\CampaignController;
 use App\Controllers\ContactController;
 use App\Controllers\ContactImportController;
@@ -169,6 +173,12 @@ return static function (Router $r): void {
     $r->post('/settings/api/{id}/toggle', [ApiKeyController::class, 'toggle'], $licensed);
     $r->post('/settings/api/{id}/delete', [ApiKeyController::class, 'destroy'], $licensed);
 
+    $r->get('/settings/webhooks', [WebhookController::class, 'index'], $licensed);
+    $r->post('/settings/webhooks', [WebhookController::class, 'store'], $licensed);
+    $r->post('/settings/webhooks/{id}/toggle', [WebhookController::class, 'toggle'], $licensed);
+    $r->post('/settings/webhooks/{id}/test', [WebhookController::class, 'test'], $licensed);
+    $r->post('/settings/webhooks/{id}/delete', [WebhookController::class, 'destroy'], $licensed);
+
     $r->get('/settings/smtp', [SmtpController::class, 'index'], $licensed);
     $r->get('/settings/smtp/create', [SmtpController::class, 'create'], $licensed);
     $r->post('/settings/smtp', [SmtpController::class, 'store'], $licensed);
@@ -248,6 +258,11 @@ return static function (Router $r): void {
     $r->post('/templates/{id}/delete', [TemplateController::class, 'destroy'], $licensed);
 
     // Campaigns
+    $r->get('/compose', [ComposeController::class, 'index'], $licensed);
+    $r->post('/compose', [ComposeController::class, 'store'], $licensed);
+    $r->get('/schedule', [ScheduleController::class, 'index'], $licensed);
+    $r->get('/calendar', [CalendarController::class, 'index'], $licensed);
+
     $r->get('/campaigns', [CampaignController::class, 'index'], $licensed);
     $r->get('/campaigns/create', [CampaignController::class, 'create'], $licensed);
     $r->post('/campaigns', [CampaignController::class, 'store'], $licensed);

@@ -26,7 +26,10 @@ $filters = ['' => 'All', 'pending' => 'Pending', 'sent' => 'Sent', 'delivered' =
     </div>
     <?php else: ?>
     <div class="d-flex flex-wrap gap-2">
-        <?php if ($status === 'draft'): ?>
+        <?php $isDirect = ($c['kind'] ?? 'bulk') === 'direct'; ?>
+        <?php if ($isDirect): ?>
+            <a class="btn btn-sm btn-outline-primary" href="<?= e(url('compose')) ?>"><i class="bi bi-pencil-square"></i> New message</a>
+        <?php elseif ($status === 'draft'): ?>
             <a class="btn btn-sm btn-outline-primary" href="<?= e(url("campaigns/$id/edit")) ?>">Edit</a>
             <?= $post('send-now', 'Send now', 'btn-primary', 'Queue this campaign for sending on the next cron run?') ?>
         <?php elseif ($status === 'scheduled'): ?>
@@ -35,7 +38,7 @@ $filters = ['' => 'All', 'pending' => 'Pending', 'sent' => 'Sent', 'delivered' =
         <?php if (in_array($status, ['scheduled', 'sending'], true)): ?><?= $post('pause', 'Pause', 'btn-outline-warning') ?><?php endif; ?>
         <?php if ($status === 'paused'): ?><?= $post('resume', 'Resume', 'btn-success') ?><?php endif; ?>
         <?php if (in_array($status, ['scheduled', 'sending', 'paused'], true)): ?><?= $post('cancel', 'Cancel', 'btn-outline-danger', 'Cancel this campaign? Anything not yet sent will be skipped.') ?><?php endif; ?>
-        <a class="btn btn-sm btn-outline-secondary" href="<?= e(url('campaigns/create?from=' . $id)) ?>">Duplicate</a>
+        <?php if (!$isDirect): ?><a class="btn btn-sm btn-outline-secondary" href="<?= e(url('campaigns/create?from=' . $id)) ?>">Duplicate</a><?php endif; ?>
         <?php if ($total > 0): ?><a class="btn btn-sm btn-outline-secondary" href="<?= e(url("campaigns/$id/export")) ?>"><i class="bi bi-download"></i> CSV</a><?php endif; ?>
         <?php if ($status !== 'sending'): ?><?= $post('delete', 'Delete', 'btn-outline-danger', 'Delete this campaign and its whole report? This cannot be undone.') ?><?php endif; ?>
     </div>

@@ -21,6 +21,7 @@ In your hosting panel's "Cron jobs", add the four lines shown under **Settings â
 * * * * *    php /path/to/temail/cron/send_queue.php
 */5 * * * *  php /path/to/temail/cron/fetch_mail.php
 */5 * * * *  php /path/to/temail/cron/autoresponders.php
+* * * * *  php /path/to/temail/cron/webhooks.php
 0 */6 * * *  php /path/to/temail/cron/license_check.php
 ```
 Without cron nothing is sent and the license cannot be re-confirmed.

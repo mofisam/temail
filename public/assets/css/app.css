@@ -282,3 +282,27 @@ html[data-sidebar="collapsed"] .sidebar .snav-group { height: 1px; background: v
 html[data-sidebar="collapsed"] .sidebar .sidebar-user { justify-content: center; padding: .4rem; background: none; }
 html[data-sidebar="collapsed"] .sidebar .sidebar-user-links { flex-direction: column; }
 @media (prefers-reduced-motion: reduce) { .sidebar, .main-col { transition: none; } }
+
+/* ---- Calendar (month grid) ---- */
+.cal { border: 1px solid var(--mf-line); border-radius: .6rem; overflow: hidden; background: var(--bs-body-bg); }
+.cal-head, .cal-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.cal-head > div { padding: .4rem .5rem; font-size: .8rem; font-weight: 600; color: var(--mf-muted); background: var(--bs-tertiary-bg); border-bottom: 1px solid var(--mf-line); }
+.cal-day { min-height: 6.5rem; padding: .25rem; border-right: 1px solid var(--mf-line); border-bottom: 1px solid var(--mf-line); min-width: 0; }
+.cal-week > .cal-day:last-child { border-right: 0; }
+.cal-week:last-child > .cal-day { border-bottom: 0; }
+.cal-day.out { background: var(--bs-tertiary-bg); }
+.cal-day.out .cal-num > span:first-child { opacity: .45; }
+.cal-day.today .cal-num > span:first-child { background: var(--mf-lagoon); color: #fff; border-radius: 999px; padding: 0 .4rem; }
+.cal-num { display: flex; justify-content: space-between; align-items: center; font-size: .8rem; font-weight: 600; margin-bottom: .15rem; }
+.cal-add { display: inline-flex; gap: .15rem; opacity: 0; transition: opacity .12s; }
+.cal-add a { color: var(--mf-muted); padding: 0 .2rem; font-size: .8rem; }
+.cal-day:hover .cal-add, .cal-day:focus-within .cal-add { opacity: 1; }
+.cal-item { display: block; font-size: .72rem; line-height: 1.25; padding: .1rem .3rem; margin-bottom: .15rem; border-radius: .25rem; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-item.proj { background: transparent !important; color: var(--bs-body-color) !important; border: 1px dashed var(--mf-lagoon); }
+.cal-more { font-size: .72rem; color: var(--mf-muted); }
+@media (hover: none) { .cal-add { opacity: 1; } }
+@media (max-width: 767.98px) {
+    .cal-day { min-height: 4.5rem; padding: .15rem; }
+    .cal-item { font-size: .62rem; padding: 0 .15rem; }
+    .cal-add { display: none; }
+}

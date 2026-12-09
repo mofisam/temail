@@ -19,14 +19,14 @@ final class Campaign extends Model
     public static function countFor(int $accountId, string $status = ''): int
     {
         return $status !== ''
-            ? (int) static::db()->value('SELECT COUNT(*) FROM campaigns WHERE user_id = ? AND automation_step_id IS NULL AND status = ?', [$accountId, $status])
-            : (int) static::db()->value('SELECT COUNT(*) FROM campaigns WHERE user_id = ? AND automation_step_id IS NULL', [$accountId]);
+            ? (int) static::db()->value('SELECT COUNT(*) FROM campaigns WHERE user_id = ? AND automation_step_id IS NULL AND kind = \'bulk\' AND status = ?', [$accountId, $status])
+            : (int) static::db()->value('SELECT COUNT(*) FROM campaigns WHERE user_id = ? AND automation_step_id IS NULL AND kind = \'bulk\'', [$accountId]);
     }
 
     /** List rows (no bodies) with how many recipients are finished. */
     public static function listFor(int $accountId, string $status, int $page, int $perPage): array
     {
-        $where = 'c.user_id = ? AND c.automation_step_id IS NULL';
+        $where = 'c.user_id = ? AND c.automation_step_id IS NULL AND kind = \'bulk\'';
         $params = [$accountId];
         if ($status !== '') {
             $where .= ' AND c.status = ?';

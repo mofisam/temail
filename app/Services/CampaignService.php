@@ -39,13 +39,17 @@ final class CampaignService
                 $db->rollback();
                 return false;
             }
-            $groupIds = Campaign::groupIds((int) $c['id']);
-            $total = self::queueRecipients((int) $c['id'], (int) $c['user_id'], $groupIds);
+            if (($c['kind'] ?? 'bulk') === 'direct') {
+                // Compose already stored the people it is going to; nothing to rebuild from groups.
+                $total = (int) $db->value("SELECT COUNT(*) FROM campaign_recipients WHERE campaign_id = ? AND status = 'pending'", [$c['id']]);
+            } else {
+                $total = self::queueRecipients((int) $c['id'], (int) $c['user_id'], Campaign::groupIds((int) $c['id']));
+            }
             self::indexLinks((int) $c['id'], (string) $c['html_body']);
 
             if ($total === 0) {
                 $db->run("UPDATE campaigns SET status = 'failed', total_recipients = 0, last_error = ? WHERE id = ?",
-                    ['Nobody to send to: the selected groups have no subscribed contacts (or everyone is unsubscribed/bounced).', $c['id']]);
+                    [($c['kind'] ?? 'bulk') === 'direct' ? 'Nobody to send to.' : 'Nobody to send to: the selected groups have no subscribed contacts (or everyone is unsubscribed/bounced).', $c['id']]);
             } else {
                 $db->run('UPDATE campaigns SET total_recipients = ? WHERE id = ?', [$total, $c['id']]);
             }

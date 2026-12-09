@@ -20,7 +20,10 @@ final class MessageBuilder
         $baseUrl = rtrim($baseUrl, '/');
         $unsubUrl = $baseUrl . '/u/' . ($trackingId ?? 'preview');
 
-        [$htmlT, $textT] = MergeTags::ensureUnsubscribe((string) $campaign['html_body'], (string) ($campaign['text_body'] ?? ''));
+        $direct = ($campaign['kind'] ?? 'bulk') === 'direct'; // a personal message from Compose: no footer, no bulk-mail headers
+        [$htmlT, $textT] = $direct
+            ? [(string) $campaign['html_body'], (string) ($campaign['text_body'] ?? '')]
+            : MergeTags::ensureUnsubscribe((string) $campaign['html_body'], (string) ($campaign['text_body'] ?? ''));
         $data = MergeTags::dataFor($row, $unsubUrl);
 
         $html = MergeTags::render($htmlT, $data, true);
@@ -44,7 +47,7 @@ final class MessageBuilder
             'subject' => $subject, 'html' => $html, 'text' => $text,
             'message_id_domain' => $domain,
             'attachments' => $attachments,
-            'headers' => [
+            'headers' => $direct ? [] : [
                 'List-Unsubscribe'      => '<' . $unsubUrl . '>',
                 'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click',
                 'Precedence'            => 'bulk',

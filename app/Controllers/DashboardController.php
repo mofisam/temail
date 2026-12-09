@@ -27,7 +27,7 @@ final class DashboardController extends Controller
             $db = \App\Core\Database::conn();
             $data['counts'] = [
                 'contacts'  => (int) $db->value("SELECT COUNT(*) FROM contacts WHERE user_id = ? AND status = 'subscribed'", [$aid]),
-                'campaigns' => (int) $db->value('SELECT COUNT(*) FROM campaigns WHERE user_id = ? AND automation_step_id IS NULL', [$aid]),
+                'campaigns' => (int) $db->value('SELECT COUNT(*) FROM campaigns WHERE user_id = ? AND automation_step_id IS NULL AND kind = \'bulk\'', [$aid]),
                 'sent'      => UsageCounter::used($aid),
                 'queued'    => (int) $db->value("SELECT COUNT(*) FROM campaigns WHERE user_id = ? AND automation_step_id IS NULL AND status IN ('scheduled','sending')", [$aid]),
             ];

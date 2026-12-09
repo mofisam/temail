@@ -5,7 +5,7 @@ $__tabs = ['profile' => ['Profile', 'settings'], 'security' => ['Security', 'set
 if ($__isOwner) { // team members only have their own profile here; the rest is the account owner's
     $__tabs += ['smtp' => ['Sending (SMTP)', 'settings/smtp'], 'mailboxes' => ['Receiving (mailboxes)', 'settings/mailboxes']];
     if (($__me['role'] ?? '') === 'owner') { $__tabs['team'] = ['Team', 'settings/team']; }
-    $__tabs += ['api' => ['API', 'settings/api'], 'deliverability' => ['Deliverability', 'settings/deliverability'], 'backup' => ['Backup', 'settings/backup'], 'health' => ['Setup check', 'settings/health'], 'updates' => ['Updates', 'settings/updates']];
+    $__tabs += ['api' => ['API', 'settings/api'], 'webhooks' => ['Webhooks', 'settings/webhooks'], 'deliverability' => ['Deliverability', 'settings/deliverability'], 'backup' => ['Backup', 'settings/backup'], 'health' => ['Setup check', 'settings/health'], 'updates' => ['Updates', 'settings/updates']];
 }
 ?>
 <h1 class="h4 mb-3">Settings</h1>

@@ -1,7 +1,7 @@
 <?php /** @var ?array $c @var array $attachments @var int $copyFrom @var array $groups @var array $smtp @var array $templates @var array $selected @var string $tz @var string $localTime @var string $untilDate */
 $editing = $c !== null && isset($c['id']);
 $v = fn(string $k, string $d = '') => old($k, (string) ($c[$k] ?? $d));
-$mode = old('mode', $editing && $c['status'] === 'scheduled' ? 'later' : 'draft');
+$mode = old('mode', ($editing && $c['status'] === 'scheduled') || (!$editing && !empty($c['scheduled_at'])) ? 'later' : 'draft');
 $smtpSel = (int) old('smtp_account_id', (string) ($c['smtp_account_id'] ?? 0));
 if ($smtpSel === 0) { foreach ($smtp as $a) { if ((int) $a['is_default'] === 1) { $smtpSel = (int) $a['id']; } } }
 $repeat = old('repeat_rule', (string) ($c['repeat_rule'] ?? 'none'));

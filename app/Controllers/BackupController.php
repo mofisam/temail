@@ -30,7 +30,7 @@ final class BackupController extends Controller
                 'contacts' => (int) $db->value('SELECT COUNT(*) FROM contacts WHERE user_id = ?', [$aid]),
                 'groups' => (int) $db->value('SELECT COUNT(*) FROM contact_groups WHERE user_id = ?', [$aid]),
                 'templates' => (int) $db->value('SELECT COUNT(*) FROM templates WHERE user_id = ? AND is_system = 0', [$aid]),
-                'campaigns' => (int) $db->value('SELECT COUNT(*) FROM campaigns WHERE user_id = ? AND automation_step_id IS NULL', [$aid]),
+                'campaigns' => (int) $db->value('SELECT COUNT(*) FROM campaigns WHERE user_id = ? AND automation_step_id IS NULL AND kind = \'bulk\'', [$aid]),
             ],
         ]);
     }
@@ -145,7 +145,7 @@ final class BackupController extends Controller
                 "SELECT c.name, c.subject, c.status, c.scheduled_at, c.created_at,
                         SUM(r.status IN ('sent','delivered','complained','bounced_hard','bounced_soft')) AS sent, SUM(r.open_count > 0) AS opened, SUM(r.click_count > 0) AS clicked
                    FROM campaigns c LEFT JOIN campaign_recipients r ON r.campaign_id = c.id
-                  WHERE c.user_id = ? AND c.automation_step_id IS NULL GROUP BY c.id ORDER BY c.id", [$aid]
+                  WHERE c.user_id = ? AND c.automation_step_id IS NULL AND kind = 'bulk' GROUP BY c.id ORDER BY c.id", [$aid]
             ) as $c) {
                 fputcsv($out, $row([$c['name'], $c['subject'], $c['status'], $c['scheduled_at'], $c['sent'] ?? 0, $c['opened'] ?? 0, $c['clicked'] ?? 0, $c['created_at']]), ',', '"', '');
             }

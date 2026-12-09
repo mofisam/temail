@@ -69,6 +69,7 @@ settings (profile, SMTP sending accounts with test email, receiving mailboxes), 
 
 ```
 */5 * * * * /usr/bin/php /full/path/to/temail/cron/autoresponders.php >> /dev/null 2>&1
+* * * * * /usr/bin/php /full/path/to/temail/cron/webhooks.php >> /dev/null 2>&1
 ```
 
 - By default only people who join **after** the autoresponder is created are included; tick "Also start it for people already in the group" when creating it to include everyone. That choice cannot be changed later.
@@ -362,3 +363,19 @@ Run `database/migrations/011_team_renewals.sql` when upgrading an existing insta
 ## Part 28 — Backup and restore templates
 
 Settings → Backup (owners only) lets an account download its own data: contacts (CSV, with groups and custom fields), groups (CSV), templates (JSON), and a campaign summary (CSV). "Download everything" builds one ZIP when PHP's ZipArchive is available; otherwise each file downloads separately. Contacts load back through Contacts → Import. Templates restore from `templates.json` on the same page: they are added next to existing ones, and a taken name becomes "Name (restored)". Spreadsheet formulas in exported cells are neutralised. Rules are in `app/Services/BackupRules.php`, tested by `tests/backup_test.php`.
+
+## Part 29 — Webhooks
+
+Settings → Webhooks (owners only) sends email events (sent, delivered, opened, clicked, soft/hard bounce, complaint, unsubscribed) to up to 5 https addresses the owner chooses. `cron/webhooks.php` runs every minute and reads `email_events` in order, using a per-webhook cursor (`last_event_id`), so each event is sent at least once and in order; a new webhook only receives events from the moment it is created. Each request is JSON with an `X-Temail-Signature: t=…,v1=HMAC_SHA256(secret, t.body)` header; the signing secret is shown once and stored encrypted. A receiver must answer 2xx. Failures retry after 1, 5, 15 and 60 minutes, then every 3 hours, and the webhook turns itself off after 12 in a row. Addresses must be https and public (private/loopback hosts are refused, redirects are not followed). "Send test" sends a sample event immediately. Rules: `app/Services/WebhookRules.php`; sending: `WebhookService.php`; tests: `tests/webhook_test.php`, `tests/schema_test.php` (also new: it fails if `schema.sql` creates a table twice).
+
+Fixed in this release: `database/schema.sql` created `password_resets` twice, which would have broken a fresh install.
+
+## Part 30 — Compose, Schedule and Calendar
+
+Three new sidebar pages.
+
+- **Compose** (`/compose`, under Send): a plain-text message to 1–20 people, sent now or at a chosen time, with optional attachments and open tracking. It uses the normal campaign queue (`campaigns.kind = 'direct'`, migration `022_direct_messages.sql`), so limits, retries, bounces and the report all work the same. Personal messages carry no unsubscribe footer and no bulk-mail headers, are kept out of the Campaigns list, dashboard count and backup, and cannot be edited (cancel and write again). People on the do-not-email list are still skipped. The contacts list has an envelope button that opens Compose with the address filled in. (Inbox → Compose is separate: it sends from a mailbox and files the message in Sent.)
+- **Schedule** (`/schedule`, under Plan): what is sending now, what is coming up grouped by day (campaigns and messages together), drafts without a time, and the last finished sends. It warns when scheduled sends are more than 15 minutes late (cron probably not running).
+- **Calendar** (`/calendar?month=YYYY-MM`, under Plan): a Monday-first month grid in the person's time zone. Sent items sit on the day they started, planned ones on the day they are due, and the next runs of repeating campaigns are shown dashed. Hover a future day for shortcuts to Compose or New campaign on that day (09:00 by default). A list under the grid repeats the month in order for small screens and screen readers.
+
+Rules: `ComposeRules.php`, `CalendarRules.php`; tests: `tests/compose_test.php` plus new view tests.

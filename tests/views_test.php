@@ -297,5 +297,27 @@ render('dashboard (get started)', 'dashboard/index', ['title' => 'D', 'user' => 
 render('backup', 'settings/backup', ['title' => 'Backup', 'tab' => 'backup', 'zip' => true, 'counts' => ['contacts' => 1234, 'groups' => 3, 'templates' => 5, 'campaigns' => 9]], 'layouts/app', ['Download everything (ZIP)', '(1,234)', 'Restore templates', 'enctype="multipart/form-data"', 'settings/backup/download/contacts']);
 render('backup (no zip)', 'settings/backup', ['title' => 'Backup', 'tab' => 'backup', 'zip' => false, 'counts' => ['contacts' => 0, 'groups' => 0, 'templates' => 0, 'campaigns' => 0]], 'layouts/app', ['no ZIP support']);
 
+// ---- webhooks
+$hook = ['id' => 1, 'label' => 'CRM', 'url' => 'https://example.com/h', 'events' => 'open,unsubscribe', 'is_active' => 1, 'failures' => 2, 'last_error' => 'Connection refused', 'last_success_at' => null, 'last_status' => null];
+render('webhooks', 'settings/webhooks', ['title' => 'Settings', 'tab' => 'webhooks', 'hooks' => [$hook, ['is_active' => 0, 'last_success_at' => '2026-12-08 10:00:00'] + $hook], 'newSecret' => 'whsec_abc', 'max' => 5], 'layouts/app', ['whsec_abc', 'CRM', 'Email opened, Unsubscribed', 'Connection refused', 'Send test', 'X-Temail-Signature']);
+render('webhooks (empty)', 'settings/webhooks', ['title' => 'Settings', 'tab' => 'webhooks', 'hooks' => [], 'newSecret' => null, 'max' => 5], 'layouts/app', ['No webhooks yet']);
+
+render('campaign report (direct message: no edit or duplicate)', 'campaigns/show', ['title' => 'C', 'c' => ['kind' => 'direct', 'status' => 'scheduled', 'total_recipients' => 1, 'last_error' => null] + $camp, 'stats' => ['total' => 1] + $stats, 'groups' => [],
+    'acct' => $smtp, 'links' => [], 'recipients' => [], 'filter' => '', 'page' => 1, 'pages' => 1, 'audience' => null, 'attachments' => []], 'layouts/app', ['New message', 'Cancel']);
+
+// ---- compose, schedule, calendar
+$sm = [['id' => 1, 'from_name' => 'Ada <Co>', 'from_email' => 'ada@x.co']];
+render('compose', 'compose/index', ['title' => 'Compose', 'smtp' => $sm, 'tz' => 'Africa/Lagos', 'localTime' => '', 'prefill' => ['to' => 'bob@x.co'], 'recent' => [['id' => 4, 'name' => 'To bob@x.co: Hi', 'status' => 'completed', 'scheduled_at' => '2026-12-08 10:00:00', 'started_at' => null, 'total_recipients' => 1]]],
+    'layouts/app', ['bob@x.co', 'Ada &lt;Co&gt;', 'Send now', 'Schedule for later', 'enctype="multipart/form-data"', 'Recent messages', 'campaigns/4', 'no unsubscribe footer', 'href="' . url('schedule') . '"', 'href="' . url('calendar') . '"']);
+render('compose (no sender)', 'compose/index', ['title' => 'Compose', 'smtp' => [], 'tz' => 'UTC', 'localTime' => '2026-12-10T09:00', 'prefill' => ['mode' => 'later'], 'recent' => []], 'layouts/app', ['You need a sending account', 'disabled', 'Messages you send from here', '2026-12-10T09:00']);
+$sc = ['id' => 7, 'name' => 'Offer <b>', 'kind' => 'bulk', 'status' => 'scheduled', 'scheduled_at' => '2026-12-09 08:00:00', 'started_at' => null, 'completed_at' => null, 'timezone' => 'UTC', 'repeat_rule' => 'weekly', 'total_recipients' => 120, 'last_error' => null];
+render('schedule', 'schedule/index', ['title' => 'Schedule', 'tz' => 'Africa/Lagos', 'byDay' => ['2026-12-09' => [$sc, ['id' => 8, 'kind' => 'direct', 'name' => 'To a@b.co: Hi'] + $sc]], 'today' => '2026-12-08', 'active' => [['status' => 'sending'] + $sc], 'recent' => [['status' => 'completed', 'completed_at' => '2026-12-01 10:00:00'] + $sc], 'drafts' => 2, 'overdue' => 1, 'overdueBefore' => ''],
+    'layouts/app', ['Tomorrow', 'Offer &lt;b&gt;', 'Message', 'weekly', 'Sending now', 'Recently finished', 'Setup check', '2 drafts', '09:00']);
+render('schedule (empty)', 'schedule/index', ['title' => 'Schedule', 'tz' => 'UTC', 'byDay' => [], 'today' => '2026-12-08', 'active' => [], 'recent' => [], 'drafts' => 0, 'overdue' => 0, 'overdueBefore' => ''], 'layouts/app', ['Nothing is scheduled']);
+render('calendar', 'calendar/index', ['title' => 'Calendar', 'year' => 2026, 'month' => 12, 'weeks' => \App\Services\CalendarRules::grid(2026, 12), 'today' => '2026-12-08', 'prev' => '2026-11', 'next' => '2027-01', 'tz' => 'Africa/Lagos', 'thisMonth' => '2026-12',
+    'days' => ['2026-12-09' => [['id' => 7, 'name' => 'Offer <b>', 'kind' => 'bulk', 'status' => 'scheduled', 'time' => '09:00', 'projected' => false, 'sort' => '09:000'], ['id' => 7, 'name' => 'Offer <b>', 'kind' => 'bulk', 'status' => 'scheduled', 'time' => '10:00', 'projected' => true, 'sort' => '10:001']]]],
+    'layouts/app', ['December 2026', 'Offer &lt;b&gt;', 'calendar?month=2027-01', 'compose?date=2026-12-10', 'campaigns/create?date=2026-12-10', 'proj', 'This month, in order', 'repeat']);
+render('calendar (other month, empty)', 'calendar/index', ['title' => 'Calendar', 'year' => 2027, 'month' => 2, 'weeks' => \App\Services\CalendarRules::grid(2027, 2), 'today' => '2026-12-08', 'prev' => '2027-01', 'next' => '2027-03', 'tz' => 'UTC', 'thisMonth' => '2026-12', 'days' => []], 'layouts/app', ['February 2027', 'Nothing sent or planned this month', 'href="' ]);
+
 echo $fail === 0 ? "\nAll views render cleanly\n" : "\n{$fail} view(s) FAILED\n";
 exit($fail === 0 ? 0 : 1);
