@@ -11,6 +11,8 @@ use App\Models\ActivityLog;
 use App\Models\Mailbox;
 use App\Models\SmtpAccount;
 use App\Services\Account;
+use App\Services\ConnectionAdvice;
+use App\Services\ServerProbe;
 use App\Services\Auth;
 use App\Services\Crypto;
 use App\Services\ImapClient;
@@ -107,8 +109,10 @@ final class MailboxController extends Controller
             Mailbox::update($id, ['last_error' => null]);
             flash('success', "Connected. The inbox has {$count} message(s).");
         } catch (\RuntimeException $e) {
-            Mailbox::update($id, ['last_error' => mb_substr($e->getMessage(), 0, 250)]);
-            flash('danger', 'Test failed: ' . $e->getMessage());
+            $advice = ConnectionAdvice::forFailure($e->getMessage(), (string) $m['host'], (int) $m['port'], 'imap', ServerProbe::inspect((string) $m['host'], (int) $m['port'], (string) $m['encryption'], 'imap'));
+            $full = $e->getMessage() . ($advice !== '' ? "\n\n" . $advice : '');
+            Mailbox::update($id, ['last_error' => mb_substr($full, 0, 1800)]);
+            flash('danger', 'Test failed: ' . $full);
         }
         redirect('settings/mailboxes');
     }

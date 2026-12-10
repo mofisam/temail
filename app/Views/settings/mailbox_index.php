@@ -27,7 +27,7 @@ $purposes = ['inbox' => 'Inbox', 'bounces' => 'Bounce notices', 'both' => 'Inbox
                 </div>
                 <div class="small text-body-secondary"><?= e($m['email']) ?> · <?= e($m['host']) ?>:<?= (int) $m['port'] ?> (<?= e($m['encryption']) ?>)</div>
                 <div class="small text-body-secondary">Last sync: <?= e(human_date($m['last_sync_at'], user_tz())) ?></div>
-                <?php if ($m['last_error']): ?><div class="small text-danger">Last error: <?= e($m['last_error']) ?></div><?php endif; ?>
+                <?php if ($m['last_error']): ?><div class="small text-danger">Last error: <span style="white-space:pre-line"><?= e($m['last_error']) ?></span></div><?php endif; ?>
             </div>
             <?php if ($canManage): ?>
                 <div class="d-flex flex-wrap align-items-start gap-2">

@@ -38,7 +38,7 @@ $atLimit = $limit !== null && count($accounts) >= $limit;
                     </div>
                     <?php if ($a['last_test_at']): ?>
                         <div class="small mt-1 <?= str_starts_with((string) $a['last_test_result'], 'OK') ? 'text-success' : 'text-danger' ?>">
-                            Last test <?= e(human_date($a['last_test_at'], user_tz())) ?>: <?= e($a['last_test_result']) ?>
+                            Last test <?= e(human_date($a['last_test_at'], user_tz())) ?>: <span style="white-space:pre-line"><?= e($a['last_test_result']) ?></span>
                         </div>
                     <?php endif; ?>
                 </div>

@@ -10,6 +10,8 @@ use App\Models\ActivityLog;
 use App\Models\Mailbox;
 use App\Models\SmtpAccount;
 use App\Services\Account;
+use App\Services\ConnectionAdvice;
+use App\Services\ServerProbe;
 use App\Services\Auth;
 use App\Services\Crypto;
 use App\Services\Mailer;
@@ -121,8 +123,13 @@ final class SmtpController extends Controller
             SmtpAccount::update($id, ['is_verified' => 1, 'last_test_at' => now(), 'last_test_result' => 'OK: ' . mb_substr($reply, 0, 200)]);
             flash('success', "Test email accepted by the server for {$to}. Check that inbox (and spam).");
         } catch (SmtpException $e) {
-            SmtpAccount::update($id, ['is_verified' => 0, 'last_test_at' => now(), 'last_test_result' => 'FAILED: ' . mb_substr($e->getMessage(), 0, 200)]);
-            flash('danger', 'Test failed: ' . $e->getMessage());
+            // Connection or login problem (not a refused message): look at who really answers and add plain-language help.
+            $advice = $e->stage === null
+                ? ConnectionAdvice::forFailure($e->getMessage(), (string) $a['host'], (int) $a['port'], 'smtp', ServerProbe::inspect((string) $a['host'], (int) $a['port'], (string) $a['encryption'], 'smtp'))
+                : '';
+            $full = $e->getMessage() . ($advice !== '' ? "\n\n" . $advice : '');
+            SmtpAccount::update($id, ['is_verified' => 0, 'last_test_at' => now(), 'last_test_result' => 'FAILED: ' . mb_substr($full, 0, 1800)]);
+            flash('danger', 'Test failed: ' . $full);
         }
         redirect('settings/smtp');
     }

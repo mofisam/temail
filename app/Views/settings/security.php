@@ -26,10 +26,21 @@ require __DIR__ . '/_tabs.php'; ?>
         <p>Add a second step to your sign-in. Even if someone learns your password, they cannot get in without your phone.</p>
         <form method="post" action="<?= e(url('settings/security/start')) ?>"><?= csrf_field() ?><button class="btn btn-primary">Set up two-step sign-in</button></form>
     <?php else: ?>
+        <?php try { $qr = \App\Services\QrCode::svg($uri, 200, 'M', 'QR code to add Temail to your authenticator app'); } catch (\Throwable $e) { $qr = ''; } ?>
         <ol class="mb-3">
-            <li class="mb-2">Open an authenticator app (Google Authenticator, Authy, 1Password) and add an account with this key:<br>
-                <code class="user-select-all fs-6"><?= e(trim(chunk_split($secret, 4, ' '))) ?></code><br>
-                <a class="small" href="<?= e($uri) ?>">Open in my authenticator app</a></li>
+            <li class="mb-3">Open an authenticator app (Google Authenticator, Authy, 1Password, Microsoft Authenticator) and
+                <?= $qr !== '' ? 'scan this code with its camera:' : 'add an account with the key below:' ?>
+                <?php if ($qr !== ''): ?>
+                    <div class="my-2 d-inline-block border rounded p-1 bg-white" style="line-height:0"><?= $qr /* generated here from the secret; contains no user text */ ?></div>
+                    <div class="small text-body-secondary">The code is drawn on this page and never sent to another website.</div>
+                    <details class="small mt-2"><summary>Cannot scan? Type the key instead</summary>
+                        <code class="user-select-all fs-6"><?= e(trim(chunk_split($secret, 4, ' '))) ?></code><br>
+                        <a href="<?= e($uri) ?>">Open in my authenticator app</a> (on this phone)
+                    </details>
+                <?php else: ?>
+                    <br><code class="user-select-all fs-6"><?= e(trim(chunk_split($secret, 4, ' '))) ?></code><br>
+                    <a class="small" href="<?= e($uri) ?>">Open in my authenticator app</a>
+                <?php endif; ?></li>
             <li>Type the 6-digit code it shows.</li>
         </ol>
         <form method="post" action="<?= e(url('settings/security/enable')) ?>" class="d-flex gap-2">

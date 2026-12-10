@@ -237,7 +237,7 @@ CREATE TABLE smtp_accounts (
   is_default      TINYINT(1) NOT NULL DEFAULT 0,
   is_verified     TINYINT(1) NOT NULL DEFAULT 0,
   last_test_at    DATETIME NULL,
-  last_test_result VARCHAR(255) NULL,
+  last_test_result TEXT NULL,
   created_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
@@ -260,7 +260,7 @@ CREATE TABLE mailboxes (
   last_uid        BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'last fetched IMAP UID',
   uid_validity    BIGINT UNSIGNED NULL COMMENT 'IMAP UIDVALIDITY the last_uid belongs to',
   last_sync_at    DATETIME NULL,
-  last_error      VARCHAR(255) NULL,
+  last_error      TEXT NULL,
   is_active       TINYINT(1) NOT NULL DEFAULT 1,
   created_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
