@@ -1,10 +1,12 @@
-<?php /** @var array $f @var ?int $id @var ?string $key @var array $groups @var string $base */
+<?php /** @var array $f @var ?int $id @var ?string $key @var array $groups @var string $base @var array $defs */
+$defs = $defs ?? [];
 $v = fn(string $k, string $d = '') => e((string) ($f[$k] ?? $d));
 $double = array_key_exists('double_opt_in', $f) ? (int) $f['double_opt_in'] === 1 : true;
 $active = array_key_exists('is_active', $f) ? (int) $f['is_active'] === 1 : true;
 $link = $key ? $base . '/f/' . $key : '';
 $iframe = $key ? '<iframe src="' . $link . '" width="100%" height="320" style="border:0" title="Subscribe"></iframe>' : '';
 $html = $key ? "<form action=\"{$link}\" method=\"post\">\n  <input type=\"email\" name=\"email\" placeholder=\"Your email\" required>\n  <input type=\"text\" name=\"first_name\" placeholder=\"First name\">\n"
+    . \App\Services\SignupFields::embedHtml($defs)
     . "  <input type=\"text\" name=\"website\" style=\"display:none\" tabindex=\"-1\" autocomplete=\"off\">\n  <button type=\"submit\">Subscribe</button>\n</form>" : '';
 ?>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -30,6 +32,34 @@ $html = $key ? "<form action=\"{$link}\" method=\"post\">\n  <input type=\"email
             <div class="form-text">Stops people from being signed up by someone else, protects your sender reputation, and is required by law in many countries. Confirmation emails go out through your default sending account.</div></div>
         <div class="col-12"><label class="form-label" for="success_message">Thank-you message <span class="text-body-secondary small">(single opt-in only)</span></label>
             <input class="form-control" id="success_message" name="success_message" value="<?= $v('success_message') ?>" maxlength="255" placeholder="Thank you for subscribing!"></div>
+        <div class="col-12" id="qs" data-repeat data-max="10" data-next="<?= count($defs) ?>">
+            <div class="fw-semibold">Extra questions</div>
+            <div class="form-text mb-2">Email, first name and last name are always on the form. Add more, such as company or how they heard about you. Answers are saved on the contact as custom fields you can use in emails.</div>
+            <div data-repeat-rows>
+                <?php
+                $row = <<<'ROW'
+<div class="border rounded p-2 mb-2" data-repeat-row>
+                <div class="row g-2">
+                    <div class="col-12 col-md-5"><input class="form-control form-control-sm" name="fields[__I__][label]" value="__LABEL__" maxlength="60" placeholder="Question, e.g. Company" aria-label="Question"></div>
+                    <div class="col-6 col-md-3"><select class="form-select form-select-sm" name="fields[__I__][type]" aria-label="Answer type"><option value="text"__T0__>Short text</option><option value="select"__T1__>Choose one</option></select></div>
+                    <div class="col-4 col-md-2"><div class="form-check mt-1"><input class="form-check-input" type="checkbox" name="fields[__I__][required]" value="1" id="rq__I__"__REQ__><label class="form-check-label small" for="rq__I__">Required</label></div></div>
+                    <div class="col-2 col-md-2 text-end"><button class="btn btn-sm btn-outline-secondary" type="button" data-repeat-remove aria-label="Remove question"><i class="bi bi-x-lg"></i></button></div>
+                    <div class="col-12"><input class="form-control form-control-sm" name="fields[__I__][options]" value="__OPTS__" placeholder="Choices for &quot;Choose one&quot;, separated by commas" aria-label="Choices"></div>
+                </div>
+                <input type="hidden" name="fields[__I__][key]" value="__KEY__">
+            </div>
+ROW;
+                $fill = static function (string $tpl, string $i, array $d): string {
+                    $opts = is_array($d['options'] ?? null) ? implode(', ', $d['options']) : (string) ($d['options'] ?? '');
+                    return strtr($tpl, ['__I__' => $i, '__LABEL__' => e((string) ($d['label'] ?? '')), '__KEY__' => e((string) ($d['key'] ?? '')), '__OPTS__' => e($opts),
+                        '__T0__' => ($d['type'] ?? 'text') === 'select' ? '' : ' selected', '__T1__' => ($d['type'] ?? 'text') === 'select' ? ' selected' : '', '__REQ__' => !empty($d['required']) ? ' checked' : '']);
+                };
+                foreach (array_values($defs) as $i => $d) { echo $fill($row, (string) $i, $d); }
+                ?>
+            </div>
+            <template><?= str_replace('__I__', '__i__', $fill($row, '__I__', [])) ?></template>
+            <button class="btn btn-sm btn-outline-primary" type="button" data-repeat-add="#qs"><i class="bi bi-plus-lg"></i> Add a question</button>
+        </div>
         <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" id="is_active" name="is_active" value="1" <?= $active ? 'checked' : '' ?>><label class="form-check-label" for="is_active">Form is active</label></div></div>
     </div>
     <div class="card-footer d-flex gap-2">

@@ -1,6 +1,6 @@
 <?php
-/** @var array $plans */
-$fields = function (array $p = []): void { ?>
+/** @var array $plans @var array $terms */
+$fields = function (array $p = [], array $extra = [], string $id = 'new'): void { ?>
     <div class="row g-2">
         <div class="col-12 col-md-4">
             <label class="form-label small mb-0">Name</label>
@@ -31,6 +31,27 @@ $fields = function (array $p = []): void { ?>
             <input class="form-control form-control-sm" name="max_team_members" type="number" min="0" value="<?= e($p['max_team_members'] ?? 1) ?>" required>
         </div>
     </div>
+    <div class="mt-3" id="terms-<?= e($id) ?>" data-repeat data-max="6">
+        <div class="small fw-semibold">Other lengths and their prices <span class="text-body-secondary fw-normal">(optional)</span></div>
+        <div class="form-text mb-2">The price and days above are the plan's main length. Add other lengths a buyer can choose, each with its own price, for example 365 days at a lower yearly price.</div>
+        <div data-repeat-rows>
+            <?php foreach ($extra ?: [[], []] as $t): ?>
+                <div class="row g-2 mb-1" data-repeat-row>
+                    <div class="col-5 col-md-3"><input class="form-control form-control-sm" name="term_days[]" type="number" min="1" max="36500" placeholder="Days, e.g. 365" aria-label="Days" value="<?= e($t['days'] ?? '') ?>"></div>
+                    <div class="col-5 col-md-3"><input class="form-control form-control-sm" name="term_price[]" type="number" step="0.01" min="0" placeholder="Price" aria-label="Price for these days" value="<?= e($t['price'] ?? '') ?>"></div>
+                    <div class="col-2"><button class="btn btn-sm btn-outline-secondary" type="button" data-repeat-remove aria-label="Remove this length"><i class="bi bi-x-lg"></i></button></div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+        <template>
+            <div class="row g-2 mb-1" data-repeat-row>
+                <div class="col-5 col-md-3"><input class="form-control form-control-sm" name="term_days[]" type="number" min="1" max="36500" placeholder="Days, e.g. 365" aria-label="Days"></div>
+                <div class="col-5 col-md-3"><input class="form-control form-control-sm" name="term_price[]" type="number" step="0.01" min="0" placeholder="Price" aria-label="Price for these days"></div>
+                <div class="col-2"><button class="btn btn-sm btn-outline-secondary" type="button" data-repeat-remove aria-label="Remove this length"><i class="bi bi-x-lg"></i></button></div>
+            </div>
+        </template>
+        <button class="btn btn-sm btn-outline-primary mt-1" type="button" data-repeat-add="#terms-<?= e($id) ?>"><i class="bi bi-plus-lg"></i> Add another length</button>
+    </div>
 <?php };
 ?>
 <h1 class="h4 mb-3">Plans</h1>
@@ -41,7 +62,7 @@ $fields = function (array $p = []): void { ?>
         <div class="card-header d-flex justify-content-between align-items-center">
             <span><?= e($p['name']) ?> <?= (int) $p['is_active'] === 1 ? '<span class="badge text-bg-success">Active</span>' : '<span class="badge text-bg-secondary">Disabled</span>' ?></span>
         </div>
-        <div class="card-body"><?php $fields($p); ?></div>
+        <div class="card-body"><?php $fields($p, $terms[(int) $p['id']] ?? [], (string) (int) $p['id']); ?></div>
         <div class="card-footer d-flex gap-2">
             <button class="btn btn-sm btn-primary">Save</button>
             <button class="btn btn-sm btn-outline-secondary" formaction="<?= e(url('admin/plans/' . (int) $p['id'] . '/toggle')) ?>">

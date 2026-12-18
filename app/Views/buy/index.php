@@ -1,4 +1,5 @@
-<?php /** @var array $plans @var string $currency @var bool $ready @var int $picked */
+<?php /** @var array $plans @var string $currency @var bool $ready @var int $picked @var array $lengths */
+$lengths = $lengths ?? [];
 $sel = (int) (old('plan_id', '') ?: $picked); $ed = old('edition', 'hosted'); ?>
 <h1 class="h4 mb-1">Buy Temail</h1>
 <p class="text-body-secondary">Pay securely with Paystack. Your license token appears as soon as the payment is confirmed.</p>
@@ -19,10 +20,22 @@ $sel = (int) (old('plan_id', '') ?: $picked); $ed = old('edition', 'hosted'); ?>
                         <span class="fw-semibold"><?= e($p['name']) ?></span>
                         <span class="d-block small text-body-secondary">
                             <?= number_format((int) $p['max_contacts']) ?> contacts, <?= number_format((int) $p['max_emails_month']) ?> emails a month,
-                            <?= $p['duration_days'] === null ? 'lifetime' : (int) $p['duration_days'] . ' days' ?>
+                            <?= $p['duration_days'] === null ? 'lifetime' : (count($lengths[(int) $p['id']] ?? []) > 1 ? 'pick 1 of ' . count($lengths[(int) $p['id']]) . ' lengths' : (int) $p['duration_days'] . ' days') ?>
                         </span>
                     </span>
-                    <span class="fw-semibold"><?= e(\App\Services\PaymentRules::money(\App\Services\PaymentRules::toMinor($p['price']), $currency)) ?></span>
+                    <span class="fw-semibold text-end">
+                        <?php $opts = $lengths[(int) $p['id']] ?? []; ?>
+                        <?php if (count($opts) > 1): ?>
+                            <span class="d-block small text-body-secondary fw-normal">Choose length</span>
+                            <select class="form-select form-select-sm" name="term[<?= (int) $p['id'] ?>]" aria-label="Length for <?= e($p['name']) ?>">
+                                <?php $pick = (int) old('term_' . $p['id'], '0'); foreach ($opts as $o): ?>
+                                    <option value="<?= (int) $o['days'] ?>" <?= ($pick ? $pick === (int) $o['days'] : $o['base']) ? 'selected' : '' ?>><?= e($o['label'] . ': ' . \App\Services\PaymentRules::money($o['minor'], $currency) . ($o['save'] > 0 ? ' (save ' . $o['save'] . '%)' : '')) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        <?php else: ?>
+                            <?= e(\App\Services\PaymentRules::money(\App\Services\PaymentRules::toMinor($p['price']), $currency)) ?>
+                        <?php endif; ?>
+                    </span>
                 </label>
             <?php endforeach; ?>
         </div>

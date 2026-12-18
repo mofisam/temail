@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 use App\Controllers\Admin\InstallationController;
+use App\Controllers\Admin\ReleaseController;
+use App\Controllers\DownloadController;
 use App\Controllers\Admin\PaymentController;
 use App\Controllers\Admin\CouponController;
 use App\Controllers\Admin\PlanController;
@@ -99,6 +101,8 @@ return static function (Router $r): void {
         $r->get('/buy', [BuyController::class, 'show']);
         $r->post('/buy', [BuyController::class, 'checkout']);
         $r->get('/pay/return/{key:s}', [BuyController::class, 'receipt']);
+        $r->get('/pay/download/{key:s}', [DownloadController::class, 'receipt']);
+        $r->get('/download/{token:s}', [DownloadController::class, 'link']);
         // Renew an existing license by paying (the same token is extended)
         $r->get('/renew', [RenewController::class, 'form']);
         // CSRF-exempt on purpose: a self-hosted customer's own copy posts the token here from another domain. It only shows license info.
@@ -303,6 +307,11 @@ return static function (Router $r): void {
         $r->post('/admin/coupons', [CouponController::class, 'store'], $admin);
         $r->post('/admin/coupons/{id}/toggle', [CouponController::class, 'toggle'], $admin);
         $r->post('/admin/coupons/{id}/delete', [CouponController::class, 'destroy'], $admin);
+        $r->get('/admin/releases', [ReleaseController::class, 'index'], $admin);
+        $r->post('/admin/releases', [ReleaseController::class, 'store'], $admin);
+        $r->post('/admin/releases/link', [ReleaseController::class, 'link'], $admin);
+        $r->post('/admin/releases/{id}/current', [ReleaseController::class, 'current'], $admin);
+        $r->post('/admin/releases/{id}/delete', [ReleaseController::class, 'destroy'], $admin);
         $r->get('/admin/plans', [PlanController::class, 'index'], $admin);
         $r->post('/admin/plans', [PlanController::class, 'store'], $admin);
         $r->post('/admin/plans/{id}', [PlanController::class, 'update'], $admin);

@@ -83,8 +83,11 @@ render('admin tokens', 'admin/tokens/index', ['title' => 'T', 'tokens' => [$tok]
     'counts' => ['unused' => 1, 'active' => 1, 'suspended' => 0, 'revoked' => 0, 'expired' => 0]], 'layouts/app', ['MF-AAAAA-BBBBB-CCCCC-DDDDD', 'Suspend']);
 render('admin token create', 'admin/tokens/create', ['title' => 'G', 'plans' => [$plan]], 'layouts/app', ['Generate', 'self-hosted']);
 render('admin users', 'admin/users/index', ['title' => 'U', 'me' => $user, 'users' => [['id' => 7, 'name' => 'Bob', 'email' => 'b@x.co', 'role' => 'owner', 'status' => 'active',
-    'owner_id' => null, 'last_login_at' => $now, 'token_hint' => 'ABCDE', 'token_status' => 'active', 'expires_at' => null, 'plan_name' => 'Starter']]], 'layouts/app', ['Suspend']);
-render('admin plans', 'admin/plans/index', ['title' => 'P', 'plans' => [$plan]], 'layouts/app', ['New plan']);
+    'owner_id' => null, 'company' => 'Green Agric', 'team_count' => 2, 'owner_name' => null, 'owner_company' => null, 'last_login_at' => $now, 'token_hint' => 'ABCDE', 'token_status' => 'active', 'expires_at' => null, 'plan_name' => 'Starter'],
+    ['id' => 8, 'name' => 'Eve', 'email' => 'e@x.co', 'role' => 'member', 'status' => 'active', 'owner_id' => 7, 'company' => null, 'team_count' => 0, 'owner_name' => 'Bob', 'owner_company' => 'Green Agric',
+    'last_login_at' => $now, 'token_hint' => 'ABCDE', 'token_status' => 'active', 'expires_at' => null, 'plan_name' => 'Starter']]], 'layouts/app', ['Suspend', 'Green Agric', '2 team members', 'Team of Bob', 'Company']);
+render('admin plans', 'admin/plans/index', ['title' => 'P', 'plans' => [$plan], 'terms' => []], 'layouts/app', ['New plan', 'Other lengths and their prices', 'term_days[]', 'Add another length']);
+render('admin plans (with year price)', 'admin/plans/index', ['title' => 'P', 'plans' => [$plan], 'terms' => [(int) $plan['id'] => [['days' => 365, 'price' => '150000.00']]]], 'layouts/app', ['value="365"', 'value="150000.00"']);
 
 echo "Settings\n";
 render('settings profile', 'settings/profile', ['title' => 'S', 'tab' => 'profile', 'user' => $user, 'zones' => ['Africa/Lagos', 'UTC']], 'layouts/app', ['Change password']);
@@ -118,7 +121,7 @@ render('contacts list', 'contacts/index', ['title' => 'C', 'contacts' => [$conta
 render('contacts list (empty)', 'contacts/index', ['title' => 'C', 'contacts' => [], 'groupsOf' => [], 'groups' => [], 'filters' => ['q' => '', 'status' => '', 'group' => '', 'sort' => 'newest'],
     'total' => 0, 'page' => 1, 'pages' => 1, 'allCount' => 0, 'limit' => null], 'layouts/app', ['No contacts yet']);
 render('contact form (new)', 'contacts/form', ['title' => 'C', 'c' => null, 'groups' => [$group], 'selected' => []], 'layouts/app', ['Add contact']);
-render('contact form (edit)', 'contacts/form', ['title' => 'C', 'c' => $contact, 'groups' => [$group], 'selected' => [3]], 'layouts/app', ['city=Lagos', 'checked']);
+render('contact form (edit)', 'contacts/form', ['title' => 'C', 'c' => $contact, 'groups' => [$group], 'selected' => [3]], 'layouts/app', ['value="city"', 'value="Lagos"', 'cf_key[]', 'Add another field', 'checked']);
 render('contact form (bounced is locked)', 'contacts/form', ['title' => 'C', 'c' => ['status' => 'bounced'] + $contact, 'groups' => [], 'selected' => []], 'layouts/app', ['cannot be changed']);
 render('import form', 'contacts/import', ['title' => 'I', 'groups' => [$group], 'room' => 40, 'recent' => [['filename' => 'a.csv', 'created_at' => $now, 'total_rows' => 5, 'imported' => 3, 'duplicates' => 1, 'invalid' => 1]]], 'layouts/app', ['a.csv', '40']);
 render('groups list', 'groups/index', ['title' => 'G', 'groups' => [$group]], 'layouts/app', ['VIP &lt;b&gt;', 'Can be emailed']);
@@ -174,7 +177,7 @@ $form = ['id' => 8, 'user_id' => 5, 'name' => 'Footer <form>', 'public_key' => s
     'success_message' => 'Thanks "you"', 'is_active' => 1, 'joined' => 12, 'waiting' => 3];
 render('forms list', 'forms/index', ['title' => 'F', 'forms' => [$form], 'base' => 'https://app.example'], 'layouts/app', ['Footer &lt;form&gt;', 'VIP &lt;b&gt;', 'Double', 'https://app.example/f/' . str_repeat('a', 32)]);
 render('forms list (empty)', 'forms/index', ['title' => 'F', 'forms' => [], 'base' => 'https://app.example'], 'layouts/app', ['No forms yet']);
-render('form (new)', 'forms/form', ['title' => 'F', 'f' => [], 'id' => null, 'key' => null, 'groups' => [$group], 'base' => 'https://app.example'], 'layouts/app', ['After you save', 'checked']);
+render('form (new)', 'forms/form', ['title' => 'F', 'f' => [], 'id' => null, 'key' => null, 'groups' => [$group], 'base' => 'https://app.example', 'defs' => []], 'layouts/app', ['After you save', 'checked', 'Add a question', 'Extra questions']);
 render('form (edit, embed code)', 'forms/form', ['title' => 'F', 'f' => $form, 'id' => 8, 'key' => $form['public_key'], 'groups' => [$group], 'base' => 'https://app.example'], 'layouts/app',
     ['&lt;iframe src=&quot;https://app.example/f/', 'name=&quot;website&quot;', 'Thanks &quot;you&quot;', 'Delete']);
 render('public form', 'public/form', ['title' => 'x', 'f' => $form, 'error' => 'Please enter a valid email address.', 'old' => ['email' => 'a"b@x.co', 'first_name' => '', 'last_name' => '']], 'layouts/auth', ['name="website"', 'a&quot;b@x.co', 'valid email']);
@@ -319,6 +322,17 @@ render('calendar', 'calendar/index', ['title' => 'Calendar', 'year' => 2026, 'mo
     'days' => ['2026-12-09' => [['id' => 7, 'name' => 'Offer <b>', 'kind' => 'bulk', 'status' => 'scheduled', 'time' => '09:00', 'projected' => false, 'sort' => '09:000'], ['id' => 7, 'name' => 'Offer <b>', 'kind' => 'bulk', 'status' => 'scheduled', 'time' => '10:00', 'projected' => true, 'sort' => '10:001']]]],
     'layouts/app', ['December 2026', 'Offer &lt;b&gt;', 'calendar?month=2027-01', 'compose?date=2026-12-10', 'campaigns/create?date=2026-12-10', 'proj', 'This month, in order', 'repeat']);
 render('calendar (other month, empty)', 'calendar/index', ['title' => 'Calendar', 'year' => 2027, 'month' => 2, 'weeks' => \App\Services\CalendarRules::grid(2027, 2), 'today' => '2026-12-08', 'prev' => '2027-01', 'next' => '2027-03', 'tz' => 'UTC', 'thisMonth' => '2026-12', 'days' => []], 'layouts/app', ['February 2027', 'Nothing sent or planned this month', 'href="' ]);
+
+// ---- Part 32: plan lengths, form questions, company, releases
+$yr = \App\Services\PlanTerms::options($plan1, [['days' => 30, 'price' => '2000.00']]);
+render('buy (choose a length)', 'buy/index', ['title' => 'Buy', 'wide' => true, 'plans' => [$plan1], 'lengths' => [(int) $plan1['id'] => $yr], 'currency' => 'NGN', 'ready' => true, 'picked' => 1], 'layouts/auth', ['name="term[' . (int) $plan1['id'] . ']"', '1 month: ₦2,000', '1 year: ₦15,000', 'pick 1 of 2 lengths']);
+$qs = [['key' => 'role', 'label' => 'Your <role>', 'type' => 'select', 'required' => true, 'options' => ['Owner', 'Staff']], ['key' => 'city', 'label' => 'City', 'type' => 'text', 'required' => false, 'options' => []]];
+render('form (edit, with questions)', 'forms/form', ['title' => 'F', 'f' => $form, 'id' => 8, 'key' => $form['public_key'], 'groups' => [$group], 'base' => 'https://app.example', 'defs' => $qs], 'layouts/app', ['Your &lt;role&gt;', 'fields[1][label]', 'name=&quot;x_role&quot; required', 'name=&quot;x_city&quot;', 'fields[0][key]']);
+render('public form (questions)', 'public/form', ['title' => 'x', 'f' => $form, 'error' => null, 'old' => ['x_city' => 'La"gos'], 'defs' => $qs], 'layouts/auth', ['name="x_role" required', 'La&quot;gos', '>Owner</option>', 'Your &lt;role&gt;']);
+render('receipt with download', 'buy/receipt', ['title' => 'R', 'wide' => true, 'p' => ['term_days' => 365] + $pay, 'state' => 'paid', 'message' => '', 'token' => 'TM-AAAAA-BBBBB-CCCCC-DDDDD', 'plan' => $plan1, 'receiptUrl' => 'x'], 'layouts/auth', ['Download Temail', 'pay/download/' . str_repeat('a', 32), '1 year', 'public</code> folder']);
+$rel = ['id' => 2, 'version' => '1.0.0', 'notes' => 'First <b>', 'size_bytes' => 5242880, 'sha256' => str_repeat('ab', 32), 'is_current' => 1, 'created_at' => '2026-12-17 10:00:00'];
+render('admin releases', 'admin/releases/index', ['title' => 'Releases', 'releases' => [$rel, ['id' => 1, 'version' => '0.9.0', 'is_current' => 0] + $rel], 'maxUpload' => '64M'], 'layouts/app', ['Buyers get this', 'First &lt;b&gt;', '5.0 MB', 'Make current', 'enctype="multipart/form-data"', '7-day download link']);
+render('admin releases (empty)', 'admin/releases/index', ['title' => 'Releases', 'releases' => [], 'maxUpload' => '2M'], 'layouts/app', ['cannot download Temail']);
 
 echo $fail === 0 ? "\nAll views render cleanly\n" : "\n{$fail} view(s) FAILED\n";
 exit($fail === 0 ? 0 : 1);

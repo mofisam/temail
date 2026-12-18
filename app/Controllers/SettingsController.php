@@ -35,7 +35,12 @@ final class SettingsController extends Controller
             flash('danger', 'Unknown timezone.');
             redirect('settings');
         }
-        User::update((int) $u['id'], ['name' => $name, 'timezone' => $tz]);
+        $upd = ['name' => $name, 'timezone' => $tz];
+        if ($u['owner_id'] === null) { // team members take their company from the owner
+            $company = Request::str('company', 120);
+            $upd['company'] = $company !== '' ? $company : null;
+        }
+        User::update((int) $u['id'], $upd);
         flash('success', 'Profile saved.');
         redirect('settings');
     }

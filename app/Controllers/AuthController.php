@@ -122,7 +122,8 @@ final class AuthController extends Controller
         $password = (string) Request::post('password', '');
         $confirm = (string) Request::post('password_confirm', '');
         $token = Request::str('token', 60);
-        $keep = ['name' => $name, 'email' => $email, 'token' => $token];
+        $company = Request::str('company', 120);
+        $keep = ['name' => $name, 'email' => $email, 'token' => $token, 'company' => $company];
 
         $error = null;
         if (mb_strlen($name) < 2) {
@@ -148,6 +149,7 @@ final class AuthController extends Controller
         try {
             $userId = User::insert([
                 'name'          => $name,
+                'company'       => $company !== '' ? $company : null,
                 'email'         => $email,
                 'password_hash' => Auth::hashPassword($password),
                 'role'          => 'owner',

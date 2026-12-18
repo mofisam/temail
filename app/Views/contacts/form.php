@@ -3,7 +3,9 @@ $editing = $c !== null;
 $v = fn(string $k) => old($k, (string) ($c[$k] ?? ''));
 $status = old('status', (string) ($c['status'] ?? 'subscribed'));
 $locked = $editing && in_array($c['status'], ['bounced', 'complained'], true);
-$custom = old('custom_fields', $editing ? \App\Models\Contact::customFieldsText($c['custom_fields'] ?? null) : '');
+$customText = html_entity_decode(old('custom_fields', $editing ? \App\Models\Contact::customFieldsText($c['custom_fields'] ?? null) : ''), ENT_QUOTES);
+$cfRows = \App\Models\Contact::rowsFromText($customText);
+while (count($cfRows) < 2) { $cfRows[] = ['', '']; }
 ?>
 <div class="row justify-content-center">
     <div class="col-xl-8">
@@ -54,9 +56,27 @@ $custom = old('custom_fields', $editing ? \App\Models\Contact::customFieldsText(
                     </div>
 
                     <div class="col-12">
-                        <label class="form-label" for="custom_fields">Custom fields</label>
-                        <textarea class="form-control font-monospace" id="custom_fields" name="custom_fields" rows="3" placeholder="city=Lagos&#10;plan=Gold"><?= $custom ?></textarea>
-                        <div class="form-text">One per line as key=value. Use them in templates as <code>{{city}}</code>.</div>
+                        <div id="cf" data-repeat data-max="20" data-next="<?= count($cfRows) ?>">
+                        <div class="form-label mb-1">Custom fields</div>
+                        <div data-repeat-rows>
+                            <?php foreach ($cfRows as $i => [$ck, $cv]): ?>
+                                <div class="row g-2 mb-1" data-repeat-row>
+                                    <div class="col-5"><input class="form-control form-control-sm font-monospace" name="cf_key[]" value="<?= e($ck) ?>" maxlength="40" placeholder="Name, e.g. city" aria-label="Field name"></div>
+                                    <div class="col-5"><input class="form-control form-control-sm" name="cf_value[]" value="<?= e($cv) ?>" maxlength="255" placeholder="Value, e.g. Lagos" aria-label="Field value"></div>
+                                    <div class="col-2"><button class="btn btn-sm btn-outline-secondary" type="button" data-repeat-remove aria-label="Remove this field"><i class="bi bi-x-lg"></i></button></div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                        <template>
+                            <div class="row g-2 mb-1" data-repeat-row>
+                                <div class="col-5"><input class="form-control form-control-sm font-monospace" name="cf_key[]" maxlength="40" placeholder="Name, e.g. city" aria-label="Field name"></div>
+                                <div class="col-5"><input class="form-control form-control-sm" name="cf_value[]" maxlength="255" placeholder="Value, e.g. Lagos" aria-label="Field value"></div>
+                                <div class="col-2"><button class="btn btn-sm btn-outline-secondary" type="button" data-repeat-remove aria-label="Remove this field"><i class="bi bi-x-lg"></i></button></div>
+                            </div>
+                        </template>
+                        <button class="btn btn-sm btn-outline-primary mt-1" type="button" data-repeat-add="#cf"><i class="bi bi-plus-lg"></i> Add another field</button>
+                        <div class="form-text">Names use letters, numbers and underscores. Use them in templates as <code>{{city}}</code>.</div>
+                        </div>
                     </div>
                 </div>
             </div>

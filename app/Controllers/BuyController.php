@@ -6,6 +6,8 @@ namespace App\Controllers;
 use App\Core\Controller;
 use App\Core\Request;
 use App\Models\Plan;
+use App\Models\PlanTerm;
+use App\Services\PlanTerms;
 use App\Services\PaymentRules;
 use App\Services\PaymentService;
 use App\Services\PaystackClient;
@@ -15,10 +17,17 @@ final class BuyController extends Controller
 {
     public function show(): void
     {
+        $plans = array_values(array_filter(Plan::active(), static fn($p) => (float) $p['price'] > 0));
+        $terms = PlanTerm::forPlans(array_map(static fn($p) => (int) $p['id'], $plans));
+        $lengths = [];
+        foreach ($plans as $p) {
+            $lengths[(int) $p['id']] = PlanTerms::options($p, $terms[(int) $p['id']] ?? []);
+        }
         $this->view('buy/index', [
             'title'   => 'Buy Temail',
             'wide'    => true,
-            'plans'   => array_values(array_filter(Plan::active(), static fn($p) => (float) $p['price'] > 0)),
+            'plans'   => $plans,
+            'lengths' => $lengths,
             'currency' => PaystackClient::currency(),
             'ready'   => PaystackClient::configured(),
             'picked'  => (int) Request::query('plan', 0),
@@ -33,12 +42,20 @@ final class BuyController extends Controller
             flash('danger', $err ?? 'Choose a plan.');
             $this->back('buy', ['name' => Request::str('name', 120), 'email' => Request::str('email', 190), 'plan_id' => (string) Request::post('plan_id', ''), 'edition' => Request::str('edition', 12)]);
         }
-        [$to, $err] = PaymentService::start($plan, $buyer['name'], $buyer['email'], $buyer['edition'], Request::ip(), null, Request::str('coupon', 40));
+        [$to, $err] = PaymentService::start($plan, $buyer['name'], $buyer['email'], $buyer['edition'], Request::ip(), null, Request::str('coupon', 40), self::termChoice((int) $plan['id']));
         if ($to === null) {
             flash('danger', (string) $err);
-            $this->back('buy', ['name' => $buyer['name'], 'email' => $buyer['email'], 'plan_id' => (string) $plan['id'], 'edition' => $buyer['edition'], 'coupon' => Request::str('coupon', 40)]);
+            $this->back('buy', ['name' => $buyer['name'], 'email' => $buyer['email'], 'plan_id' => (string) $plan['id'], 'edition' => $buyer['edition'], 'coupon' => Request::str('coupon', 40), 'term_' . $plan['id'] => (string) (self::termChoice((int) $plan['id']) ?? '')]);
         }
         redirect($to);
+    }
+
+    /** The length picked for a plan in the form (term[<planId>]); null means the plan's main length. */
+    public static function termChoice(int $planId): ?int
+    {
+        $t = $_POST['term'] ?? null;
+        $d = is_array($t) ? (int) ($t[$planId] ?? 0) : 0;
+        return $d > 0 ? $d : null;
     }
 
     /** Paystack sends the buyer here after paying. The secret key in the URL is the buyer's receipt. */

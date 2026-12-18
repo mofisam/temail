@@ -39,6 +39,7 @@ CREATE TABLE license_tokens (
   grant_type     ENUM('paid','granted','trial') NOT NULL DEFAULT 'paid',
   payment_ref    VARCHAR(120) NULL,
   max_activations TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  term_days      INT UNSIGNED NULL COMMENT 'length that was bought; overrides the plan length when the license starts',
   status         ENUM('unused','active','suspended','revoked','expired') NOT NULL DEFAULT 'unused',
   activated_at   DATETIME NULL,
   expires_at     DATETIME NULL,
@@ -95,6 +96,8 @@ CREATE TABLE payments (
   email         VARCHAR(190) NOT NULL,
   buyer_name    VARCHAR(120) NOT NULL,
   plan_id       INT UNSIGNED NOT NULL,
+  term_days     INT UNSIGNED NULL COMMENT 'length that was bought (NULL = the plan length)',
+  downloads     SMALLINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'times the package was downloaded with this receipt',
   edition       ENUM('hosted','selfhosted') NOT NULL DEFAULT 'hosted',
   amount_minor  BIGINT UNSIGNED NOT NULL COMMENT 'price at checkout time, in kobo/cents',
   discount_minor INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'already taken off amount_minor by a coupon',
@@ -140,6 +143,7 @@ CREATE TABLE license_api_hits (
 CREATE TABLE users (
   id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   name           VARCHAR(120) NOT NULL,
+  company        VARCHAR(120) NULL COMMENT 'account owners: company name; team members show their owner''s',
   email          VARCHAR(190) NOT NULL UNIQUE,
   password_hash  VARCHAR(255) NOT NULL COMMENT 'password_hash(PASSWORD_ARGON2ID)',
   role           ENUM('super_admin','owner','member') NOT NULL DEFAULT 'owner',
@@ -528,6 +532,7 @@ CREATE TABLE signup_forms (
   group_id      INT UNSIGNED NOT NULL,
   double_opt_in TINYINT(1) NOT NULL DEFAULT 1,
   success_message VARCHAR(255) NULL,
+  extra_fields  TEXT NULL COMMENT 'JSON list of extra questions: key, label, type, required, options',
   is_active     TINYINT(1) NOT NULL DEFAULT 1,
   created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id)  REFERENCES users(id) ON DELETE CASCADE,
@@ -629,6 +634,28 @@ CREATE TABLE webhooks (
   INDEX idx_user (user_id),
   INDEX idx_active (is_active, next_attempt_at),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE plan_terms (
+  id        INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  plan_id   INT UNSIGNED NOT NULL,
+  days      INT UNSIGNED NOT NULL,
+  price     DECIMAL(10,2) NOT NULL,
+  UNIQUE KEY uq_plan_days (plan_id, days),
+  FOREIGN KEY (plan_id) REFERENCES plans(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE releases (
+  id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  version     VARCHAR(30) NOT NULL,
+  notes       VARCHAR(500) NULL,
+  file_name   VARCHAR(80) NOT NULL COMMENT 'random name inside storage/releases',
+  size_bytes  BIGINT UNSIGNED NOT NULL,
+  sha256      CHAR(64) NOT NULL,
+  is_current  TINYINT(1) NOT NULL DEFAULT 0,
+  uploaded_by INT UNSIGNED NULL,
+  created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_release_version (version)
 ) ENGINE=InnoDB;
 
 CREATE TABLE login_attempts (

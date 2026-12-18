@@ -225,9 +225,10 @@ final class ContactController extends Controller
     private function keep(): array
     {
         $k = [];
-        foreach (['email', 'first_name', 'last_name', 'phone', 'company', 'status', 'custom_fields'] as $f) {
+        foreach (['email', 'first_name', 'last_name', 'phone', 'company', 'status'] as $f) {
             $k[$f] = (string) Request::post($f, '');
         }
+        $k['custom_fields'] = Contact::textFromRows((array) ($_POST['cf_key'] ?? []), (array) ($_POST['cf_value'] ?? []));
         $k['groups'] = array_map('intval', (array) ($_POST['groups'] ?? []));
         return $k;
     }
@@ -246,7 +247,7 @@ final class ContactController extends Controller
         if ($existing !== null && !in_array($status, Contact::MANUAL_STATUSES, true)) {
             $status = $existing['status']; // bounced/complained stay as they are
         }
-        [$custom, $err] = Contact::parseCustomFields((string) Request::post('custom_fields', ''));
+        [$custom, $err] = Contact::parseCustomFields(Contact::textFromRows((array) ($_POST['cf_key'] ?? []), (array) ($_POST['cf_value'] ?? [])));
         if ($err !== null) {
             return [null, [], $err];
         }

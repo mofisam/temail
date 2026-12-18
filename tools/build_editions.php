@@ -51,6 +51,7 @@ const VENDOR_ONLY = [
     'app/Services/PaymentService.php', 'app/Services/VendorMail.php', 'app/Services/LicenseNotices.php', 'cron/renewal_reminders.php', 'app/Services/PaymentRules.php', 'app/Services/PlatformStatus.php', 'app/Services/CouponRules.php', 'app/Models/Coupon.php', 'app/Services/PaystackClient.php',
     'tools', 'tests', 'dist', '.env', 'config/config.php', 'config/installed.lock', 'config/config.php.bak', 'storage/logs', 'storage/uploads',
     'database/migrations/009_editions.sql',
+    'app/Services/PlanTerms.php', 'app/Models/PlanTerm.php', 'app/Services/ReleaseRules.php', 'app/Models/Release.php', 'app/Controllers/DownloadController.php', 'storage/releases',
 ];
 
 if (!class_exists('ZipArchive')) {
@@ -83,7 +84,7 @@ function vendorOnly(string $rel): bool
 }
 function neverShip(string $rel): bool
 {
-    foreach (['.env', 'config/config.php', 'config/installed.lock', 'config/config.php.bak', 'storage/logs/', 'storage/uploads/', 'dist/'] as $v) {
+    foreach (['.env', 'config/config.php', 'config/installed.lock', 'config/config.php.bak', 'storage/logs/', 'storage/uploads/', 'storage/releases/', 'dist/'] as $v) {
         if ($rel === rtrim($v, '/') || str_starts_with($rel, $v)) {
             return true;
         }

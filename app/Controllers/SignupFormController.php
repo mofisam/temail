@@ -11,6 +11,7 @@ use App\Models\ContactGroup;
 use App\Models\SignupForm;
 use App\Services\Account;
 use App\Services\Auth;
+use App\Services\SignupFields;
 
 /** Owner-side management of public sign-up forms. */
 final class SignupFormController extends Controller
@@ -42,6 +43,7 @@ final class SignupFormController extends Controller
             'key'    => $f['public_key'] ?? null,
             'groups' => ContactGroup::withCounts(Account::id()),
             'base'   => site_base(),
+            'defs'   => isset($old['fields_rows']) ? (array) $old['fields_rows'] : SignupFields::decode($f['extra_fields'] ?? null),
         ]);
     }
 
@@ -88,6 +90,7 @@ final class SignupFormController extends Controller
         return [
             'name' => (string) Request::post('name', ''), 'group_id' => (int) Request::post('group_id', 0), 'success_message' => (string) Request::post('success_message', ''),
             'double_opt_in' => Request::post('double_opt_in') ? 1 : 0, 'is_active' => Request::post('is_active') ? 1 : 0,
+            'fields_rows' => array_values(array_filter((array) ($_POST['fields'] ?? []), 'is_array')),
         ];
     }
 
@@ -111,7 +114,12 @@ final class SignupFormController extends Controller
         if (!$groups) {
             return [null, 'Choose the group new subscribers should join.'];
         }
+        [$defs, $fieldError] = SignupFields::parseEditor((array) ($_POST['fields'] ?? []));
+        if ($fieldError !== null) {
+            return [null, $fieldError];
+        }
         return [[
+            'extra_fields' => $defs ? json_encode($defs, JSON_UNESCAPED_UNICODE) : null,
             'name' => $name, 'group_id' => $groups[0],
             'double_opt_in' => Request::post('double_opt_in') ? 1 : 0,
             'success_message' => Request::str('success_message', 255) ?: null,

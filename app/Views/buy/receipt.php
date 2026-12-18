@@ -16,7 +16,7 @@
     <p class="text-body-secondary"><?= e($message) ?></p>
 <?php elseif ($state === 'paid' && $token): ?>
     <h1 class="h4 mb-1"><i class="bi bi-check-circle-fill text-success"></i> Payment received</h1>
-    <p class="text-body-secondary">Thank you, <?= e($p['buyer_name']) ?>. Here is your license token for the <strong><?= e($plan['name'] ?? '') ?></strong> plan.</p>
+    <p class="text-body-secondary">Thank you, <?= e($p['buyer_name']) ?>. Here is your license token for the <strong><?= e($plan['name'] ?? '') ?></strong> plan<?= !empty($p['term_days']) ? ' (' . e(\App\Services\PlanTerms::label((int) $p['term_days'])) . ')' : '' ?>.</p>
     <div class="panel p-3 mb-3">
         <div class="small text-body-secondary mb-1">License token</div>
         <div class="d-flex gap-2 align-items-center">
@@ -25,7 +25,19 @@
         </div>
     </div>
     <?php if ($p['edition'] === 'selfhosted'): ?>
-        <ol class="mb-3"><li>Install Temail on your domain (the install guide comes with your download).</li><li>Sign in, open <strong>License</strong>, paste this token and choose Activate. It binds to that domain.</li></ol>
+        <div class="panel p-3 mb-3">
+            <div class="fw-semibold mb-1">Download Temail</div>
+            <p class="small text-body-secondary mb-2">One zip file with everything you need to run Temail on your own domain.</p>
+            <a class="btn btn-primary" href="<?= e(url('pay/download/' . $p['access_key'])) ?>"><i class="bi bi-download"></i> Download Temail</a>
+        </div>
+        <ol class="mb-3">
+            <li>Unzip the file and upload its contents to your hosting (for example with your host's File Manager).</li>
+            <li>Point your domain, or subdomain such as mail.yourdomain.com, to the <code>public</code> folder. If your host will not let you, upload everything to the web root as it is: a <code>.htaccess</code> file inside already forwards visitors to <code>public</code>.</li>
+            <li>Create an empty MySQL database and a user for it in your hosting panel.</li>
+            <li>Open your domain in a browser. The installer asks for the database details and creates your admin account.</li>
+            <li>Sign in, open <strong>License</strong>, paste the token above and choose Activate. It binds to that domain.</li>
+        </ol>
+        <p class="small text-body-secondary">Needs PHP 8.2 or newer with mysqli, openssl, curl and zip. The full guide, <code>docs/CUSTOMER_INSTALL.md</code>, is inside the zip.</p>
     <?php else: ?>
         <ol class="mb-3"><li>Sign in (or <a href="<?= e(url('register')) ?>">create your account</a>).</li><li>Paste this token when asked, or open <strong>License</strong> to enter it.</li></ol>
     <?php endif; ?>

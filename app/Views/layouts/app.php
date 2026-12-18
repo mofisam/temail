@@ -34,6 +34,7 @@ $adminNav = [
     ['Users',          'bi-person-gear', 'admin/users'],
     ['Plans',          'bi-tags',   'admin/plans'],
     ['Coupons',        'bi-ticket-perforated', 'admin/coupons'],
+    ['Releases',       'bi-box-arrow-down', 'admin/releases'],
 ];
 $initial = strtoupper(substr(trim((string) ($me['name'] ?? '?')) ?: '?', 0, 1));
 ?>

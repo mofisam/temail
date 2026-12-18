@@ -14,6 +14,10 @@
                 <input class="form-control" id="name" name="name" value="<?= old('name') ?>" required maxlength="120" autocomplete="name">
             </div>
             <div class="mb-3">
+                <label class="form-label" for="company">Company name <span class="text-body-secondary">(optional)</span></label>
+                <input class="form-control" id="company" name="company" value="<?= old('company') ?>" maxlength="120" autocomplete="organization">
+            </div>
+            <div class="mb-3">
                 <label class="form-label" for="email">Email</label>
                 <input class="form-control" id="email" type="email" name="email" value="<?= old('email') ?>" required autocomplete="email">
             </div>

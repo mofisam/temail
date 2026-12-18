@@ -162,6 +162,35 @@ final class Contact extends Model
         return [$out ? json_encode($out, JSON_UNESCAPED_UNICODE) : null, null];
     }
 
+    /** Rows from the form (parallel key and value lists) -> "key=value" lines. Rows with nothing in them are dropped. */
+    public static function textFromRows(array $keys, array $values): string
+    {
+        $lines = [];
+        foreach ($keys as $i => $k) {
+            $k = trim((string) $k);
+            $v = trim(str_replace(["\r", "\n"], ' ', (string) ($values[$i] ?? '')));
+            if ($k === '' && $v === '') {
+                continue;
+            }
+            $lines[] = $k . '=' . $v;
+        }
+        return implode("\n", $lines);
+    }
+
+    /** "key=value" lines -> [[key, value], ...] for the editor rows. @return array<int,array{0:string,1:string}> */
+    public static function rowsFromText(string $text): array
+    {
+        $rows = [];
+        foreach (preg_split('/\R/', trim($text)) ?: [] as $line) {
+            if (trim($line) === '') {
+                continue;
+            }
+            $p = explode('=', $line, 2);
+            $rows[] = [trim($p[0]), trim($p[1] ?? '')];
+        }
+        return $rows;
+    }
+
     public static function customFieldsText(?string $json): string
     {
         $arr = $json ? (json_decode($json, true) ?: []) : [];

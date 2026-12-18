@@ -74,13 +74,14 @@ final class HostedLicense
                 $raw = self::generateRaw();
                 $db->run(
                     'INSERT INTO license_tokens
-                       (token_hash, token_hint, plan_id, issued_to, grant_type, payment_ref, max_activations, status, notes, created_by, edition)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, \'unused\', ?, ?, ?)',
+                       (token_hash, token_hint, plan_id, issued_to, grant_type, payment_ref, max_activations, status, notes, created_by, edition, term_days)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, \'unused\', ?, ?, ?, ?)',
                     [
                         self::hash($raw), substr($raw, -5), (int) $o['plan_id'],
                         $o['issued_to'] ?: null, $o['grant_type'], $o['payment_ref'] ?: null,
                         max(1, min(50, (int) ($o['max_activations'] ?? 1))),
                         $o['notes'] ?: null, $o['created_by'] ?? null, ($o['edition'] ?? 'hosted') === 'selfhosted' ? 'selfhosted' : 'hosted',
+                        isset($o['term_days']) && (int) $o['term_days'] > 0 ? (int) $o['term_days'] : null,
                     ]
                 );
                 $raws[] = $raw;
@@ -145,8 +146,9 @@ final class HostedLicense
 
             if ($t['status'] === 'unused') {
                 $plan = Plan::find((int) $t['plan_id']);
-                $expires = ($plan && $plan['duration_days'] !== null)
-                    ? gmdate('Y-m-d H:i:s', time() + 86400 * (int) $plan['duration_days'])
+                $days = PlanTerms::daysFor($plan, $t['term_days'] !== null ? (int) $t['term_days'] : null);
+                $expires = ($plan && $plan['duration_days'] !== null && $days !== null)
+                    ? gmdate('Y-m-d H:i:s', time() + 86400 * $days)
                     : null;
                 $db->run(
                     'UPDATE license_tokens SET status = \'active\', activated_at = ?, expires_at = ? WHERE id = ?',

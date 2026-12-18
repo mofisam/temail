@@ -26,7 +26,7 @@ final class SignupService
     public const COOLDOWN = 600;        // seconds between confirmation emails to one address
 
     /** @return string "ok" | "invalid" | "rate" | "unavailable" */
-    public static function subscribe(array $form, string $email, string $first, string $last, string $ip): string
+    public static function subscribe(array $form, string $email, string $first, string $last, string $ip, array $extra = []): string
     {
         $db = Database::conn();
         if ((int) $db->value('SELECT COUNT(*) FROM signup_hits WHERE ip_address = ? AND created_at > ?', [$ip, gmdate('Y-m-d H:i:s', time() - self::IP_WINDOW)]) >= self::IP_LIMIT) {
@@ -76,6 +76,7 @@ final class SignupService
                 $cid = Contact::insert([
                     'user_id' => $aid, 'email' => $email, 'first_name' => $first ?: null, 'last_name' => $last ?: null,
                     'status' => $double ? 'pending' : 'subscribed', 'source' => 'form',
+                    'custom_fields' => $extra ? json_encode($extra, JSON_UNESCAPED_UNICODE) : null,
                 ]);
             } catch (\mysqli_sql_exception $e) {
                 if ($e->getCode() !== 1062) {
@@ -88,6 +89,10 @@ final class SignupService
             $db->run('UPDATE contacts SET first_name = COALESCE(first_name, ?), last_name = COALESCE(last_name, ?) WHERE id = ?', [$first ?: null, $last ?: null, $contact['id']]);
         }
 
+        if ($contact && $extra && isset($contact['email'])) { // existing person: only fill blanks, never overwrite
+            $merged = SignupFields::mergeKeepingExisting($contact['custom_fields'] ?? null, $extra);
+            $db->run('UPDATE contacts SET custom_fields = ? WHERE id = ?', [$merged, $contact['id']]);
+        }
         if (!$double) {
             self::join($groupId, (int) $contact['id']);
             return 'ok';

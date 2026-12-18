@@ -7,6 +7,8 @@ use App\Core\Controller;
 use App\Core\Request;
 use App\Models\LicenseToken;
 use App\Models\Plan;
+use App\Models\PlanTerm;
+use App\Services\PlanTerms;
 use App\Services\Auth;
 use App\Services\HostedLicense;
 use App\Services\PaymentRules;
@@ -103,7 +105,13 @@ final class RenewController extends Controller
     {
         [$ok, $why] = PaymentRules::renewable($t);
         $plans = array_values(array_filter(Plan::active(), static fn($p) => (float) $p['price'] > 0 && $p['duration_days'] !== null));
+        $terms = PlanTerm::forPlans(array_map(static fn($p) => (int) $p['id'], $plans));
+        $lengths = [];
+        foreach ($plans as $p) {
+            $lengths[(int) $p['id']] = PlanTerms::options($p, $terms[(int) $p['id']] ?? []);
+        }
         $this->view('buy/renew', [
+            'lengths' => $lengths,
             'title' => 'Renew your license', 'wide' => true, 'appLayout' => $layout,
             't' => $t, 'plan' => $t ? Plan::find((int) $t['plan_id']) : null, 'plans' => $plans,
             'canRenew' => $ok, 'why' => $why, 'ready' => PaystackClient::configured(), 'currency' => PaystackClient::currency(),
@@ -123,7 +131,7 @@ final class RenewController extends Controller
         } elseif (!$plan || $plan['duration_days'] === null) {
             flash('danger', 'Choose a plan to renew with.');
         } else {
-            [$to, $err] = PaymentService::start($plan, $buyer['name'], $buyer['email'], (string) $t['edition'], Request::ip(), (int) $t['id'], Request::str('coupon', 40));
+            [$to, $err] = PaymentService::start($plan, $buyer['name'], $buyer['email'], (string) $t['edition'], Request::ip(), (int) $t['id'], Request::str('coupon', 40), BuyController::termChoice((int) $plan['id']));
             if ($to !== null) {
                 redirect($to);
             }

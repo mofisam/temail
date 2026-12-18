@@ -6,6 +6,7 @@ namespace App\Controllers;
 use App\Core\Controller;
 use App\Core\Request;
 use App\Models\SignupForm;
+use App\Services\SignupFields;
 use App\Services\SignupService;
 
 /** PUBLIC sign-up pages (no login, no session, no cookies). */
@@ -14,7 +15,7 @@ final class PublicFormController extends Controller
     public function show(string $key): void
     {
         $f = $this->active($key);
-        $this->page('public/form', ['title' => $f['name'], 'f' => $f, 'error' => null, 'old' => []]);
+        $this->page('public/form', ['title' => $f['name'], 'f' => $f, 'error' => null, 'old' => [], 'defs' => SignupFields::decode($f['extra_fields'] ?? null)]);
     }
 
     public function submit(string $key): void
@@ -25,13 +26,22 @@ final class PublicFormController extends Controller
             $this->done($f);
         }
         $old = ['email' => Request::str('email', 190), 'first_name' => Request::str('first_name', 100), 'last_name' => Request::str('last_name', 100)];
-        $r = SignupService::subscribe($f, $old['email'], $old['first_name'], $old['last_name'], Request::ip());
+        $defs = SignupFields::decode($f['extra_fields'] ?? null);
+        [$extra, $extraError] = SignupFields::collect($defs, $_POST);
+        foreach ($defs as $d) {
+            $old['x_' . $d['key']] = is_string($_POST['x_' . $d['key']] ?? null) ? mb_substr((string) $_POST['x_' . $d['key']], 0, 255) : '';
+        }
+        if ($extraError !== null) {
+            http_response_code(422);
+            $this->page('public/form', ['title' => $f['name'], 'f' => $f, 'error' => $extraError, 'old' => $old, 'defs' => $defs]);
+        }
+        $r = SignupService::subscribe($f, $old['email'], $old['first_name'], $old['last_name'], Request::ip(), $extra);
         switch ($r) {
             case 'ok':
                 $this->done($f);
             case 'invalid':
                 http_response_code(422);
-                $this->page('public/form', ['title' => $f['name'], 'f' => $f, 'error' => 'Please enter a valid email address.', 'old' => $old]);
+                $this->page('public/form', ['title' => $f['name'], 'f' => $f, 'error' => 'Please enter a valid email address.', 'old' => $old, 'defs' => $defs]);
             case 'rate':
                 http_response_code(429);
                 $this->page('public/message', ['title' => 'Too many attempts', 'heading' => 'Please wait a little', 'text' => 'Too many sign-up attempts from your network. Try again in a few minutes.', 'ok' => false]);

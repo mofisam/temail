@@ -22,5 +22,16 @@ foreach (glob($root . '/database/migrations/*.sql') ?: [] as $f) {
     }
 }
 check('every table a migration creates is in schema.sql', $missing === [], implode(', ', $missing));
+// every column a migration adds must also be in schema.sql, inside that table's CREATE statement
+$cols = [];
+foreach (glob($root . '/database/migrations/*.sql') ?: [] as $f) {
+    preg_match_all('/ALTER TABLE `?([a-z_]+)`?\s+ADD COLUMN\s+`?([a-z_]+)`?/i', (string) file_get_contents($f), $am, PREG_SET_ORDER);
+    foreach ($am as $a) {
+        if (!preg_match('/CREATE TABLE (?:IF NOT EXISTS )?`?' . $a[1] . '`?\s*\((.*?)\n\)/s', $schema, $tb) || !preg_match('/^\s*`?' . $a[2] . '`?\s/m', $tb[1])) {
+            $cols[] = basename($f) . ':' . $a[1] . '.' . $a[2];
+        }
+    }
+}
+check('every column a migration adds is in schema.sql', $cols === [], implode(', ', $cols));
 echo $fail === 0 ? "\nSchema OK\n" : "\n$fail FAILED\n";
 exit($fail === 0 ? 0 : 1);

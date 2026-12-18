@@ -26,7 +26,7 @@ PAYSTACK_CURRENCY="NGN"</pre></div>
         <tr>
             <td class="small"><?= e(human_date($r['created_at'], $tz)) ?><div class="text-body-secondary font-monospace"><?= e($r['reference']) ?></div></td>
             <td><?= e($r['buyer_name']) ?><div class="small text-body-secondary"><?= e($r['email']) ?></div></td>
-            <td><?= e($r['plan_name']) ?></td>
+            <td><?= e($r['plan_name']) ?><?= !empty($r['term_days']) ? ' <span class="small text-body-secondary">(' . e(\App\Services\PlanTerms::label((int) $r['term_days'])) . ')</span>' : '' ?></td>
             <td class="small"><?= $r['edition'] === 'selfhosted' ? 'Own domain' : 'Hosted' ?></td>
             <td class="text-end"><?= e(\App\Services\PaymentRules::money((int) $r['amount_minor'], (string) $r['currency'])) ?></td>
             <td><?= status_badge((string) $r['status']) ?></td>

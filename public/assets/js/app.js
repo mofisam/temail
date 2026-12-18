@@ -207,3 +207,47 @@
     });
     sync();
 })();
+
+
+// Repeating rows: [data-repeat] holds [data-repeat-rows], a <template>, and an add button [data-repeat-add]
+(function () {
+    document.addEventListener('click', function (ev) {
+        var t = ev.target.closest ? ev.target.closest('[data-repeat-add],[data-repeat-remove]') : null;
+        if (!t) { return; }
+        if (t.hasAttribute('data-repeat-remove')) {
+            var row = t.closest('[data-repeat-row]');
+            if (row) { row.parentNode.removeChild(row); }
+            return;
+        }
+        var box = document.querySelector(t.getAttribute('data-repeat-add'));
+        if (!box) { return; }
+        var rows = box.querySelector('[data-repeat-rows]');
+        var tpl = box.querySelector('template');
+        var max = parseInt(box.getAttribute('data-max') || '0', 10);
+        if (!rows || !tpl) { return; }
+        if (max && rows.querySelectorAll('[data-repeat-row]').length >= max) { return; }
+        var n = parseInt(box.getAttribute('data-next') || String(rows.querySelectorAll('[data-repeat-row]').length), 10);
+        box.setAttribute('data-next', String(n + 1));
+        var holder = document.createElement('div');
+        holder.innerHTML = tpl.innerHTML.replace(/__i__/g, String(n));
+        var el = holder.firstElementChild;
+        rows.appendChild(el);
+        var first = el.querySelector('input,select');
+        if (first) { first.focus(); }
+    });
+})();
+
+
+// Table filter: <input data-table-filter="#tableId"> hides rows that do not contain the typed text
+(function () {
+    document.querySelectorAll('[data-table-filter]').forEach(function (inp) {
+        var tbl = document.querySelector(inp.getAttribute('data-table-filter'));
+        if (!tbl) { return; }
+        inp.addEventListener('input', function () {
+            var q = inp.value.trim().toLowerCase();
+            tbl.querySelectorAll('tbody tr').forEach(function (tr) {
+                tr.style.display = (q === '' || tr.textContent.toLowerCase().indexOf(q) !== -1) ? '' : 'none';
+            });
+        });
+    });
+})();

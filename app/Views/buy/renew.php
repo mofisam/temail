@@ -1,4 +1,5 @@
-<?php /** @var ?array $t @var ?array $plan @var array $plans @var bool $canRenew @var string $why @var bool $ready @var string $currency @var string $action @var ?string $raw @var string $name @var string $email @var string $appLayout */
+<?php /** @var ?array $t @var ?array $plan @var array $plans @var bool $canRenew @var string $why @var bool $ready @var string $currency @var string $action @var ?string $raw @var string $name @var string $email @var string $appLayout @var array $lengths */
+$lengths = $lengths ?? [];
 $inApp = ($appLayout ?? '') === 'layouts/app';
 $exp = $t['expires_at'] ?? null;
 $left = $exp ? (int) floor((strtotime($exp . ' UTC') - time()) / 86400) : null;
@@ -34,8 +35,19 @@ $sel = (int) (old('plan_id', '') ?: ($plan['id'] ?? 0));
                 <label class="panel p-3 d-flex gap-3 align-items-start" style="cursor:pointer">
                     <input class="form-check-input mt-1" type="radio" name="plan_id" value="<?= (int) $p['id'] ?>" <?= $sel === (int) $p['id'] ? 'checked' : '' ?> required>
                     <span class="flex-grow-1"><span class="fw-semibold"><?= e($p['name']) ?></span>
-                        <span class="d-block small text-body-secondary"><?= number_format((int) $p['max_contacts']) ?> contacts, <?= number_format((int) $p['max_emails_month']) ?> emails a month, <?= (int) $p['max_team_members'] ?> team seat<?= (int) $p['max_team_members'] === 1 ? '' : 's' ?>, adds <?= (int) $p['duration_days'] ?> days</span></span>
-                    <span class="fw-semibold"><?= e(\App\Services\PaymentRules::money(\App\Services\PaymentRules::toMinor($p['price']), $currency)) ?></span>
+                        <span class="d-block small text-body-secondary"><?= number_format((int) $p['max_contacts']) ?> contacts, <?= number_format((int) $p['max_emails_month']) ?> emails a month, <?= (int) $p['max_team_members'] ?> team seat<?= (int) $p['max_team_members'] === 1 ? '' : 's' ?><?= count($lengths[(int) $p['id']] ?? []) > 1 ? '' : ', adds ' . (int) $p['duration_days'] . ' days' ?></span></span>
+                    <span class="fw-semibold text-end">
+                        <?php $opts = $lengths[(int) $p['id']] ?? []; ?>
+                        <?php if (count($opts) > 1): ?>
+                            <select class="form-select form-select-sm" name="term[<?= (int) $p['id'] ?>]" aria-label="Length for <?= e($p['name']) ?>">
+                                <?php foreach ($opts as $o): ?>
+                                    <option value="<?= (int) $o['days'] ?>" <?= $o['base'] ? 'selected' : '' ?>><?= e('Add ' . $o['label'] . ': ' . \App\Services\PaymentRules::money($o['minor'], $currency) . ($o['save'] > 0 ? ' (save ' . $o['save'] . '%)' : '')) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        <?php else: ?>
+                            <?= e(\App\Services\PaymentRules::money(\App\Services\PaymentRules::toMinor($p['price']), $currency)) ?>
+                        <?php endif; ?>
+                    </span>
                 </label>
             <?php endforeach; ?>
         </div>

@@ -59,7 +59,7 @@ foreach ($routes as $r) {
     $mw = array_map(static fn($m) => basename(str_replace('\\', '/', $m)), $r['middleware']);
     $public = preg_match('#^\#\^/(install|login|login/2fa|forgot-password|reset-password|register|logout|license|license/activate|license/renew|license/upgrade)?\$\##', $r['regex']);
     $isAdmin = in_array('AdminMiddleware', $mw, true);
-    $tracking = (bool) preg_match('#^\#\^/(t/(o|c)|u|f|api|buy|pay|invite|renew|reset-password)/#', $r['regex']) || in_array($r['regex'], ['#^/buy$#', '#^/renew$#'], true);
+    $tracking = (bool) preg_match('#^\#\^/(t/(o|c)|u|f|api|buy|pay|download|invite|renew|reset-password)/#', $r['regex']) || in_array($r['regex'], ['#^/buy$#', '#^/renew$#'], true);
     if (!$public && !$tracking && !$isAdmin && !in_array('LicenseMiddleware', $mw, true) && $r['regex'] !== '#^/$#') {
         $unlicensed[] = $r['method'] . ' ' . $r['regex'];
     }

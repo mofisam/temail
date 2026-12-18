@@ -12,12 +12,16 @@ final class PaymentService
     private const MAX_PENDING_PER_IP_HOUR = 12;
 
     /** @return array{0:?string,1:?string} [Paystack checkout URL, error] */
-    public static function start(array $plan, string $name, string $email, string $edition, string $ip, ?int $renewsTokenId = null, string $couponCode = ''): array
+    public static function start(array $plan, string $name, string $email, string $edition, string $ip, ?int $renewsTokenId = null, string $couponCode = '', ?int $termDays = null): array
     {
         if (!PaystackClient::configured()) {
             return [null, 'Online payment is not switched on yet. Please contact us to buy.'];
         }
-        if ((float) $plan['price'] <= 0 || (int) $plan['is_active'] !== 1) {
+        $opt = PlanTerms::resolve($plan, \App\Models\PlanTerm::forPlan((int) $plan['id']), $termDays);
+        if ($opt === null) {
+            return [null, 'That length is not sold for this plan. Choose one from the list.'];
+        }
+        if ((float) $opt['price'] <= 0 || (int) $plan['is_active'] !== 1) {
             return [null, 'That plan cannot be bought online.'];
         }
         $db = Database::conn();
@@ -27,7 +31,7 @@ final class PaymentService
         }
         $ref = PaymentRules::newReference();
         $key = bin2hex(random_bytes(16));
-        $minor = PaymentRules::toMinor($plan['price']);
+        $minor = $opt['minor'];
         $cur = PaystackClient::currency();
         $couponId = null;
         $off = 0;
@@ -44,11 +48,11 @@ final class PaymentService
             $couponId = (int) $coupon['id'];
         }
         $db->run(
-            'INSERT INTO payments (reference, access_key, email, buyer_name, plan_id, edition, amount_minor, discount_minor, currency, ip_address, renews_token_id, coupon_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            [$ref, $key, $email, $name, (int) $plan['id'], $edition, $minor, $off, $cur, $ip, $renewsTokenId, $couponId]
+            'INSERT INTO payments (reference, access_key, email, buyer_name, plan_id, term_days, edition, amount_minor, discount_minor, currency, ip_address, renews_token_id, coupon_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [$ref, $key, $email, $name, (int) $plan['id'], $opt['days'], $edition, $minor, $off, $cur, $ip, $renewsTokenId, $couponId]
         );
         [$urlOut, $err] = PaystackClient::initialize($email, $minor, $cur, $ref, site_base() . '/pay/return/' . $key, [
-            'plan' => $plan['name'], 'edition' => $edition, 'buyer' => $name, 'renewal' => $renewsTokenId !== null,
+            'plan' => $plan['name'] . ' (' . $opt['label'] . ')', 'edition' => $edition, 'buyer' => $name, 'renewal' => $renewsTokenId !== null,
         ]);
         if ($urlOut === null) {
             $db->run("UPDATE payments SET status = 'failed' WHERE reference = ?", [$ref]);
@@ -93,7 +97,7 @@ final class PaymentService
             }
             $plan = Plan::find((int) $p['plan_id']);
             $mail = LicenseNotices::receipt(
-                (string) $p['buyer_name'], (string) ($plan['name'] ?? 'license'), PaymentRules::money((int) $p['amount_minor'], (string) $p['currency']),
+                (string) $p['buyer_name'], (string) ($plan['name'] ?? 'license') . ($p['term_days'] !== null ? ' (' . PlanTerms::label((int) $p['term_days']) . ')' : ''), PaymentRules::money((int) $p['amount_minor'], (string) $p['currency']),
                 $reference, VendorMail::appUrl() . '/pay/return/' . $p['access_key'], $p['renews_token_id'] !== null ? 'renewal' : ($p['upgrade_token_id'] !== null ? 'upgrade' : 'new'), app_name()
             );
             if (VendorMail::send((string) $p['email'], $mail) !== null) {
@@ -153,7 +157,7 @@ final class PaymentService
             $raws = HostedLicense::create([
                 'plan_id' => (int) $row['plan_id'], 'grant_type' => 'paid', 'edition' => $row['edition'], 'quantity' => 1,
                 'issued_to' => $row['buyer_name'] . ' <' . $row['email'] . '>', 'payment_ref' => $reference,
-                'max_activations' => 1, 'notes' => 'Paystack ' . ($plan['name'] ?? ''), 'created_by' => null,
+                'max_activations' => 1, 'notes' => 'Paystack ' . ($plan['name'] ?? '') . ($row['term_days'] !== null ? ' (' . PlanTerms::label((int) $row['term_days']) . ')' : ''), 'created_by' => null, 'term_days' => $row['term_days'],
             ]);
             $raw = $raws[0];
             $tid = (int) $db->value('SELECT id FROM license_tokens WHERE token_hash = ?', [LicenseService::hash($raw)]);
@@ -238,7 +242,7 @@ final class PaymentService
             $db->run("UPDATE payments SET status = 'paid', paid_at = ?, gateway_id = ?, channel = ? WHERE id = ? AND status <> 'paid'", [gmdate('Y-m-d H:i:s'), substr((string) ($data['id'] ?? ''), 0, 40), substr((string) ($data['channel'] ?? ''), 0, 30), $row['id']]);
             return ['attention', 'Payment received, but your license could not be extended automatically (' . $why . ') Contact us with reference ' . $row['reference'] . '.'];
         }
-        $new = PaymentRules::renewedExpiry($t['expires_at'], (int) $plan['duration_days'], time());
+        $new = PaymentRules::renewedExpiry($t['expires_at'], (int) PlanTerms::daysFor($plan, $row['term_days'] !== null ? (int) $row['term_days'] : null), time());
         $db->run("UPDATE license_tokens SET expires_at = ?, plan_id = ?, status = 'active' WHERE id = ?", [$new, (int) $plan['id'], (int) $t['id']]);
         $db->run(
             "UPDATE payments SET status = 'paid', paid_at = ?, gateway_id = ?, channel = ?, token_id = ? WHERE id = ?",
@@ -268,8 +272,9 @@ final class PaymentService
             } elseif ($p['renews_token_id'] !== null) {
                 $plan = Plan::find((int) $p['plan_id']);
                 $t = $db->one('SELECT expires_at FROM license_tokens WHERE id = ?', [(int) $p['token_id']]);
-                if ($plan && $plan['duration_days'] !== null && $t && $t['expires_at'] !== null) {
-                    $new = PaymentRules::refundedExpiry($t['expires_at'], (int) $plan['duration_days']);
+                $days = PlanTerms::daysFor($plan, $p['term_days'] !== null ? (int) $p['term_days'] : null);
+                if ($days !== null && $t && $t['expires_at'] !== null) {
+                    $new = PaymentRules::refundedExpiry($t['expires_at'], $days);
                     $db->run("UPDATE license_tokens SET expires_at = ?, status = IF(? <= UTC_TIMESTAMP() AND status = 'active', 'expired', status) WHERE id = ?", [$new, $new, (int) $p['token_id']]);
                 }
             } else {

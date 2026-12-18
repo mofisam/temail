@@ -58,7 +58,8 @@ final class LicenseServer
                 }
                 if ($d['start']) {
                     $plan0 = Plan::find((int) $token['plan_id']);
-                    $expires = ($plan0 && $plan0['duration_days'] !== null) ? gmdate('Y-m-d H:i:s', $now + 86400 * (int) $plan0['duration_days']) : null;
+                    $days0 = PlanTerms::daysFor($plan0, $token['term_days'] !== null ? (int) $token['term_days'] : null);
+                    $expires = ($plan0 && $plan0['duration_days'] !== null && $days0 !== null) ? gmdate('Y-m-d H:i:s', $now + 86400 * $days0) : null;
                     $db->run("UPDATE license_tokens SET status = 'active', activated_at = ?, expires_at = ? WHERE id = ?", [gmdate('Y-m-d H:i:s', $now), $expires, $token['id']]);
                     $token['status'] = 'active';
                     $token['expires_at'] = $expires;

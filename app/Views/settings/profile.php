@@ -10,6 +10,13 @@ require __DIR__ . '/_tabs.php'; ?>
                     <label class="form-label" for="name">Name</label>
                     <input class="form-control" id="name" name="name" value="<?= e($user['name']) ?>" required maxlength="120">
                 </div>
+                <?php if ($user['owner_id'] === null): ?>
+                <div class="mb-3">
+                    <label class="form-label" for="company">Company name</label>
+                    <input class="form-control" id="company" name="company" value="<?= e($user['company'] ?? '') ?>" maxlength="120" autocomplete="organization">
+                    <div class="form-text">Shown to your team and on your receipts.</div>
+                </div>
+                <?php endif; ?>
                 <div class="mb-3">
                     <label class="form-label" for="email">Email</label>
                     <input class="form-control" id="email" value="<?= e($user['email']) ?>" disabled>
