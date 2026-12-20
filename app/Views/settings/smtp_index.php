@@ -1,6 +1,6 @@
 <?php /** @var array $accounts @var ?int $limit @var array $me */
 require __DIR__ . '/_tabs.php';
-$canManage = in_array($me['role'], ['owner', 'super_admin'], true);
+$canManage = $me['role'] === 'owner';
 $atLimit = $limit !== null && count($accounts) >= $limit;
 ?>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">

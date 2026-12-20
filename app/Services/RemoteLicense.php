@@ -181,6 +181,17 @@ final class RemoteLicense
      * One round trip. Stores the answer when $store is true.
      * @return array{0:?array<string,mixed>,1:?string} [verified payload, error message]
      */
+    /** Who installed this copy (the account owner). Sent with every check so the vendor knows who runs each license. */
+    private static function ownerDetails(): array
+    {
+        try {
+            $u = \App\Core\Database::conn()->one("SELECT name, email, company FROM users WHERE role = 'owner' AND owner_id IS NULL ORDER BY id LIMIT 1");
+        } catch (\Throwable) {
+            $u = null;
+        }
+        return $u ? ['name' => (string) $u['name'], 'email' => (string) $u['email'], 'company' => (string) ($u['company'] ?? '')] : [];
+    }
+
     private static function call(string $action, string $token, string $domain, bool $store = true): array
     {
         $server = self::serverUrl();
@@ -196,6 +207,7 @@ final class RemoteLicense
             'token' => $token, 'domain' => $domain, 'instance_id' => self::instanceId(),
             'nonce' => bin2hex(random_bytes(16)), 'app_version' => Migrator::appVersion(),
             'integrity' => IntegrityService::summary(IntegrityService::scan()),
+            'owner' => self::ownerDetails(),
         ];
         $res = self::post($server . '/api/license/v1/' . $action, json_encode($req, JSON_UNESCAPED_SLASHES));
         if ($res === null) {
@@ -218,7 +230,43 @@ final class RemoteLicense
                 'payload' => $body['payload'], 'signature' => $body['signature'], 'token_enc' => Crypto::encrypt($token),
             ], JSON_UNESCAPED_SLASHES));
         }
+        if ($store && ($p['status'] ?? '') === 'active' && !empty($p['mk'])) {
+            self::syncModule($server, $token, $domain, $p);
+        }
         return [$p, null];
+    }
+
+    /** The key for the API-delivered core code, only while the stored license answer is valid. */
+    public static function moduleKey(): ?string
+    {
+        $state = self::state();
+        if ($state === null) {
+            return null;
+        }
+        $p = LicenseSigner::open((string) $state['payload'], (string) $state['signature'], self::publicKey());
+        if ($p === null || empty($p['mk']) || !LicenseProtocol::evaluate($p, LicenseService::currentDomain(), self::instanceId(), time())['valid']) {
+            return null;
+        }
+        return (string) $p['mk'];
+    }
+
+    /** Download the sealed core code when we have none or the vendor has a newer one. */
+    private static function syncModule(string $server, string $token, string $domain, array $p): void
+    {
+        $have = Setting::get('core_module_version', '');
+        if ($have === (string) ($p['mv'] ?? '') && is_file(CoreModule::cachePath())) {
+            return;
+        }
+        $req = [
+            'token' => $token, 'domain' => $domain, 'instance_id' => self::instanceId(),
+            'nonce' => bin2hex(random_bytes(16)), 'app_version' => Migrator::appVersion(),
+            'integrity' => IntegrityService::summary(IntegrityService::scan()), 'owner' => self::ownerDetails(),
+        ];
+        $res = self::post($server . '/api/license/v1/module', json_encode($req, JSON_UNESCAPED_SLASHES));
+        $body = $res !== null && $res['status'] === 200 ? json_decode($res['body'], true) : null;
+        if (is_array($body) && isset($body['module']) && CoreModule::store((string) $body['module'], (string) $p['mk'], self::publicKey())) {
+            Setting::set('core_module_version', (string) ($p['mv'] ?? ''));
+        }
     }
 
     /** @return ?array{status:int,body:string} */

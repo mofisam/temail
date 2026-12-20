@@ -44,13 +44,12 @@ if ($public === '') {
 
 /** Files and folders that exist only on the vendor's site. */
 const VENDOR_ONLY = [
-    'app/Controllers/Admin', 'app/Views/admin', 'app/Middleware/AdminMiddleware.php',
+    'app/Controllers/Admin', 'app/Views/admin', 'app/Middleware/StaffMiddleware.php', 'app/Controllers/StaffAuthController.php', 'app/Core/AdminController.php', 'app/Services/StaffRules.php', 'app/Services/StaffAuth.php', 'app/Services/SchemaSplit.php', 'app/Models/Staff.php', 'app/Models/StaffRole.php', 'app/Models/StaffLog.php', 'app/Views/layouts/admin.php', 'app/Services/CampaignSender.php',
     'app/Controllers/LicenseServerController.php', 'app/Services/LicenseServer.php', 'app/Services/InstallationRules.php', 'app/Services/HostedLicense.php',
     'app/Models/LicenseToken.php', 'app/Models/Plan.php',
     'app/Controllers/BuyController.php', 'app/Controllers/RenewController.php', 'app/Controllers/PaystackWebhookController.php', 'app/Views/buy',
     'app/Services/PaymentService.php', 'app/Services/VendorMail.php', 'app/Services/LicenseNotices.php', 'cron/renewal_reminders.php', 'app/Services/PaymentRules.php', 'app/Services/PlatformStatus.php', 'app/Services/CouponRules.php', 'app/Models/Coupon.php', 'app/Services/PaystackClient.php',
     'tools', 'tests', 'dist', '.env', 'config/config.php', 'config/installed.lock', 'config/config.php.bak', 'storage/logs', 'storage/uploads',
-    'database/migrations/009_editions.sql',
     'app/Services/PlanTerms.php', 'app/Models/PlanTerm.php', 'app/Services/ReleaseRules.php', 'app/Models/Release.php', 'app/Controllers/DownloadController.php', 'storage/releases',
 ];
 
@@ -93,6 +92,10 @@ function neverShip(string $rel): bool
 }
 
 $files = listFiles($root);
+require_once $root . '/app/Services/Migrator.php';
+require_once $root . '/app/Services/SchemaSplit.php';
+use App\Services\SchemaSplit;
+$generatedSql = [];
 
 // ---- hosted package
 $hosted = $out . '/temail-hosted.zip';
@@ -116,7 +119,14 @@ foreach ($files as $rel) {
     if (vendorOnly($rel) || neverShip($rel) || $rel === 'app/edition.php') {
         continue;
     }
-    $z->addFile($root . '/' . $rel, 'temail/' . $rel);
+    if ($rel === 'database/schema.sql' || preg_match('#^database/migrations/[^/]+\.sql$#', $rel)) {
+        // The customer's database is not the vendor's: no plans, payments, tokens or staff tables.
+        $sql = $rel === 'database/schema.sql' ? SchemaSplit::customerSchema((string) file_get_contents($root . '/' . $rel)) : SchemaSplit::customerMigration((string) file_get_contents($root . '/' . $rel));
+        $generatedSql[$rel] = $sql;
+        $z->addFromString('temail/' . $rel, $sql);
+    } else {
+        $z->addFile($root . '/' . $rel, 'temail/' . $rel);
+    }
     $n++;
 }
 $editionPhp = "<?php\nreturn 'selfhosted';\n";
@@ -140,7 +150,7 @@ foreach ($files as $rel) { // the files added from disk, hashed from disk (a zip
     }
     foreach (\App\Services\IntegrityService::ROOTS as $rt) {
         if ($rel === $rt || str_starts_with($rel, $rt . '/')) {
-            $hashes[$rel] = hash_file('sha256', $root . '/' . $rel);
+            $hashes[$rel] = isset($generatedSql[$rel]) ? hash('sha256', $generatedSql[$rel]) : hash_file('sha256', $root . '/' . $rel);
             break;
         }
     }
@@ -171,6 +181,13 @@ for ($i = 0; $i < $zz->numFiles; $i++) {
     }
     if (!str_ends_with($name, '/') && $name !== 'temail/config/config.sample.php') {
         $c = (string) $zz->getFromIndex($i);
+        if (str_ends_with($name, '.sql')) {
+            foreach (SchemaSplit::VENDOR_TABLES as $t) {
+                if (preg_match('/\b(CREATE|ALTER|INSERT\s+(IGNORE\s+)?INTO|DROP)\s+(TABLE\s+)?(IF\s+(NOT\s+)?EXISTS\s+)?`?' . $t . '`?\b/i', $c) || str_contains($c, 'license_token_id')) {
+                    $bad[] = $name . " (touches the vendor table {$t})";
+                }
+            }
+        }
         foreach ($secretValues as $label => $val) {
             if (str_contains($c, $val)) {
                 $bad[] = $name . " (contains your {$label})";

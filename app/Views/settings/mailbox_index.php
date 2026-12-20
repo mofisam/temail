@@ -1,6 +1,6 @@
 <?php /** @var array $mailboxes */
 require __DIR__ . '/_tabs.php';
-$canManage = in_array(auth_user()['role'], ['owner', 'super_admin'], true);
+$canManage = auth_user()['role'] === 'owner';
 $purposes = ['inbox' => 'Inbox', 'bounces' => 'Bounce notices', 'both' => 'Inbox + bounces'];
 ?>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">

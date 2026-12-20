@@ -15,6 +15,11 @@ spl_autoload_register(static function (string $class): void {
     $file = ROOT_PATH . '/app/' . str_replace('\\', '/', substr($class, strlen($prefix))) . '.php';
     if (is_file($file)) {
         require $file;
+        return;
+    }
+    // Self-hosted copies do not ship some core classes; they arrive through the license API.
+    if (isset(\App\Services\CoreModule::PROVIDED[$class])) {
+        \App\Services\CoreModule::load($class);
     }
 });
 

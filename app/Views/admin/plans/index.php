@@ -31,6 +31,8 @@ $fields = function (array $p = [], array $extra = [], string $id = 'new'): void 
             <input class="form-control form-control-sm" name="max_team_members" type="number" min="0" value="<?= e($p['max_team_members'] ?? 1) ?>" required>
         </div>
     </div>
+    <div class="form-check mt-3"><input class="form-check-input" type="checkbox" name="allow_selfhost" value="1" id="sh-<?= e($id) ?>" <?= !empty($p['allow_selfhost']) ? 'checked' : '' ?>>
+        <label class="form-check-label" for="sh-<?= e($id) ?>">Can be self-hosted <span class="text-body-secondary small">(buyers may install it on their own domain; leave off to keep this plan on your servers only)</span></label></div>
     <div class="mt-3" id="terms-<?= e($id) ?>" data-repeat data-max="6">
         <div class="small fw-semibold">Other lengths and their prices <span class="text-body-secondary fw-normal">(optional)</span></div>
         <div class="form-text mb-2">The price and days above are the plan's main length. Add other lengths a buyer can choose, each with its own price, for example 365 days at a lower yearly price.</div>
@@ -60,7 +62,7 @@ $fields = function (array $p = [], array $extra = [], string $id = 'new'): void 
     <form class="card mb-3" method="post" action="<?= e(url('admin/plans/' . (int) $p['id'])) ?>">
         <?= csrf_field() ?>
         <div class="card-header d-flex justify-content-between align-items-center">
-            <span><?= e($p['name']) ?> <?= (int) $p['is_active'] === 1 ? '<span class="badge text-bg-success">Active</span>' : '<span class="badge text-bg-secondary">Disabled</span>' ?></span>
+            <span><?= e($p['name']) ?> <?= !empty($p['allow_selfhost']) ? '<span class="badge text-bg-info">Self-host OK</span>' : '<span class="badge text-bg-light border">Hosted only</span>' ?> <?= (int) $p['is_active'] === 1 ? '<span class="badge text-bg-success">Active</span>' : '<span class="badge text-bg-secondary">Disabled</span>' ?></span>
         </div>
         <div class="card-body"><?php $fields($p, $terms[(int) $p['id']] ?? [], (string) (int) $p['id']); ?></div>
         <div class="card-footer d-flex gap-2">

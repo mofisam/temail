@@ -57,8 +57,8 @@ echo '  ' . count($routes) . " routes checked\n";
 $unlicensed = [];
 foreach ($routes as $r) {
     $mw = array_map(static fn($m) => basename(str_replace('\\', '/', $m)), $r['middleware']);
-    $public = preg_match('#^\#\^/(install|login|login/2fa|forgot-password|reset-password|register|logout|license|license/activate|license/renew|license/upgrade)?\$\##', $r['regex']);
-    $isAdmin = in_array('AdminMiddleware', $mw, true);
+    $public = preg_match('#^\#\^/(install|login|login/2fa|admin/login|admin/login/2fa|forgot-password|reset-password|register|logout|license|license/activate|license/renew|license/upgrade)?\$\##', $r['regex']);
+    $isAdmin = in_array('StaffMiddleware', $mw, true);
     $tracking = (bool) preg_match('#^\#\^/(t/(o|c)|u|f|api|buy|pay|download|invite|renew|reset-password)/#', $r['regex']) || in_array($r['regex'], ['#^/buy$#', '#^/renew$#'], true);
     if (!$public && !$tracking && !$isAdmin && !in_array('LicenseMiddleware', $mw, true) && $r['regex'] !== '#^/$#') {
         $unlicensed[] = $r['method'] . ' ' . $r['regex'];
@@ -70,6 +70,20 @@ if ($unlicensed) {
 } else {
     echo "  ok   every app route sits behind the license check\n";
 }
+
+// ---- vendor admin: every page is behind staff sign-in and maps to a permission; none still uses the customer login
+$bad = [];
+foreach ($routes as $r) {
+    if (!preg_match('#^\#\^/admin#', $r['regex'])) { continue; }
+    $mw = array_map(static fn($m) => basename(str_replace('\\', '/', $m)), $r['middleware']);
+    $login = preg_match('#^\#\^/admin/login(/2fa)?\$#', $r['regex']);
+    if (in_array('AuthMiddleware', $mw, true) || in_array('LicenseMiddleware', $mw, true)) { $bad[] = 'customer middleware on ' . $r['regex']; }
+    if (!$login && !in_array('StaffMiddleware', $mw, true)) { $bad[] = 'no staff check on ' . $r['regex']; }
+    $sample = preg_replace('/\(\?P<\w+>[^)]*\)/', '5', trim($r['regex'], '#^$'));
+    $sample = str_replace('\\', '', $sample);
+    if (!$login && \App\Services\StaffRules::permissionFor($r['method'], $sample) === '!') { $bad[] = 'no permission mapped for ' . $r['method'] . ' ' . $sample; }
+}
+if ($bad) { $fail++; echo '  FAIL admin routes: ' . implode('; ', $bad) . "\n"; } else { echo "  ok   every admin route needs staff sign-in and has a permission\n"; }
 
 // ---- the self-hosted edition must not expose any vendor route
 \App\Core\Edition::force('selfhosted');

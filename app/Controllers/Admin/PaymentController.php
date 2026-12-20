@@ -3,14 +3,14 @@ declare(strict_types=1);
 
 namespace App\Controllers\Admin;
 
-use App\Core\Controller;
+use App\Core\AdminController;
 use App\Core\Database;
 use App\Core\Request;
 use App\Services\PaymentRules;
 use App\Services\PaystackClient;
 
 /** Admin → Payments: every Paystack checkout, and the webhook address to give Paystack. */
-final class PaymentController extends Controller
+final class PaymentController extends AdminController
 {
     public function index(): void
     {

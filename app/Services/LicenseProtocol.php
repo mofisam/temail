@@ -42,7 +42,16 @@ final class LicenseProtocol
         }
         $ver = substr(preg_replace('/[^0-9A-Za-z.\-]/', '', (string) ($in['app_version'] ?? '')) ?? '', 0, 20);
         return [['token' => $token, 'token_hash' => LicenseService::hash($token), 'domain' => $domain, 'instance_id' => $instance, 'nonce' => $nonce, 'app_version' => $ver,
-                 'integrity' => self::parseIntegrity($in['integrity'] ?? null)], null];
+                 'integrity' => self::parseIntegrity($in['integrity'] ?? null), 'owner' => self::parseOwner($in['owner'] ?? null)], null];
+    }
+
+    /** Who the copy says installed it. Untrusted text: cleaned and capped. @return array{name:?string,email:?string,company:?string} */
+    public static function parseOwner(mixed $in): array
+    {
+        $clean = static fn($v, int $max): ?string => ($s = trim(mb_substr((string) preg_replace('/[\x00-\x1F\x7F]/u', ' ', is_scalar($v) ? (string) $v : ''), 0, $max))) !== '' ? $s : null;
+        $a = is_array($in) ? $in : [];
+        $email = $clean($a['email'] ?? '', 190);
+        return ['name' => $clean($a['name'] ?? '', 120), 'email' => $email !== null && filter_var($email, FILTER_VALIDATE_EMAIL) ? strtolower($email) : null, 'company' => $clean($a['company'] ?? '', 120)];
     }
 
     public const INTEGRITY_STATES = ['ok', 'modified', 'no_manifest', 'bad_signature', 'unreadable', 'unreported'];
@@ -134,6 +143,9 @@ final class LicenseProtocol
             return ['status' => 'active', 'message' => 'License active.', 'touch' => true] + $r;
         }
         // activate
+        if ($mine === null && array_key_exists('plan_allow_selfhost', $token) && (int) $token['plan_allow_selfhost'] !== 1) {
+            return ['status' => 'plan_hosted_only', 'message' => 'This plan runs on the vendor\'s servers only and cannot be installed on your own domain. Contact the vendor.'] + $r;
+        }
         if ($mine !== null) {
             return ['status' => 'active', 'message' => 'License active.', 'touch' => true, 'start' => $status === 'unused'] + $r;
         }
@@ -151,7 +163,7 @@ final class LicenseProtocol
      * @param ?array<string,mixed> $token license_tokens row
      * @return array<string,mixed>
      */
-    public static function payload(string $status, string $message, array $req, ?array $plan, ?array $token, int $now): array
+    public static function payload(string $status, string $message, array $req, ?array $plan, ?array $token, int $now, ?array $module = null): array
     {
         $p = [
             'v' => self::VERSION, 'status' => $status, 'message' => $message,
@@ -164,6 +176,10 @@ final class LicenseProtocol
             $p['plan'] = [];
             foreach (self::PLAN_KEYS as $k) {
                 $p['plan'][$k] = $k === 'name' ? (string) ($plan[$k] ?? '') : (int) ($plan[$k] ?? 0);
+            }
+            if ($module !== null) { // key and version of the API-delivered core code
+                $p['mk'] = $module['key'];
+                $p['mv'] = $module['version'];
             }
             if ($token['expires_at'] !== null) {
                 $p['valid_until'] = min($p['valid_until'], (int) strtotime($token['expires_at'] . ' UTC'));

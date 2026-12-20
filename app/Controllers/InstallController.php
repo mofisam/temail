@@ -56,7 +56,7 @@ final class InstallController extends Controller
         if (mb_strlen($f['admin_name']) < 2 || !filter_var($f['admin_email'], FILTER_VALIDATE_EMAIL)) {
             $fail('Enter the admin\'s name and a valid email address.');
         }
-        if (($pe = Auth::passwordError($adminPass)) !== null) {
+        if (($pe = Edition::selfHosted() ? Auth::passwordError($adminPass) : \App\Services\StaffRules::passwordError($adminPass)) !== null) {
             $fail($pe);
         }
         if (!in_array($f['timezone'], timezone_identifiers_list(), true)) {
@@ -90,12 +90,22 @@ final class InstallController extends Controller
             } while ($db->more_results() && $db->next_result());
 
             $hash = Auth::hashPassword($adminPass);
-            $stmt = $db->prepare(
-                'INSERT INTO users (name, email, password_hash, role, status, timezone, email_verified_at)
-                 VALUES (?, ?, ?, ?, \'active\', ?, UTC_TIMESTAMP())'
-            );
-            $role = Edition::selfHosted() ? 'owner' : 'super_admin'; // a customer's copy has an owner, not a vendor admin
-            $stmt->bind_param('sssss', $f['admin_name'], $f['admin_email'], $hash, $role, $f['timezone']);
+            if (Edition::selfHosted()) {
+                // A customer's copy has one owner account (the person who installed it).
+                $stmt = $db->prepare(
+                    'INSERT INTO users (name, company, email, password_hash, role, status, timezone, email_verified_at)
+                     VALUES (?, ?, ?, ?, \'owner\', \'active\', ?, UTC_TIMESTAMP())'
+                );
+                $company = mb_substr(trim((string) ($_POST['admin_company'] ?? '')), 0, 120) ?: null;
+                $stmt->bind_param('sssss', $f['admin_name'], $company, $f['admin_email'], $hash, $f['timezone']);
+            } else {
+                // The vendor's site: the first person is a Founder in the staff table, never in the customer table.
+                $stmt = $db->prepare(
+                    'INSERT INTO staff (name, email, password_hash, role_id, status, must_change_password)
+                     VALUES (?, ?, ?, (SELECT id FROM staff_roles WHERE is_founder = 1 LIMIT 1), \'active\', 0)'
+                );
+                $stmt->bind_param('sss', $f['admin_name'], $f['admin_email'], $hash);
+            }
             $stmt->execute();
             $stmt->close();
 
@@ -153,7 +163,7 @@ final class InstallController extends Controller
         file_put_contents(ROOT_PATH . '/config/installed.lock', gmdate('c'));
 
         flash('success', 'Installation complete. Sign in with the admin account you just created.');
-        redirect('login');
+        redirect(Edition::selfHosted() ? 'login' : 'admin/login');
     }
 
     /** @return array<int, array{label:string, ok:bool, required:bool}> */

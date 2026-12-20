@@ -22,7 +22,7 @@ final class DashboardController extends Controller
             'lic'   => LicenseService::current($user),
             'upgradeUrl' => \App\Core\Edition::selfHosted() ? url('license') : url('license/upgrade'),
         ];
-        if ($user['role'] !== 'super_admin') {
+        {
             $aid = Account::id();
             $db = \App\Core\Database::conn();
             $data['counts'] = [
@@ -94,10 +94,6 @@ final class DashboardController extends Controller
                 'templates' => (int) $db->value('SELECT COUNT(*) FROM templates WHERE user_id = ?', [$aid]) > 0,
                 'campaign'  => $data['counts']['campaigns'] > 0,
             ];
-        }
-        if ($user['role'] === 'super_admin') {
-            $data['tokenCounts'] = LicenseToken::statusCounts();
-            $data['userCount'] = User::count();
         }
         $this->view('dashboard/index', $data);
     }

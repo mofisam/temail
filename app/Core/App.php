@@ -32,6 +32,9 @@ final class App
             header('X-Frame-Options: SAMEORIGIN');
             header("Content-Security-Policy: frame-ancestors 'self'");
         }
+        if ($path === '/admin' || str_starts_with($path, '/admin/')) { // vendor admin pages are never cached or kept in history
+            header('Cache-Control: no-store');
+        }
         header('X-Content-Type-Options: nosniff');
         header('Referrer-Policy: strict-origin-when-cross-origin');
         header('Permissions-Policy: camera=(), microphone=(), geolocation=()');

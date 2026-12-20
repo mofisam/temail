@@ -26,6 +26,15 @@ final class PaymentRules
     }
 
     /** Validate the checkout form. @return array{0:?array{name:string,email:string,edition:string},1:?string} */
+    /** May this plan be sold for the chosen edition? Only plans marked "can be self-hosted" are sold for a customer's own domain. */
+    public static function editionError(array $plan, string $edition): ?string
+    {
+        if ($edition === 'selfhosted' && (int) ($plan['allow_selfhost'] ?? 0) !== 1) {
+            return 'The ' . ($plan['name'] ?? 'chosen') . ' plan runs on Temail\'s servers only. Choose a plan that can be installed on your own domain, or pick the hosted option.';
+        }
+        return null;
+    }
+
     public static function parseCheckout(string $name, string $email, string $edition): array
     {
         $name = trim(preg_replace('/\s+/', ' ', $name) ?? '');

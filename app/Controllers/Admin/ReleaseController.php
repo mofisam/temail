@@ -3,16 +3,16 @@ declare(strict_types=1);
 
 namespace App\Controllers\Admin;
 
-use App\Core\Controller;
+use App\Core\AdminController;
 use App\Core\Request;
-use App\Models\ActivityLog;
+use App\Models\StaffLog;
 use App\Models\Release;
 use App\Services\Auth;
 use App\Services\Crypto;
 use App\Services\ReleaseRules;
 
 /** HOSTED EDITION ONLY. Upload the self-hosted package that buyers download. */
-final class ReleaseController extends Controller
+final class ReleaseController extends AdminController
 {
     public function index(): void
     {
@@ -73,12 +73,12 @@ final class ReleaseController extends Controller
         }
         $id = Release::insert([
             'version' => $version, 'notes' => $notes !== '' ? $notes : null, 'file_name' => $name, 'size_bytes' => $size,
-            'sha256' => hash_file('sha256', $dir . '/' . $name), 'is_current' => 0, 'uploaded_by' => (int) Auth::user()['id'],
+            'sha256' => hash_file('sha256', $dir . '/' . $name), 'is_current' => 0, 'uploaded_by' => (int) $this->staff()['id'],
         ]);
         if (!Release::current() || Request::post('make_current')) {
             Release::makeCurrent($id);
         }
-        ActivityLog::log((int) Auth::user()['id'], 'release.upload', 'release', $id, $version);
+        StaffLog::log($this->staff(), 'release.upload', 'release', $id, $version);
         flash('success', 'Version ' . $version . ' uploaded.' . (Release::current()['id'] == $id ? ' Buyers get this version now.' : ''));
         redirect('admin/releases');
     }
@@ -114,7 +114,7 @@ final class ReleaseController extends Controller
             @unlink($p);
         }
         Release::delete($id);
-        ActivityLog::log((int) Auth::user()['id'], 'release.delete', 'release', $id, $r['version']);
+        StaffLog::log($this->staff(), 'release.delete', 'release', $id, $r['version']);
         flash('success', 'Version ' . $r['version'] . ' deleted.');
         redirect('admin/releases');
     }

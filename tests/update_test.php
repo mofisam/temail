@@ -41,7 +41,7 @@ foreach ($files as $f) {
     $sqls = M::splitStatements((string) file_get_contents(ROOT_PATH . '/database/migrations/' . $f));
     $okShape = $sqls !== [];
     foreach ($sqls as $s) {
-        if (!preg_match('/^(ALTER TABLE|CREATE TABLE|CREATE INDEX|DROP INDEX)\b/i', $s)) {
+        if (!preg_match('/^(ALTER TABLE|CREATE TABLE|CREATE INDEX|DROP INDEX|INSERT IGNORE INTO staff(_roles)?\b|DELETE FROM users WHERE role = \'super_admin\'|UPDATE plans SET allow_selfhost)/i', $s)) {
             $okShape = false;
         }
     }

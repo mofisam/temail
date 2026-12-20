@@ -210,10 +210,6 @@ final class HostedLicense
         $domain = self::currentDomain();
         $base = ['valid' => false, 'reason' => '', 'token' => null, 'plan' => null, 'days_left' => null, 'domain' => $domain, 'admin' => false];
 
-        if ($user['role'] === 'super_admin') {
-            return ['valid' => true, 'admin' => true] + $base;
-        }
-
         $owner = $user;
         if ($user['owner_id'] !== null) {
             $owner = User::find((int) $user['owner_id']);

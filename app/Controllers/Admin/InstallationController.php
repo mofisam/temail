@@ -3,13 +3,13 @@ declare(strict_types=1);
 
 namespace App\Controllers\Admin;
 
-use App\Core\Controller;
+use App\Core\AdminController;
 use App\Core\Database;
 use App\Core\Request;
 use App\Services\InstallationRules;
 
 /** Admin → Installations: every self-hosted copy that has activated a token, and when it last checked in. */
-final class InstallationController extends Controller
+final class InstallationController extends AdminController
 {
     public function index(): void
     {
@@ -18,12 +18,12 @@ final class InstallationController extends Controller
         $where = "t.edition = 'selfhosted'";
         $params = [];
         if ($q !== '') {
-            $where .= ' AND (a.domain LIKE ? OR t.issued_to LIKE ? OR t.token_hint LIKE ?)';
+            $where .= ' AND (a.domain LIKE ? OR t.issued_to LIKE ? OR t.token_hint LIKE ? OR a.owner_name LIKE ? OR a.owner_email LIKE ? OR a.owner_company LIKE ?)';
             $like = '%' . addcslashes($q, '%_\\') . '%';
-            $params = [$like, $like, $like];
+            $params = [$like, $like, $like, $like, $like, $like];
         }
         $rows = Database::conn()->all(
-            "SELECT a.id, a.domain, a.app_version, a.integrity_status, a.integrity_detail, a.ip_address, a.last_check_at, a.created_at, a.is_active,
+            "SELECT a.id, a.domain, a.app_version, a.integrity_status, a.integrity_detail, a.ip_address, a.last_check_at, a.created_at, a.is_active, a.owner_name, a.owner_email, a.owner_company,
                     t.id AS token_id, t.token_hint, t.status AS token_status, t.issued_to, t.expires_at, p.name AS plan_name
                FROM license_activations a
                JOIN license_tokens t ON t.id = a.token_id

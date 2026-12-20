@@ -30,7 +30,7 @@ $tabs = ['' => 'All', 'online' => 'Online', 'quiet' => 'Quiet', 'lapsed' => 'Loc
         <?php foreach ($rows as $r): $h = $r['health']; ?>
             <tr>
                 <td class="fw-semibold"><?= e($r['domain']) ?><div class="small text-body-secondary">since <?= e(human_date($r['created_at'], $tz, 'd M Y')) ?></div></td>
-                <td><?= e($r['issued_to'] ?: '—') ?><div class="small text-body-secondary font-monospace">••••<?= e($r['token_hint']) ?></div></td>
+                <td><?php if (!empty($r['owner_name'])): ?><strong><?= e($r['owner_name']) ?></strong><?= !empty($r['owner_company']) ? ' · ' . e($r['owner_company']) : '' ?><div class="small text-body-secondary"><?= e($r['owner_email'] ?? '') ?></div><?php else: ?><?= e($r['issued_to'] ?: '—') ?><?php endif; ?><div class="small text-body-secondary font-monospace">••••<?= e($r['token_hint']) ?></div></td>
                 <td><?= e($r['plan_name'] ?? '—') ?><?php if ($r['expires_at']): ?><div class="small text-body-secondary">until <?= e(human_date($r['expires_at'], $tz, 'd M Y')) ?></div><?php endif; ?></td>
                 <td class="small"><?= e($r['app_version'] ?: '—') ?></td>
                 <td class="small"><?= $r['last_check_at'] ? e(human_date($r['last_check_at'], $tz)) : 'never' ?><div class="text-body-secondary"><?= e($r['ip_address'] ?: '') ?></div></td>

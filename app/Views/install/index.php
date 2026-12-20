@@ -33,10 +33,15 @@ foreach ($checks as $c) { if (!$c['ok'] && $c['required']) { $blocked = true; } 
                     <input class="form-control" type="password" name="db_pass" autocomplete="new-password"></div>
             </div>
 
-            <h3 class="h6"><?= $selfHosted ? 'Your account (the owner)' : 'Super admin (you)' ?></h3>
+            <h3 class="h6"><?= $selfHosted ? 'Your account (the owner)' : 'Founder (you, the vendor)' ?></h3>
             <div class="row g-2 mb-3">
                 <div class="col-12"><label class="form-label small mb-0">Name</label>
                     <input class="form-control" name="admin_name" value="<?= old('admin_name') ?>" required></div>
+                <?php if ($selfHosted): ?>
+                <div class="col-12"><label class="form-label small mb-0">Company name <span class="text-body-secondary">(optional)</span></label>
+                    <input class="form-control" name="admin_company" value="<?= old('admin_company') ?>" maxlength="120"></div>
+                <div class="col-12 small text-body-secondary">Your name, email and company are shared with the vendor together with your license, so they know who runs this copy and can support you.</div>
+                <?php endif; ?>
                 <div class="col-12"><label class="form-label small mb-0">Email</label>
                     <input class="form-control" type="email" name="admin_email" value="<?= old('admin_email') ?>" required></div>
                 <div class="col-12"><label class="form-label small mb-0">Password</label>

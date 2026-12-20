@@ -3,10 +3,10 @@ declare(strict_types=1);
 
 namespace App\Controllers\Admin;
 
-use App\Core\Controller;
+use App\Core\AdminController;
 use App\Core\Database;
 use App\Core\Request;
-use App\Models\ActivityLog;
+use App\Models\StaffLog;
 use App\Models\Coupon;
 use App\Models\Plan;
 use App\Services\Auth;
@@ -14,7 +14,7 @@ use App\Services\CouponRules;
 use App\Services\PaystackClient;
 
 /** HOSTED EDITION ONLY. Discount codes buyers type at checkout. */
-final class CouponController extends Controller
+final class CouponController extends AdminController
 {
     public function index(): void
     {
@@ -36,7 +36,7 @@ final class CouponController extends Controller
             $this->back('admin/coupons', ['code' => $data['code']]);
         }
         $id = Coupon::insert($data);
-        ActivityLog::log((int) Auth::user()['id'], 'coupon.create', 'coupon', $id, $data['code']);
+        StaffLog::log($this->staff(), 'coupon.create', 'coupon', $id, $data['code']);
         flash('success', 'Coupon ' . $data['code'] . ' created.');
         redirect('admin/coupons');
     }
@@ -56,7 +56,7 @@ final class CouponController extends Controller
             redirect('admin/coupons');
         }
         Coupon::delete($id);
-        ActivityLog::log((int) Auth::user()['id'], 'coupon.delete', 'coupon', $id, $c['code']);
+        StaffLog::log($this->staff(), 'coupon.delete', 'coupon', $id, $c['code']);
         flash('success', 'Coupon deleted.');
         redirect('admin/coupons');
     }

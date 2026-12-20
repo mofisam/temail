@@ -251,3 +251,23 @@
         });
     });
 })();
+
+
+// Buy page: plans that are "hosted only" cannot be picked while "On my own domain" is chosen
+(function () {
+    var radios = document.querySelectorAll('input[name="edition"]');
+    var plans = document.querySelectorAll('input[name="plan_id"][data-selfhost]');
+    if (!radios.length || !plans.length) { return; }
+    function apply() {
+        var self = document.querySelector('input[name="edition"][value="selfhosted"]');
+        var on = self && self.checked;
+        plans.forEach(function (p) {
+            var no = on && p.getAttribute('data-selfhost') === '0';
+            p.disabled = no;
+            if (no && p.checked) { p.checked = false; }
+            var lab = p.closest('label'); if (lab) { lab.style.opacity = no ? '.5' : ''; }
+        });
+    }
+    radios.forEach(function (r) { r.addEventListener('change', apply); });
+    apply();
+})();

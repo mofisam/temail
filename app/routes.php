@@ -1,7 +1,14 @@
 <?php
 declare(strict_types=1);
 
+use App\Controllers\Admin\AuditController;
+use App\Controllers\Admin\HomeController as AdminHomeController;
 use App\Controllers\Admin\InstallationController;
+use App\Controllers\Admin\RoleController;
+use App\Controllers\Admin\StaffController;
+use App\Controllers\Admin\StaffSecurityController;
+use App\Controllers\StaffAuthController;
+use App\Middleware\StaffMiddleware;
 use App\Controllers\Admin\ReleaseController;
 use App\Controllers\DownloadController;
 use App\Controllers\Admin\PaymentController;
@@ -49,7 +56,6 @@ use App\Core\Config;
 use App\Core\Edition;
 use App\Controllers\LicenseServerController;
 use App\Core\Router;
-use App\Middleware\AdminMiddleware;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\GuestMiddleware;
 use App\Middleware\LicenseMiddleware;
@@ -65,7 +71,7 @@ return static function (Router $r): void {
     $guest   = [GuestMiddleware::class];
     $auth    = [AuthMiddleware::class];
     $licensed = [AuthMiddleware::class, LicenseMiddleware::class];
-    $admin   = [AuthMiddleware::class, AdminMiddleware::class];
+    $admin   = [StaffMiddleware::class]; // vendor staff only; separate table and session from customers (hosted edition)
 
     $r->get('/', [AuthController::class, 'home']);
 
@@ -283,6 +289,26 @@ return static function (Router $r): void {
 
     // Vendor admin (hosted edition only; removed from the customer package)
     if (!$selfHosted) {
+        $r->get('/admin/login', [StaffAuthController::class, 'showLogin']);
+        $r->post('/admin/login', [StaffAuthController::class, 'login']);
+        $r->get('/admin/login/2fa', [StaffAuthController::class, 'showMfa']);
+        $r->post('/admin/login/2fa', [StaffAuthController::class, 'mfa']);
+        $r->post('/admin/logout', [StaffAuthController::class, 'logout'], $admin);
+        $r->get('/admin', [AdminHomeController::class, 'index'], $admin);
+        $r->get('/admin/security', [StaffSecurityController::class, 'index'], $admin);
+        $r->post('/admin/security/password', [StaffSecurityController::class, 'password'], $admin);
+        $r->post('/admin/security/2fa/start', [StaffSecurityController::class, 'start'], $admin);
+        $r->post('/admin/security/2fa/enable', [StaffSecurityController::class, 'enable'], $admin);
+        $r->post('/admin/security/signout-others', [StaffSecurityController::class, 'signOutOthers'], $admin);
+        $r->get('/admin/staff', [StaffController::class, 'index'], $admin);
+        $r->post('/admin/staff', [StaffController::class, 'store'], $admin);
+        $r->post('/admin/staff/{id}', [StaffController::class, 'update'], $admin);
+        $r->post('/admin/staff/{id}/reset-password', [StaffController::class, 'resetPassword'], $admin);
+        $r->post('/admin/staff/{id}/reset-2fa', [StaffController::class, 'resetTwoFactor'], $admin);
+        $r->post('/admin/roles', [RoleController::class, 'store'], $admin);
+        $r->post('/admin/roles/{id}', [RoleController::class, 'update'], $admin);
+        $r->post('/admin/roles/{id}/delete', [RoleController::class, 'destroy'], $admin);
+        $r->get('/admin/audit', [AuditController::class, 'index'], $admin);
         $r->get('/admin/tokens', [TokenController::class, 'index'], $admin);
         $r->get('/admin/tokens/create', [TokenController::class, 'create'], $admin);
         $r->post('/admin/tokens', [TokenController::class, 'store'], $admin);

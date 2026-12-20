@@ -29,6 +29,15 @@ foreach (['loaded' => true, 'user' => $user] as $prop => $val) {
     $p->setValue(null, $val);
 }
 
+// ... and a Founder for the staff screens
+$staffMe = ['id' => 1, 'name' => 'Founder One', 'email' => 'f@temail.com', 'status' => 'active', 'role_name' => 'Founder', 'is_founder' => 1, 'perms' => ['*'], 'must_change_password' => 0, 'totp_secret_enc' => 'x', 'password_hash' => 'x', 'recovery_codes_json' => '[]'];
+$sref = new ReflectionClass(\App\Services\StaffAuth::class);
+foreach (['loaded' => true, 'staff' => $staffMe] as $prop => $val) {
+    $p = $sref->getProperty($prop);
+    $p->setAccessible(true);
+    $p->setValue(null, $val);
+}
+
 $fail = 0;
 function render(string $name, string $view, array $data, string $layout, array $expect = []): void
 {
@@ -65,7 +74,7 @@ echo "Layouts and auth pages\n";
 render('login', 'auth/login', ['title' => 'Sign in', 'canRegister' => true], 'layouts/auth', ['Sign in', 'name="_csrf"', 'Forgot password?', 'forgot-password']);
 render('register', 'auth/register', ['title' => 'Create'], 'layouts/auth', ['TM-XXXXX']);
 render('error 404', 'errors/error', ['title' => 'x', 'code' => 404, 'message' => 'm'], 'layouts/auth', ['404']);
-render('install', 'install/index', ['title' => 'Install', 'host' => 'a.com', 'selfHosted' => false, 'checks' => [['label' => 'PHP', 'ok' => true, 'required' => true]]], 'layouts/auth', ['Install', 'Super admin']);
+render('install', 'install/index', ['title' => 'Install', 'host' => 'a.com', 'selfHosted' => false, 'checks' => [['label' => 'PHP', 'ok' => true, 'required' => true]]], 'layouts/auth', ['Install', 'Founder']);
 render('install (self-hosted)', 'install/index', ['title' => 'Install', 'host' => 'a.com', 'selfHosted' => true, 'checks' => [['label' => 'PHP', 'ok' => true, 'required' => true]]], 'layouts/auth', ['Your account (the owner)']);
 render('dashboard (customer)', 'dashboard/index', ['title' => 'D', 'user' => $user, 'lic' => $lic, 'counts' => ['contacts' => 5, 'campaigns' => 2, 'sent' => 100, 'queued' => 1],
     'flow' => ['attempted' => 200, 'delivered' => 190, 'opened' => 80, 'clicked' => 20, 'bounced' => 10, 'unsubscribed' => 2],
@@ -81,13 +90,13 @@ $tok = ['id' => 1, 'token_hint' => 'ABCDE', 'plan_name' => 'Starter', 'issued_to
     'domains' => 'a.com', 'active_domains' => 1, 'max_activations' => 1, 'expires_at' => $now];
 render('admin tokens', 'admin/tokens/index', ['title' => 'T', 'tokens' => [$tok], 'newTokens' => ['MF-AAAAA-BBBBB-CCCCC-DDDDD'], 'status' => '', 'search' => '',
     'counts' => ['unused' => 1, 'active' => 1, 'suspended' => 0, 'revoked' => 0, 'expired' => 0]], 'layouts/app', ['MF-AAAAA-BBBBB-CCCCC-DDDDD', 'Suspend']);
-render('admin token create', 'admin/tokens/create', ['title' => 'G', 'plans' => [$plan]], 'layouts/app', ['Generate', 'self-hosted']);
+render('admin token create', 'admin/tokens/create', ['title' => 'G', 'plans' => [$plan]], 'layouts/admin', ['Generate', 'self-hosted']);
 render('admin users', 'admin/users/index', ['title' => 'U', 'me' => $user, 'users' => [['id' => 7, 'name' => 'Bob', 'email' => 'b@x.co', 'role' => 'owner', 'status' => 'active',
     'owner_id' => null, 'company' => 'Green Agric', 'team_count' => 2, 'owner_name' => null, 'owner_company' => null, 'last_login_at' => $now, 'token_hint' => 'ABCDE', 'token_status' => 'active', 'expires_at' => null, 'plan_name' => 'Starter'],
     ['id' => 8, 'name' => 'Eve', 'email' => 'e@x.co', 'role' => 'member', 'status' => 'active', 'owner_id' => 7, 'company' => null, 'team_count' => 0, 'owner_name' => 'Bob', 'owner_company' => 'Green Agric',
     'last_login_at' => $now, 'token_hint' => 'ABCDE', 'token_status' => 'active', 'expires_at' => null, 'plan_name' => 'Starter']]], 'layouts/app', ['Suspend', 'Green Agric', '2 team members', 'Team of Bob', 'Company']);
-render('admin plans', 'admin/plans/index', ['title' => 'P', 'plans' => [$plan], 'terms' => []], 'layouts/app', ['New plan', 'Other lengths and their prices', 'term_days[]', 'Add another length']);
-render('admin plans (with year price)', 'admin/plans/index', ['title' => 'P', 'plans' => [$plan], 'terms' => [(int) $plan['id'] => [['days' => 365, 'price' => '150000.00']]]], 'layouts/app', ['value="365"', 'value="150000.00"']);
+render('admin plans', 'admin/plans/index', ['title' => 'P', 'plans' => [$plan], 'terms' => []], 'layouts/admin', ['New plan', 'Other lengths and their prices', 'term_days[]', 'Add another length']);
+render('admin plans (with year price)', 'admin/plans/index', ['title' => 'P', 'plans' => [$plan], 'terms' => [(int) $plan['id'] => [['days' => 365, 'price' => '150000.00']]]], 'layouts/admin', ['value="365"', 'value="150000.00"']);
 
 echo "Settings\n";
 render('settings profile', 'settings/profile', ['title' => 'S', 'tab' => 'profile', 'user' => $user, 'zones' => ['Africa/Lagos', 'UTC']], 'layouts/app', ['Change password']);
@@ -108,7 +117,7 @@ render('license (hosted)', 'license/index', ['title' => 'L', 'lic' => ['valid' =
 render('admin installations', 'admin/installations/index', ['title' => 'I', 'q' => '', 'state' => '', 'counts' => ['online' => 1, 'quiet' => 0, 'lapsed' => 0, 'blocked' => 0, 'never' => 0, 'released' => 0],
     'rows' => [['id' => 1, 'domain' => 'shop.<x>.com', 'app_version' => '1.0', 'integrity_status' => 'modified', 'integrity_detail' => '1 file(s): app/a.php', 'ip_address' => '1.2.3.4', 'last_check_at' => '2026-12-01 10:00:00', 'created_at' => '2026-11-01 10:00:00', 'is_active' => 1, 'token_id' => 2, 'token_hint' => 'ABCDE', 'token_status' => 'active', 'issued_to' => 'Ada & Co', 'expires_at' => null, 'plan_name' => 'Pro',
         'health' => ['state' => 'online', 'label' => 'Online', 'class' => 'success', 'detail' => 'ok']]]], 'layouts/app', ['shop.&lt;x&gt;.com', 'Ada &amp; Co', 'Online', 'Modified', 'Strict mode']);
-render('admin installations (empty)', 'admin/installations/index', ['title' => 'I', 'q' => '', 'state' => '', 'counts' => [], 'rows' => []], 'layouts/app', ['No installations here yet']);
+render('admin installations (empty)', 'admin/installations/index', ['title' => 'I', 'q' => '', 'state' => '', 'counts' => [], 'rows' => []], 'layouts/admin', ['No installations here yet']);
 render('updates (pending)', 'settings/updates', ['title' => 'S', 'tab' => 'updates', 'version' => '1.2.0', 'pending' => ['010_x.sql'], 'history' => [['filename' => '009_editions.sql', 'applied_at' => '2026-12-01 10:00:00']]], 'layouts/app', ['Temail 1.2.0', 'Update database (1)', '010_x.sql', '009_editions.sql']);
 render('updates (current)', 'settings/updates', ['title' => 'S', 'tab' => 'updates', 'version' => '1.0.0', 'pending' => [], 'history' => []], 'layouts/app', ['Database is up to date']);
 render('mailbox form (new)', 'settings/mailbox_form', ['title' => 'S', 'tab' => 'mailboxes', 'm' => null, 'smtp' => [$smtp]], 'layouts/app', ['Reply from', "Trust this server's certificate"]);
@@ -219,9 +228,9 @@ render('receipt paid', 'buy/receipt', ['title' => 'R', 'wide' => true, 'p' => $p
 render('receipt pending', 'buy/receipt', ['title' => 'R', 'wide' => true, 'p' => $pay, 'state' => 'pending', 'message' => 'Waiting', 'token' => null, 'plan' => $plan1, 'receiptUrl' => 'x'], 'layouts/auth', ['Confirming your payment']);
 render('receipt failed', 'buy/receipt', ['title' => 'R', 'wide' => true, 'p' => $pay, 'state' => 'failed', 'message' => 'No', 'token' => null, 'plan' => $plan1, 'receiptUrl' => 'x'], 'layouts/auth', ['Payment not completed', 'TM-261202-ABCDEF123456']);
 $payRow = $pay + ['plan_name' => 'Starter', 'amount_minor' => 1500000, 'currency' => 'NGN', 'status' => 'paid', 'created_at' => $now, 'token_hint' => 'DDDDD', 'token_status' => 'unused', 'refunded_at' => null, 'token_enc' => 'x', 'renews_token_id' => null, 'upgrade_token_id' => null, 'discount_minor' => 0, 'coupon_id' => null, 'emailed_at' => null];
-render('admin payments', 'admin/payments/index', ['title' => 'P', 'rows' => [$payRow], 'status' => '', 'sum' => [['currency' => 'NGN', 'total' => 1500000, 'n' => 1]], 'configured' => true, 'testMode' => true, 'webhook' => 'https://temail.com/api/paystack/webhook', 'currency' => 'NGN'], 'layouts/app', ['Test mode', 'api/paystack/webhook', '₦15,000', 'Receipt link']);
-render('admin payments (refunded)', 'admin/payments/index', ['title' => 'P', 'rows' => [['status' => 'refunded', 'refunded_at' => $now] + $payRow], 'status' => 'refunded', 'sum' => [], 'configured' => true, 'testMode' => false, 'webhook' => 'x', 'currency' => 'NGN'], 'layouts/app', ['Refunded']);
-render('admin payments (empty, not configured)', 'admin/payments/index', ['title' => 'P', 'rows' => [], 'status' => '', 'sum' => [], 'configured' => false, 'testMode' => false, 'webhook' => 'x', 'currency' => 'NGN'], 'layouts/app', ['Paystack is not set up', 'No payments yet']);
+render('admin payments', 'admin/payments/index', ['title' => 'P', 'rows' => [$payRow], 'status' => '', 'sum' => [['currency' => 'NGN', 'total' => 1500000, 'n' => 1]], 'configured' => true, 'testMode' => true, 'webhook' => 'https://temail.com/api/paystack/webhook', 'currency' => 'NGN'], 'layouts/admin', ['Test mode', 'api/paystack/webhook', '₦15,000', 'Receipt link']);
+render('admin payments (refunded)', 'admin/payments/index', ['title' => 'P', 'rows' => [['status' => 'refunded', 'refunded_at' => $now] + $payRow], 'status' => 'refunded', 'sum' => [], 'configured' => true, 'testMode' => false, 'webhook' => 'x', 'currency' => 'NGN'], 'layouts/admin', ['Refunded']);
+render('admin payments (empty, not configured)', 'admin/payments/index', ['title' => 'P', 'rows' => [], 'status' => '', 'sum' => [], 'configured' => false, 'testMode' => false, 'webhook' => 'x', 'currency' => 'NGN'], 'layouts/admin', ['Paystack is not set up', 'No payments yet']);
 
 // ---- team, invitations, renewals
 $owner = ['id' => 1, 'name' => 'Ada <Owner>', 'email' => 'ada@x.co', 'role' => 'owner', 'owner_id' => null];
@@ -260,7 +269,7 @@ render('admin coupons', 'admin/coupons/index', ['title' => 'Coupons', 'currency'
     'coupons' => [['id' => 1, 'code' => 'LAUNCH20', 'kind' => 'percent', 'value' => '20.00', 'plan_id' => null, 'plan_name' => null, 'max_uses' => 10, 'uses' => 3, 'expires_at' => '2026-12-31 23:59:59', 'is_active' => 1, 'note' => 'for <Ada>'],
                   ['id' => 2, 'code' => 'OFF2500', 'kind' => 'fixed', 'value' => '2500.00', 'plan_id' => 1, 'plan_name' => 'Starter', 'max_uses' => null, 'uses' => 0, 'expires_at' => null, 'is_active' => 0, 'note' => null]]],
     'layouts/app', ['LAUNCH20', '20% off', '3 of 10', '₦2,500 off', 'Disabled', 'for &lt;Ada&gt;', 'Create coupon']);
-render('admin coupons (empty)', 'admin/coupons/index', ['title' => 'Coupons', 'currency' => 'NGN', 'plans' => [], 'coupons' => []], 'layouts/app', ['No coupons yet']);
+render('admin coupons (empty)', 'admin/coupons/index', ['title' => 'Coupons', 'currency' => 'NGN', 'plans' => [], 'coupons' => []], 'layouts/admin', ['No coupons yet']);
 render('receipt with coupon', 'buy/receipt', ['title' => 'R', 'wide' => true, 'p' => ['discount_minor' => 300000] + $pay, 'state' => 'paid', 'message' => '', 'token' => null, 'plan' => $plan1, 'receiptUrl' => 'x', 'renewed' => $tok], 'layouts/auth', ['You saved ₦3,000 with your coupon']);
 
 // ---- upgrade
@@ -278,7 +287,7 @@ render('dashboard (at limit)', 'dashboard/index', ['title' => 'D', 'user' => $us
 // ---- platform status
 render('admin status', 'admin/status/index', ['title' => 'S', 'rows' => [['group' => 'Scheduled jobs', 'label' => 'Sending (send_queue)', 'status' => 'fail', 'detail' => 'Has never run <x>.'], ['group' => 'Money', 'label' => 'Paystack', 'status' => 'ok', 'detail' => 'Live key configured.']], 'summary' => ['ok' => 1, 'warn' => 0, 'fail' => 1],
     'errors' => [['job' => 'fetch_mail', 'started_at' => $now, 'errors' => 2, 'note' => 'mailboxes 3 <b>']]], 'layouts/app', ['Platform status', '1 thing(s) need fixing now', 'Has never run &lt;x&gt;.', 'Live key configured.', 'fetch_mail', 'mailboxes 3 &lt;b&gt;']);
-render('admin status (clean)', 'admin/status/index', ['title' => 'S', 'rows' => [], 'summary' => ['ok' => 0, 'warn' => 0, 'fail' => 0], 'errors' => []], 'layouts/app', ['Everything looks healthy', 'None recorded']);
+render('admin status (clean)', 'admin/status/index', ['title' => 'S', 'rows' => [], 'summary' => ['ok' => 0, 'warn' => 0, 'fail' => 0], 'errors' => []], 'layouts/admin', ['Everything looks healthy', 'None recorded']);
 
 // ---- A/B subject test
 $abRes = \App\Services\AbTest::compare(['a' => ['sent' => 500, 'opened' => 200, 'clicked' => 40], 'b' => ['sent' => 500, 'opened' => 140, 'clicked' => 20]]);
@@ -331,8 +340,28 @@ render('form (edit, with questions)', 'forms/form', ['title' => 'F', 'f' => $for
 render('public form (questions)', 'public/form', ['title' => 'x', 'f' => $form, 'error' => null, 'old' => ['x_city' => 'La"gos'], 'defs' => $qs], 'layouts/auth', ['name="x_role" required', 'La&quot;gos', '>Owner</option>', 'Your &lt;role&gt;']);
 render('receipt with download', 'buy/receipt', ['title' => 'R', 'wide' => true, 'p' => ['term_days' => 365] + $pay, 'state' => 'paid', 'message' => '', 'token' => 'TM-AAAAA-BBBBB-CCCCC-DDDDD', 'plan' => $plan1, 'receiptUrl' => 'x'], 'layouts/auth', ['Download Temail', 'pay/download/' . str_repeat('a', 32), '1 year', 'public</code> folder']);
 $rel = ['id' => 2, 'version' => '1.0.0', 'notes' => 'First <b>', 'size_bytes' => 5242880, 'sha256' => str_repeat('ab', 32), 'is_current' => 1, 'created_at' => '2026-12-17 10:00:00'];
-render('admin releases', 'admin/releases/index', ['title' => 'Releases', 'releases' => [$rel, ['id' => 1, 'version' => '0.9.0', 'is_current' => 0] + $rel], 'maxUpload' => '64M'], 'layouts/app', ['Buyers get this', 'First &lt;b&gt;', '5.0 MB', 'Make current', 'enctype="multipart/form-data"', '7-day download link']);
-render('admin releases (empty)', 'admin/releases/index', ['title' => 'Releases', 'releases' => [], 'maxUpload' => '2M'], 'layouts/app', ['cannot download Temail']);
+render('admin releases', 'admin/releases/index', ['title' => 'Releases', 'releases' => [$rel, ['id' => 1, 'version' => '0.9.0', 'is_current' => 0] + $rel], 'maxUpload' => '64M'], 'layouts/admin', ['Buyers get this', 'First &lt;b&gt;', '5.0 MB', 'Make current', 'enctype="multipart/form-data"', '7-day download link']);
+render('admin releases (empty)', 'admin/releases/index', ['title' => 'Releases', 'releases' => [], 'maxUpload' => '2M'], 'layouts/admin', ['cannot download Temail']);
+
+// ---- Part 33: staff
+$srow = ['id' => 2, 'name' => 'Ife <b>', 'email' => 'ife@temail.com', 'status' => 'active', 'last_login_at' => $now, 'has_2fa' => 1, 'must_change_password' => 1, 'role_id' => 2, 'role_name' => 'Finance', 'is_founder' => 0];
+$roleRows = [['id' => 1, 'name' => 'Founder', 'permissions' => '["*"]', 'is_founder' => 1, 'members' => 1], ['id' => 2, 'name' => 'Finance', 'permissions' => '["payments","refunds"]', 'is_founder' => 0, 'members' => 1], ['id' => 3, 'name' => 'Empty', 'permissions' => '[]', 'is_founder' => 0, 'members' => 0]];
+$logRows = [['staff_name' => 'Ife <b>', 'action' => 'staff.create', 'detail' => 'x@y.co as Finance', 'created_at' => $now, 'ip_address' => '1.2.3.4']];
+render('staff sign-in', 'admin/auth/login', ['title' => 'Staff sign-in'], 'layouts/auth', ['Staff sign-in', 'action="/admin/login"', 'type="password"']);
+render('staff 2-step', 'admin/auth/mfa', ['title' => 'x'], 'layouts/auth', ['admin/login/2fa', 'name="code"']);
+render('admin home (founder)', 'admin/home', ['title' => 'Overview', 'me' => $staffMe, 'cards' => [['Customer accounts', 4, 'admin/users']]], 'layouts/admin', ['Hello, Founder', 'Customer accounts', 'Staff and roles', 'Activity log', 'Founder', 'admin/logout']);
+$finance = ['role_name' => 'Finance', 'perms' => ['payments', 'refunds']] + $staffMe;
+$sref->getProperty('staff')->setValue(null, $finance);
+render('admin menu follows the role', 'admin/home', ['title' => 'Overview', 'me' => $finance, 'cards' => []], 'layouts/admin', ['Payments', 'Your role has no dashboard numbers']);
+$html = View::render('admin/home', ['title' => 'Overview', 'me' => $finance, 'cards' => []], 'layouts/admin');
+if (str_contains($html, 'Staff and roles') || str_contains($html, 'License tokens') || str_contains($html, 'Releases')) { $fail++; echo "  FAIL finance menu shows pages it cannot open\n"; } else { echo "  ok   finance menu hides pages it cannot open\n"; }
+$sref->getProperty('staff')->setValue(null, $staffMe);
+render('staff page', 'admin/staff/index', ['title' => 'Staff', 'me' => $staffMe, 'staff' => [$srow, ['id' => 1, 'role_name' => 'Founder', 'is_founder' => 1, 'has_2fa' => 1, 'must_change_password' => 0, 'status' => 'active', 'last_login_at' => null, 'name' => 'Founder One', 'email' => 'f@temail.com', 'role_id' => 1]], 'roles' => $roleRows, 'perms' => \App\Services\StaffRules::PERMISSIONS, 'recent' => $logRows, 'created' => ['email' => 'ife@temail.com', 'password' => 'abcd1234-efgh5678z']],
+    'layouts/admin', ['Ife &lt;b&gt;', 'Must change password', 'abcd1234-efgh5678z', 'Reset password', 'Reset 2-step', 'This role is locked', 'Everything', 'name="perms[]"', 'value="refunds" id="r2_refunds" checked', 'admin/roles/3/delete', 'New role']);
+render('audit page', 'admin/audit/index', ['title' => 'Log', 'rows' => $logRows, 'staff' => [$srow], 'who' => 0], 'layouts/admin', ['staff.create', 'Ife &lt;b&gt;', '1.2.3.4']);
+render('staff security (needs 2-step)', 'admin/security/index', ['title' => 'S', 's' => ['must_change_password' => 1] + $staffMe, 'on' => false, 'left' => 0, 'secret' => '', 'uri' => '', 'codes' => null], 'layouts/admin', ['Required', 'Set up two-step sign-in', 'Choose your own now', 'admin/security/password']);
+render('staff security (setup)', 'admin/security/index', ['title' => 'S', 's' => $staffMe, 'on' => false, 'left' => 0, 'secret' => 'JBSWY3DPEHPK3PXP', 'uri' => 'otpauth://totp/x?secret=JBSWY3DPEHPK3PXP', 'codes' => null], 'layouts/admin', ['<svg', 'JBSW Y3DP', 'Turn on']);
+render('staff security (on, with codes)', 'admin/security/index', ['title' => 'S', 's' => $staffMe, 'on' => true, 'left' => 7, 'secret' => '', 'uri' => '', 'codes' => ['AAAA-BBBB']], 'layouts/admin', ['AAAA-BBBB', '7 recovery codes left', 'Staff cannot turn this off']);
 
 echo $fail === 0 ? "\nAll views render cleanly\n" : "\n{$fail} view(s) FAILED\n";
 exit($fail === 0 ? 0 : 1);

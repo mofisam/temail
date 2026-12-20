@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace App\Controllers\Admin;
 
 use App\Core\Config;
-use App\Core\Controller;
+use App\Core\AdminController;
 use App\Core\Database;
 use App\Services\Health;
 use App\Services\IntegrityService;
@@ -13,7 +13,7 @@ use App\Services\PlatformStatus;
 use App\Services\VendorMail;
 
 /** HOSTED EDITION ONLY. Admin → Status: is the platform itself healthy? */
-final class StatusController extends Controller
+final class StatusController extends AdminController
 {
     public function index(): void
     {

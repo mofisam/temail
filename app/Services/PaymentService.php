@@ -24,6 +24,9 @@ final class PaymentService
         if ((float) $opt['price'] <= 0 || (int) $plan['is_active'] !== 1) {
             return [null, 'That plan cannot be bought online.'];
         }
+        if ($renewsTokenId === null && ($e = PaymentRules::editionError($plan, $edition)) !== null) {
+            return [null, $e];
+        }
         $db = Database::conn();
         $recent = (int) $db->value("SELECT COUNT(*) FROM payments WHERE ip_address = ? AND created_at > ?", [$ip, gmdate('Y-m-d H:i:s', time() - 3600)]);
         if ($recent >= self::MAX_PENDING_PER_IP_HOUR) {
@@ -190,6 +193,9 @@ final class PaymentService
         [$minor, $err] = PaymentRules::upgradeQuote($token, $old, $plan, time());
         if ($minor === null || (int) $plan['is_active'] !== 1) {
             return [null, $err ?? 'That plan is not available.'];
+        }
+        if (($e = PaymentRules::editionError($plan, (string) $token['edition'])) !== null) {
+            return [null, $e];
         }
         $db = Database::conn();
         if ((int) $db->value("SELECT COUNT(*) FROM payments WHERE ip_address = ? AND created_at > ?", [$ip, gmdate('Y-m-d H:i:s', time() - 3600)]) >= self::MAX_PENDING_PER_IP_HOUR) {

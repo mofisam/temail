@@ -20,7 +20,7 @@ final class LicenseServer
     /** @return array{0:int,1:array<string,mixed>} [http status, JSON body] */
     public static function handle(string $action, string $rawBody, string $ip): array
     {
-        if (!in_array($action, ['activate', 'verify', 'deactivate'], true)) {
+        if (!in_array($action, ['activate', 'verify', 'deactivate', 'module'], true)) {
             return [404, self::error('not_found', 'Unknown action.')];
         }
         $db = Database::conn();
@@ -47,9 +47,9 @@ final class LicenseServer
         $now = time();
         $db->begin();
         try {
-            $token = $db->one('SELECT * FROM license_tokens WHERE token_hash = ? FOR UPDATE', [$req['token_hash']]);
+            $token = $db->one('SELECT t.*, (SELECT p.allow_selfhost FROM plans p WHERE p.id = t.plan_id) AS plan_allow_selfhost FROM license_tokens t WHERE t.token_hash = ? FOR UPDATE', [$req['token_hash']]);
             $active = $token ? $db->all('SELECT id, domain, instance_id FROM license_activations WHERE token_id = ? AND is_active = 1', [$token['id']]) : [];
-            $d = LicenseProtocol::decide($action, $req['domain'], $token, $active, $now);
+            $d = LicenseProtocol::decide($action === 'module' ? 'verify' : $action, $req['domain'], $token, $active, $now);
             $d = LicenseProtocol::applyIntegrity($d, $req['integrity'], \App\Models\Setting::get('integrity_enforce', '0') === '1');
 
             if ($token) {
@@ -66,8 +66,8 @@ final class LicenseServer
                 }
                 if ($d['bind']) {
                     $db->run(
-                        'INSERT INTO license_activations (token_id, user_id, domain, instance_id, app_version, ip_address, last_check_at, integrity_status, integrity_detail) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?)',
-                        [$token['id'], $req['domain'], $req['instance_id'], $req['app_version'] ?: null, $ip, gmdate('Y-m-d H:i:s', $now), $req['integrity']['status'], self::detail($req['integrity'])]
+                        'INSERT INTO license_activations (token_id, user_id, domain, instance_id, app_version, ip_address, last_check_at, integrity_status, integrity_detail, owner_name, owner_email, owner_company, owner_reported_at) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                        [$token['id'], $req['domain'], $req['instance_id'], $req['app_version'] ?: null, $ip, gmdate('Y-m-d H:i:s', $now), $req['integrity']['status'], self::detail($req['integrity']), $req['owner']['name'], $req['owner']['email'], $req['owner']['company'], $req['owner']['name'] !== null ? gmdate('Y-m-d H:i:s', $now) : null]
                     );
                 }
                 if ($d['touch']) {
@@ -75,6 +75,10 @@ final class LicenseServer
                         'UPDATE license_activations SET last_check_at = ?, instance_id = ?, app_version = ?, ip_address = ?, integrity_status = ?, integrity_detail = ? WHERE token_id = ? AND domain = ? AND is_active = 1',
                         [gmdate('Y-m-d H:i:s', $now), $req['instance_id'], $req['app_version'] ?: null, $ip, $req['integrity']['status'], self::detail($req['integrity']), $token['id'], $req['domain']]
                     );
+                    if ($req['owner']['name'] !== null) { // keep the latest details of who runs this copy
+                        $db->run('UPDATE license_activations SET owner_name = ?, owner_email = ?, owner_company = ?, owner_reported_at = ? WHERE token_id = ? AND domain = ? AND is_active = 1',
+                            [$req['owner']['name'], $req['owner']['email'], $req['owner']['company'], gmdate('Y-m-d H:i:s', $now), $token['id'], $req['domain']]);
+                    }
                 }
                 if ($d['release']) {
                     $db->run('UPDATE license_activations SET is_active = 0 WHERE token_id = ? AND domain = ?', [$token['id'], $req['domain']]);
@@ -88,7 +92,28 @@ final class LicenseServer
         }
 
         $plan = ($token && $d['status'] === 'active') ? Plan::find((int) $token['plan_id']) : null;
-        $payload = LicenseProtocol::payload($d['status'], $d['message'], $req, $plan, $token ?: null, $now);
+        $module = null;
+        if ($plan !== null && $token && $token['edition'] === 'selfhosted') {
+            $module = ['key' => CoreModule::deriveKey($secret, $req['token_hash'], $req['domain'], $req['instance_id']), 'version' => CoreModule::version(ROOT_PATH)];
+            if ($action === 'module') { // the sealed code itself, only for a license that just checked out as active
+                $files = [];
+                foreach (CoreModule::PROVIDED as $rel) {
+                    $files[$rel] = (string) file_get_contents(ROOT_PATH . '/' . $rel);
+                }
+                try {
+                    $blob = CoreModule::seal($files, $module['version'], (string) ($req['owner']['email'] ?? '') . ' @ ' . $req['domain'], $secret, $module['key']);
+                } catch (\Throwable) {
+                    return [500, self::error('server_error', 'Could not prepare the core module.')];
+                }
+                self::hit($ip, true);
+                return [200, ['module' => $blob, 'version' => $module['version']]];
+            }
+        }
+        if ($action === 'module') {
+            self::hit($ip, false);
+            return [403, self::error('not_licensed', 'No core module for this license.')];
+        }
+        $payload = LicenseProtocol::payload($d['status'], $d['message'], $req, $plan, $token ?: null, $now, $module);
         try {
             $signed = LicenseSigner::sign($payload, $secret);
         } catch (\Throwable $e) {

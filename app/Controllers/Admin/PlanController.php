@@ -3,15 +3,15 @@ declare(strict_types=1);
 
 namespace App\Controllers\Admin;
 
-use App\Core\Controller;
+use App\Core\AdminController;
 use App\Core\Request;
-use App\Models\ActivityLog;
+use App\Models\StaffLog;
 use App\Models\Plan;
 use App\Models\PlanTerm;
 use App\Services\PlanTerms;
 use App\Services\Auth;
 
-final class PlanController extends Controller
+final class PlanController extends AdminController
 {
     public function index(): void
     {
@@ -32,7 +32,7 @@ final class PlanController extends Controller
         }
         $id = Plan::insert($data);
         PlanTerm::replace($id, $terms);
-        ActivityLog::log((int) Auth::user()['id'], 'plan.create', 'plan', $id, $data['name']);
+        StaffLog::log($this->staff(), 'plan.create', 'plan', $id, $data['name']);
         flash('success', 'Plan created.');
         redirect('admin/plans');
     }
@@ -49,7 +49,7 @@ final class PlanController extends Controller
         }
         Plan::update($id, $data);
         PlanTerm::replace($id, $terms);
-        ActivityLog::log((int) Auth::user()['id'], 'plan.update', 'plan', $id, $data['name']);
+        StaffLog::log($this->staff(), 'plan.update', 'plan', $id, $data['name']);
         flash('success', 'Plan updated. Existing tokens keep working with the new limits. New prices apply to new purchases only.');
         redirect('admin/plans');
     }
@@ -96,6 +96,6 @@ final class PlanController extends Controller
         if ($termError !== null) {
             return [null, $termError, []];
         }
-        return [$ints + ['name' => $name, 'price' => number_format((float) $price, 2, '.', ''), 'duration_days' => $duration], null, $terms];
+        return [$ints + ['allow_selfhost' => Request::post('allow_selfhost') ? 1 : 0, 'name' => $name, 'price' => number_format((float) $price, 2, '.', ''), 'duration_days' => $duration], null, $terms];
     }
 }

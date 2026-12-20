@@ -15,7 +15,6 @@
                         <?php if ($u['owner_id'] !== null): ?>
                             <?= e($u['owner_company'] ?: 'No company set') ?>
                             <div class="small text-body-secondary">Team of <?= e($u['owner_name']) ?></div>
-                        <?php elseif ($u['role'] === 'super_admin'): ?>—
                         <?php else: ?>
                             <?= e($u['company'] ?: 'No company set') ?>
                             <?php if ((int) $u['team_count'] > 0): ?><div class="small text-body-secondary"><?= (int) $u['team_count'] ?> team member<?= (int) $u['team_count'] === 1 ? '' : 's' ?></div><?php endif; ?>
@@ -32,7 +31,7 @@
                     <td class="small"><?= e(human_date($u['last_login_at'], $tz)) ?></td>
                     <td><?= status_badge($u['status']) ?></td>
                     <td class="text-end">
-                        <?php if ($u['role'] !== 'super_admin'): ?>
+                        <?php if (true): ?>
                             <?php if ($u['status'] === 'active'): ?>
                                 <form method="post" action="<?= e(url('admin/users/' . (int) $u['id'] . '/suspend')) ?>" class="d-inline" data-confirm="Suspend <?= e($u['email']) ?>?">
                                     <?= csrf_field() ?><button class="btn btn-sm btn-outline-warning">Suspend</button>

@@ -15,9 +15,9 @@ $sel = (int) (old('plan_id', '') ?: $picked); $ed = old('edition', 'hosted'); ?>
         <div class="vstack gap-2">
             <?php foreach ($plans as $p): ?>
                 <label class="panel p-3 d-flex gap-3 align-items-start" style="cursor:pointer">
-                    <input class="form-check-input mt-1" type="radio" name="plan_id" value="<?= (int) $p['id'] ?>" <?= $sel === (int) $p['id'] ? 'checked' : '' ?> required>
+                    <input class="form-check-input mt-1" type="radio" name="plan_id" data-selfhost="<?= !empty($p['allow_selfhost']) ? 1 : 0 ?>" value="<?= (int) $p['id'] ?>" <?= $sel === (int) $p['id'] ? 'checked' : '' ?> required>
                     <span class="flex-grow-1">
-                        <span class="fw-semibold"><?= e($p['name']) ?></span>
+                        <span class="fw-semibold"><?= e($p['name']) ?></span><?= empty($p['allow_selfhost']) ? ' <span class="badge text-bg-light border" title="This plan runs on our servers only">Hosted only</span>' : '' ?>
                         <span class="d-block small text-body-secondary">
                             <?= number_format((int) $p['max_contacts']) ?> contacts, <?= number_format((int) $p['max_emails_month']) ?> emails a month,
                             <?= $p['duration_days'] === null ? 'lifetime' : (count($lengths[(int) $p['id']] ?? []) > 1 ? 'pick 1 of ' . count($lengths[(int) $p['id']]) . ' lengths' : (int) $p['duration_days'] . ' days') ?>
@@ -43,7 +43,7 @@ $sel = (int) (old('plan_id', '') ?: $picked); $ed = old('edition', 'hosted'); ?>
     <fieldset>
         <legend class="form-label">Where will you run it?</legend>
         <div class="form-check"><input class="form-check-input" type="radio" name="edition" id="ed1" value="hosted" <?= $ed !== 'selfhosted' ? 'checked' : '' ?>><label class="form-check-label" for="ed1">On Temail's servers <span class="text-body-secondary">(nothing to install)</span></label></div>
-        <div class="form-check"><input class="form-check-input" type="radio" name="edition" id="ed2" value="selfhosted" <?= $ed === 'selfhosted' ? 'checked' : '' ?>><label class="form-check-label" for="ed2">On my own domain <span class="text-body-secondary">(you install it, for example at mail.yourdomain.com)</span></label></div>
+        <div class="form-check"><input class="form-check-input" type="radio" name="edition" id="ed2" value="selfhosted" <?= $ed === 'selfhosted' ? 'checked' : '' ?>><label class="form-check-label" for="ed2">On my own domain <span class="text-body-secondary">(you install it, for example at mail.yourdomain.com; plans marked "Hosted only" are not available this way)</span></label></div>
     </fieldset>
     <div class="row g-3">
         <div class="col-sm-6"><label class="form-label" for="name">Your name</label><input class="form-control" id="name" name="name" value="<?= e(old('name')) ?>" maxlength="120" required autocomplete="name"></div>

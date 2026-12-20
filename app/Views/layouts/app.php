@@ -1,6 +1,5 @@
 <?php
 $me = auth_user();
-$isAdmin = $me && $me['role'] === 'super_admin';
 
 // group => [[label, icon, path, built yet?], ...]
 $navGroups = [
@@ -26,16 +25,6 @@ $navGroups = [
     ],
     'Account' => [['Settings', 'bi-gear', 'settings', true]],
 ];
-$adminNav = [
-    ['License tokens', 'bi-key',    'admin/tokens'],
-    ['Installations',  'bi-hdd-network', 'admin/installations'],
-    ['Payments',       'bi-credit-card', 'admin/payments'],
-    ['Status',         'bi-activity', 'admin/status'],
-    ['Users',          'bi-person-gear', 'admin/users'],
-    ['Plans',          'bi-tags',   'admin/plans'],
-    ['Coupons',        'bi-ticket-perforated', 'admin/coupons'],
-    ['Releases',       'bi-box-arrow-down', 'admin/releases'],
-];
 $initial = strtoupper(substr(trim((string) ($me['name'] ?? '?')) ?: '?', 0, 1));
 ?>
 <!doctype html>
@@ -56,7 +45,7 @@ $initial = strtoupper(substr(trim((string) ($me['name'] ?? '?')) ?: '?', 0, 1));
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 <?php
-$renderNav = function () use ($navGroups, $isAdmin, $adminNav, $me, $initial): void { ?>
+$renderNav = function () use ($navGroups, $me, $initial): void { ?>
     <a class="sidebar-brand" href="<?= e(url('dashboard')) ?>"><span class="logo"><i class="bi bi-envelope-paper-fill"></i></span><span class="lbl"><?= e(app_name()) ?></span></a>
     <nav aria-label="Main">
         <?php foreach ($navGroups as $group => $items): ?>
@@ -71,14 +60,6 @@ $renderNav = function () use ($navGroups, $isAdmin, $adminNav, $me, $initial): v
                 <?php endforeach; ?>
             </div>
         <?php endforeach; ?>
-        <?php if ($isAdmin): ?>
-            <div class="snav-group"><span class="lbl">Vendor admin</span></div>
-            <div class="snav">
-                <?php foreach ($adminNav as [$label, $icon, $path]): ?>
-                    <a href="<?= e(url($path)) ?>" title="<?= e($label) ?>" class="<?= is_route($path) ? 'active' : '' ?>" <?= is_route($path) ? 'aria-current="page"' : '' ?>><i class="bi <?= e($icon) ?>" aria-hidden="true"></i><span class="lbl"><?= e($label) ?></span></a>
-                <?php endforeach; ?>
-            </div>
-        <?php endif; ?>
     </nav>
     <div class="sidebar-foot">
         <div class="sidebar-user">
@@ -110,9 +91,7 @@ $renderNav = function () use ($navGroups, $isAdmin, $adminNav, $me, $initial): v
             <button class="btn btn-outline-secondary d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-label="Open menu"><i class="bi bi-list"></i></button>
             <button class="btn btn-outline-secondary d-none d-lg-inline-flex" type="button" id="sidebarToggle" aria-label="Collapse menu" aria-expanded="true" title="Collapse or expand the menu"><i class="bi bi-layout-sidebar-inset"></i></button>
             <p class="page-title"><?= e($title ?? '') ?></p>
-            <?php if (!$isAdmin): ?>
-                <a class="btn btn-primary btn-sm" href="<?= e(url('campaigns/create')) ?>"><i class="bi bi-plus-lg"></i> New campaign</a>
-            <?php endif; ?>
+            <a class="btn btn-primary btn-sm" href="<?= e(url('campaigns/create')) ?>"><i class="bi bi-plus-lg"></i> New campaign</a>
         </header>
         <main class="content" id="main">
             <?php if ($me && ($me['owner_id'] ?? null) === null && \App\Services\Migrator::updateNeeded()): ?>

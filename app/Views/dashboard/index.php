@@ -8,32 +8,15 @@ $pct = static fn(int $part, int $whole): string => $whole > 0 ? number_format($p
 <div class="dash-head">
     <div>
         <h1><?= e($greet) ?>, <?= e($first) ?></h1>
-        <p><?= $lic['admin'] ? 'Here is how the platform is doing.' : 'Here is how your sending has gone over the last 30 days.' ?></p>
+        <p>Here is how your sending has gone over the last 30 days.</p>
     </div>
-    <?php if (!$lic['admin']): ?>
+    <?php if (true): ?>
         <div class="dash-actions">
             <a class="btn btn-outline-secondary" href="<?= e(url('contacts')) ?>"><i class="bi bi-person-plus"></i> Add contacts</a>
             <a class="btn btn-outline-secondary" href="<?= e(url('templates')) ?>"><i class="bi bi-file-earmark-richtext"></i> Templates</a>
         </div>
     <?php endif; ?>
 </div>
-
-<?php if ($lic['admin']): ?>
-    <div class="kpis">
-        <div class="kpi"><span class="v"><?= (int) $userCount ?></span><span class="k">Users</span></div>
-        <a class="kpi" href="<?= e(url('admin/tokens')) ?>"><span class="v"><?= (int) $tokenCounts['active'] ?></span><span class="k">Active tokens</span></a>
-        <a class="kpi" href="<?= e(url('admin/tokens')) ?>"><span class="v"><?= (int) $tokenCounts['unused'] ?></span><span class="k">Unused tokens</span><span class="sub">Ready to sell</span></a>
-        <div class="kpi <?= ((int) $tokenCounts['suspended'] + (int) $tokenCounts['revoked']) > 0 ? 'attn' : '' ?>"><span class="v"><?= (int) $tokenCounts['suspended'] + (int) $tokenCounts['revoked'] ?></span><span class="k">Suspended or revoked</span></div>
-    </div>
-    <div class="panel"><div class="panel-body">
-        <h2 class="h6">Vendor tools</h2>
-        <div class="dash-actions">
-            <a class="btn btn-primary" href="<?= e(url('admin/tokens')) ?>"><i class="bi bi-key"></i> License tokens</a>
-            <a class="btn btn-outline-secondary" href="<?= e(url('admin/installations')) ?>"><i class="bi bi-hdd-network"></i> Installations</a>
-            <a class="btn btn-outline-secondary" href="<?= e(url('admin/plans')) ?>"><i class="bi bi-tags"></i> Plans</a>
-        </div>
-    </div></div>
-<?php return; endif; ?>
 
 <?php if ($lic['days_left'] !== null && $lic['days_left'] <= 30 && ($user['owner_id'] ?? null) === null): ?>
     <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2">

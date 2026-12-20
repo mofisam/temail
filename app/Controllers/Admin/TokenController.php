@@ -3,17 +3,17 @@ declare(strict_types=1);
 
 namespace App\Controllers\Admin;
 
-use App\Core\Controller;
+use App\Core\AdminController;
 use App\Core\Database;
 use App\Core\Request;
 use App\Core\Session;
-use App\Models\ActivityLog;
+use App\Models\StaffLog;
 use App\Models\LicenseToken;
 use App\Models\Plan;
 use App\Services\Auth;
 use App\Services\HostedLicense;
 
-final class TokenController extends Controller
+final class TokenController extends AdminController
 {
     public function index(): void
     {
@@ -54,6 +54,10 @@ final class TokenController extends Controller
             flash('danger', 'Choose an active plan.');
             $this->back('admin/tokens/create', $keep);
         }
+        if (($e = \App\Services\PaymentRules::editionError($plan, $edition)) !== null) {
+            flash('danger', $e . ' (Plans → tick "Can be self-hosted" to allow it.)');
+            $this->back('admin/tokens/create', $keep);
+        }
         if (!in_array($grant, ['paid', 'granted', 'trial'], true)) {
             flash('danger', 'Choose how this token is granted.');
             $this->back('admin/tokens/create', $keep);
@@ -66,9 +70,9 @@ final class TokenController extends Controller
         $raws = HostedLicense::create([
             'plan_id' => (int) $plan['id'], 'grant_type' => $grant, 'edition' => $edition, 'quantity' => $qty,
             'issued_to' => $keep['issued_to'], 'payment_ref' => $keep['payment_ref'],
-            'max_activations' => $maxAct, 'notes' => $keep['notes'], 'created_by' => (int) Auth::user()['id'],
+            'max_activations' => $maxAct, 'notes' => $keep['notes'], 'created_by' => (int) $this->staff()['id'],
         ]);
-        ActivityLog::log((int) Auth::user()['id'], 'token.create', 'plan', (int) $plan['id'], $qty . ' token(s), ' . $grant);
+        StaffLog::log($this->staff(), 'token.create', 'plan', (int) $plan['id'], $qty . ' token(s), ' . $grant);
 
         Session::flashNext('new_tokens', $raws);
         flash('success', count($raws) . ' token(s) generated. Copy them now: they cannot be shown again.');
@@ -161,7 +165,7 @@ final class TokenController extends Controller
     private function done(string $type, string $msg, ?string $action = null, ?int $id = null, ?string $detail = null): never
     {
         if ($action !== null) {
-            ActivityLog::log((int) Auth::user()['id'], $action, 'license_token', $id, $detail);
+            StaffLog::log($this->staff(), $action, 'license_token', $id, $detail);
         }
         flash($type, $msg);
         redirect('admin/tokens');

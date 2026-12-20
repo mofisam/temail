@@ -26,7 +26,7 @@ abstract class Controller
     protected function requireManager(): void
     {
         $u = \App\Services\Auth::user();
-        if (!$u || !in_array($u['role'], ['owner', 'super_admin'], true)) {
+        if (!$u || $u['role'] !== 'owner') {
             $this->abort(403, 'Only the account owner can change this.');
         }
     }

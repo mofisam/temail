@@ -394,3 +394,21 @@ Rules: `ComposeRules.php`, `CalendarRules.php`; tests: `tests/compose_test.php` 
 - **Company name.** Owners can set a company at sign-up and in Settings → Profile (migration `025_company_name.sql`). Admin → Users has a Company column (team members show the owner's company and "Team of …", owners show their team size) and a filter box.
 - **How a buyer gets the code.** Admin → Releases (hosted edition only, migration `027_releases.sql`): build the customer package with `php tools/build_editions.php --server=https://temail.com`, then upload `temail-selfhosted.zip` with a version number. The upload is refused if it contains admin, payment or license-server code, `.env` or config. The paid receipt page of a self-hosted purchase now shows a Download button and the install steps. The download is tied to the receipt (max 20 downloads), and "Create a 7-day download link" makes a signed link for licenses you grant without payment. Files are kept in `storage/releases` (never shipped, not web-accessible). If the upload fails, raise `upload_max_filesize` and `post_max_size` in php.ini.
 - Tests: `plan_terms_test.php`, `signup_fields_test.php`, `release_test.php`, more view tests, and `schema_test.php` now also checks that every column a migration adds is in `schema.sql`.
+
+## Part 33 — Vendor staff, roles and a separate database
+
+Your own admins no longer live in the `users` table. They are in `staff`, with roles (`staff_roles`), and every action is logged (`staff_log`).
+
+- Sign in at `/admin/login`. Two-step sign-in is **required**, and a one-time temporary password must be changed on first use.
+- Roles: Founder (everything, and the only role that can manage staff and roles), Finance, Support, Release manager. Create your own under Admin → Roles; each role is a list of permissions (tokens, installations, payments, refunds, users, plans, coupons, releases, status, audit).
+- A role that is not allowed a page cannot see it in the menu or open it. A new admin page that is not mapped to a permission is blocked by default (`StaffRules::permissionFor`).
+- Migration 028 moves any existing `super_admin` user into `staff` and removes that role from `users`. **Sign in at `/admin/login` afterwards and set up two-step sign-in.**
+- There is always at least one active Founder; changing a person's role or status signs them out.
+
+## Part 34 — Self-hosted copies: own database, plan control, API-gated core
+
+- **Different database.** At build time `SchemaSplit` generates the customer's `schema.sql` and migrations: no plans, payments, coupons, tokens, releases or staff tables, and no `license_token_id` or admin role. Customers have roles `owner` and `member` only.
+- **Which plans can be self-hosted.** Admin → Plans → "Can be self-hosted" (migration 029; plans that already had self-hosted tokens are switched on). A hosted-only plan cannot be bought or issued as a self-hosted token, and the license server will not bind a new install on it.
+- **Who runs each copy.** The owner's name, email and company are sent with every license check (migration 030) and shown on Admin → Installations. The installer tells the customer this.
+- **Core code from your API.** `CampaignSender` (the sending engine) is not in the customer package. After each accepted license answer the copy downloads it from `/api/license/v1/module`, sealed (signed by you, encrypted with a key tied to token + domain + install). It is only loaded while the stored license is valid. A copy with no valid license cannot send mail.
+- Honest limit: code running on a customer's server can always be read or patched by a skilled customer. This raises the cost a lot (lease checks, signed answers, API-delivered engine, tamper reports); your licence terms cover the rest.
