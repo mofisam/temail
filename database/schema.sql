@@ -183,10 +183,27 @@ CREATE TABLE staff_log (
   INDEX idx_stafflog_time (created_at),
   INDEX idx_stafflog_staff (staff_id, created_at)
 ) ENGINE=InnoDB;
+CREATE TABLE contact_messages (
+  id               INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name             VARCHAR(120) NOT NULL,
+  email            VARCHAR(190) NOT NULL,
+  topic            VARCHAR(20) NOT NULL DEFAULT 'other',
+  message          TEXT NOT NULL,
+  status           ENUM('new','answered','closed') NOT NULL DEFAULT 'new',
+  lang             VARCHAR(8) NULL,
+  ip_address       VARCHAR(45) NULL,
+  reply            TEXT NULL,
+  replied_by_name  VARCHAR(120) NULL,
+  replied_at       DATETIME NULL,
+  created_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_contact_status (status, created_at),
+  INDEX idx_contact_ip (ip_address, created_at),
+  INDEX idx_contact_email (email, created_at)
+) ENGINE=InnoDB;
 INSERT INTO staff_roles (name, permissions, is_founder) VALUES
   ('Founder', '["*"]', 1),
   ('Finance', '["payments","refunds","coupons","plans","status"]', 0),
-  ('Support', '["users","tokens","installations","status"]', 0),
+  ('Support', '["users","messages","tokens","installations","status"]', 0),
   ('Release manager', '["releases","installations","status"]', 0);
 
 -- ---------------------------------------------------------------------
@@ -204,6 +221,7 @@ CREATE TABLE users (
   team_role      ENUM('editor','viewer') NULL COMMENT 'members only: editor works in the account, viewer is read-only',
   license_token_id INT UNSIGNED NULL, -- @vendor
   timezone       VARCHAR(64) NOT NULL DEFAULT 'Africa/Lagos',
+  language       VARCHAR(8) NULL DEFAULT NULL COMMENT 'interface language code; NULL = follow the browser',
   status         ENUM('active','suspended','pending') NOT NULL DEFAULT 'pending',
   email_verified_at DATETIME NULL,
   last_login_at  DATETIME NULL,

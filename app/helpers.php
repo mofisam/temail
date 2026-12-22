@@ -101,7 +101,7 @@ function status_badge(string $status): string
         'skipped' => 'secondary', 'complained' => 'danger', 'refunded' => 'secondary',
     ];
     $cls = $map[$status] ?? 'secondary';
-    return '<span class="badge text-bg-' . $cls . '">' . e(ucfirst(str_replace('_', ' ', $status))) . '</span>';
+    return '<span class="badge text-bg-' . $cls . '">' . e(t(ucfirst(str_replace('_', ' ', $status)))) . '</span>';
 }
 
 function app_name(): string
@@ -131,4 +131,30 @@ function site_base(): string
         return $saved;
     }
     return (\App\Core\Request::isHttps() ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . \App\Core\Request::base();
+}
+
+/** Translate an English interface text into the visitor's language (falls back to the English text). */
+function t(string $text, array $vars = []): string
+{
+    return \App\Services\Lang::tr($text, $vars);
+}
+
+function lang_code(): string
+{
+    return \App\Services\Lang::current();
+}
+
+function lang_dir(): string
+{
+    return \App\Services\Lang::dir();
+}
+
+/** Like t(), but the translated text is HTML-escaped and the :placeholders are filled with ready-made HTML (links, <strong>...). */
+function th(string $text, array $html = []): string
+{
+    $out = e(\App\Services\Lang::tr($text));
+    foreach ($html as $k => $v) {
+        $out = str_replace(':' . $k, (string) $v, $out);
+    }
+    return $out;
 }

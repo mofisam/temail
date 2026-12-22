@@ -306,3 +306,8 @@ html[data-sidebar="collapsed"] .sidebar .sidebar-user-links { flex-direction: co
     .cal-item { font-size: .62rem; padding: 0 .15rem; }
     .cal-add { display: none; }
 }
+
+/* Language switcher and right-to-left support */
+.lang-switch-fixed { position: fixed; top: .75rem; inset-inline-end: .75rem; z-index: 1030; }
+.topbar .lang-switch { margin-inline-start: .5rem; }
+[dir="rtl"] .sidebar-foot, [dir="rtl"] .snav, [dir="rtl"] .snav-group { text-align: right; }

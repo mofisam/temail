@@ -1,0 +1,90 @@
+<?php
+declare(strict_types=1);
+// Run: php tests/lang_test.php  (language choice, catalogs, and that every t('...') in a view has a translation)
+define('ROOT_PATH', dirname(__DIR__));
+require ROOT_PATH . '/app/bootstrap.php';
+use App\Services\Lang;
+
+$fail = 0;
+function ck(bool $c, string $m): void { global $fail; if (!$c) { $fail++; echo "FAIL: $m\n"; } }
+
+// choosing
+ck(Lang::parseAccept('es-MX,es;q=0.9,en;q=0.5') === ['es', 'en'], 'accept order');
+ck(Lang::parseAccept('xx,fr;q=0.4,de;q=0.8') === ['de', 'fr'], 'accept q order, unknown dropped');
+ck(Lang::parseAccept('zh-CN') === ['zh'] && Lang::parseAccept('') === [] && Lang::parseAccept('*') === [], 'accept edge cases');
+ck(Lang::parseAccept('fr;q=0') === [], 'q=0 means no');
+ck(Lang::choose('ja', 'es', 'fr', 'en') === 'ja', 'cookie wins');
+ck(Lang::choose('xx', 'es', 'fr', 'en') === 'es', 'bad cookie ignored, saved language next');
+ck(Lang::choose(null, null, 'pt-BR,pt;q=0.9', 'en') === 'pt', 'browser language');
+ck(Lang::choose(null, null, 'nl', 'de') === 'de', 'default when browser unsupported');
+ck(Lang::choose(null, null, '', 'zz') === 'en', 'bad default falls back to English');
+ck(Lang::dir('ar') === 'rtl' && Lang::dir('en') === 'ltr' && Lang::dir('ja') === 'ltr', 'text direction');
+
+// redirect safety
+ck(Lang::safeBack('https://a.com/buy?x=1', 'a.com') === '/buy?x=1', 'same-site referer kept');
+ck(Lang::safeBack('https://evil.com/x', 'a.com') === '', 'other site refused');
+ck(Lang::safeBack('//evil.com/x', 'a.com') === '', 'protocol-relative refused');
+ck(Lang::safeBack('https://a.com//evil.com', 'a.com') === '', 'double slash refused');
+ck(Lang::safeBack(null, 'a.com') === '', 'no referer');
+
+// translating
+Lang::reset();
+ck(Lang::tr('Sign in', [], 'es') === 'Iniciar sesión', 'translates');
+ck(Lang::tr('Sign in', [], 'en') === 'Sign in', 'English is the text itself');
+ck(Lang::tr('Never translated text', [], 'fr') === 'Never translated text', 'missing key falls back');
+ck(str_contains(Lang::tr(':email will not receive further emails from this sender.', ['email' => 'a@b.c'], 'de'), 'a@b.c'), 'placeholders filled');
+
+// catalogs
+$files = glob(ROOT_PATH . '/app/lang/*.php');
+$ref = null;
+foreach (array_keys(Lang::LANGS) as $code) {
+    if ($code === 'en') { continue; }
+    $f = ROOT_PATH . "/app/lang/$code.php";
+    ck(is_file($f), "catalog $code exists");
+    $c = is_file($f) ? (array) require $f : [];
+    $ref ??= array_keys($c);
+    ck(array_keys($c) === $ref, "$code has exactly the same keys as the first catalog");
+    foreach ($c as $k => $v) {
+        ck(trim((string) $v) !== '', "$code: '$k' is empty");
+        preg_match_all('/:[a-z]+/', (string) $k, $m1);
+        preg_match_all('/:[a-z]+/', (string) $v, $m2);
+        sort($m1[0]); sort($m2[0]);
+        ck($m1[0] === $m2[0], "$code: placeholders differ in '" . mb_substr((string) $k, 0, 40) . "'");
+    }
+}
+ck(count($files) === count(Lang::LANGS) - 1, 'no stray catalog files');
+
+// every literal t('...') in the views and controllers has a translation
+$missing = [];
+$it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(ROOT_PATH . '/app', FilesystemIterator::SKIP_DOTS));
+$known = array_flip($ref ?? []);
+foreach ($it as $f) {
+    if ($f->getExtension() !== 'php' || str_contains($f->getPathname(), '/app/lang/') || str_ends_with($f->getPathname(), 'Services/Lang.php')) { continue; }
+    $src = (string) file_get_contents($f->getPathname());
+    if (preg_match_all("/\\bth?\\('((?:[^'\\\\]|\\\\.)*)'/", $src, $mm)) {
+        foreach ($mm[1] as $raw) {
+            $key = str_replace(["\\'", '\\\\'], ["'", '\\'], $raw);
+            if (!isset($known[$key])) { $missing[$key] = basename($f->getPathname()); }
+        }
+    }
+}
+foreach ($missing as $k => $file) { ck(false, "no translation for '$k' (used in $file)"); }
+
+// the contact form's topics and errors (passed through t() as variables) are translated too
+foreach (\App\Services\ContactRules::TOPICS as $label) { ck(isset($known[$label]), "topic '$label' translated"); }
+
+// every message ContactRules can show a visitor, and every sidebar label, is translated
+$cr = (string) file_get_contents(ROOT_PATH . '/app/Services/ContactRules.php');
+preg_match_all("/(?:return \\[null, |return )'((?:[^'\\\\]|\\\\.)+)'(?:, false\\])?;?/", $cr, $cm);
+foreach ($cm[1] as $raw) {
+    $msg = str_replace("\\'", "'", $raw);
+    if (preg_match('/^[A-Z][a-z]+ /', $msg) && !str_starts_with($msg, 'Temail') && !str_starts_with($msg, 'Write') && !str_starts_with($msg, 'The reply')) { ck(isset($known[$msg]), "contact message translated: $msg"); }
+}
+$layout = (string) file_get_contents(ROOT_PATH . '/app/Views/layouts/app.php');
+preg_match_all("/\\['([A-Z][A-Za-z ]+)', 'bi-/", $layout, $nm);
+foreach ($nm[1] as $label) { ck(isset($known[$label]), "menu label translated: $label"); }
+preg_match_all("/^    '([A-Z][a-z]+)' => \\[/m", $layout, $gm);
+foreach ($gm[1] as $label) { ck(isset($known[$label]), "menu group translated: $label"); }
+
+echo $fail ? "$fail failure(s)\n" : "Languages OK (" . (count(Lang::LANGS)) . " languages, " . count($ref ?? []) . " texts each)\n";
+exit($fail ? 1 : 0);

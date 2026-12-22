@@ -16,7 +16,7 @@ final class SchemaSplit
 {
     public const VENDOR_TABLES = [
         'plans', 'plan_terms', 'license_tokens', 'license_activations', 'license_reminders', 'license_api_hits',
-        'coupons', 'payments', 'releases', 'staff_roles', 'staff', 'staff_log', 'installations',
+        'coupons', 'payments', 'releases', 'staff_roles', 'staff', 'staff_log', 'installations', 'contact_messages',
     ];
 
     public static function isVendorStatement(string $sql): bool

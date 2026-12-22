@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 use App\Controllers\Admin\AuditController;
+use App\Controllers\Admin\MessageController;
+use App\Controllers\ContactPageController;
 use App\Controllers\Admin\HomeController as AdminHomeController;
 use App\Controllers\Admin\InstallationController;
 use App\Controllers\Admin\RoleController;
@@ -74,6 +76,7 @@ return static function (Router $r): void {
     $admin   = [StaffMiddleware::class]; // vendor staff only; separate table and session from customers (hosted edition)
 
     $r->get('/', [AuthController::class, 'home']);
+    $r->get('/lang/{code:s}', [\App\Controllers\LanguageController::class, 'switch']);
 
     // Public sign-up pages (visitors of the customer's website: no session, no login, no license check).
     // POSTs are CSRF-exempt because the form is embedded on other sites; honeypot, per-IP limits and double opt-in protect them.
@@ -104,6 +107,10 @@ return static function (Router $r): void {
         $r->post('/api/license/v1/{action:s}', [LicenseServerController::class, 'handle'], [], false);
 
         // Paystack checkout (public) and webhook (signature-checked, no session, no CSRF)
+        // Anyone may write to the vendor, signed in or not (CSRF token, hidden field, timing and per-IP/per-email limits)
+        $r->get('/contact', [ContactPageController::class, 'show']);
+        $r->post('/contact', [ContactPageController::class, 'send']);
+        $r->get('/contact/thanks', [ContactPageController::class, 'thanks']);
         $r->get('/buy', [BuyController::class, 'show']);
         $r->post('/buy', [BuyController::class, 'checkout']);
         $r->get('/pay/return/{key:s}', [BuyController::class, 'receipt']);
@@ -309,6 +316,10 @@ return static function (Router $r): void {
         $r->post('/admin/roles/{id}', [RoleController::class, 'update'], $admin);
         $r->post('/admin/roles/{id}/delete', [RoleController::class, 'destroy'], $admin);
         $r->get('/admin/audit', [AuditController::class, 'index'], $admin);
+        $r->get('/admin/messages', [MessageController::class, 'index'], $admin);
+        $r->get('/admin/messages/{id}', [MessageController::class, 'show'], $admin);
+        $r->post('/admin/messages/{id}/reply', [MessageController::class, 'reply'], $admin);
+        $r->post('/admin/messages/{id}/status', [MessageController::class, 'status'], $admin);
         $r->get('/admin/tokens', [TokenController::class, 'index'], $admin);
         $r->get('/admin/tokens/create', [TokenController::class, 'create'], $admin);
         $r->post('/admin/tokens', [TokenController::class, 'store'], $admin);

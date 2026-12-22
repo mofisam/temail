@@ -44,7 +44,7 @@ if ($public === '') {
 
 /** Files and folders that exist only on the vendor's site. */
 const VENDOR_ONLY = [
-    'app/Controllers/Admin', 'app/Views/admin', 'app/Middleware/StaffMiddleware.php', 'app/Controllers/StaffAuthController.php', 'app/Core/AdminController.php', 'app/Services/StaffRules.php', 'app/Services/StaffAuth.php', 'app/Services/SchemaSplit.php', 'app/Models/Staff.php', 'app/Models/StaffRole.php', 'app/Models/StaffLog.php', 'app/Views/layouts/admin.php', 'app/Services/CampaignSender.php',
+    'app/Controllers/Admin', 'app/Views/admin', 'app/Middleware/StaffMiddleware.php', 'app/Controllers/StaffAuthController.php', 'app/Core/AdminController.php', 'app/Services/StaffRules.php', 'app/Services/StaffAuth.php', 'app/Services/SchemaSplit.php', 'app/Models/Staff.php', 'app/Models/StaffRole.php', 'app/Models/StaffLog.php', 'app/Views/layouts/admin.php', 'app/Services/CampaignSender.php', 'app/Services/ContactRules.php', 'app/Models/ContactMessage.php', 'app/Controllers/ContactPageController.php', 'app/Views/contact',
     'app/Controllers/LicenseServerController.php', 'app/Services/LicenseServer.php', 'app/Services/InstallationRules.php', 'app/Services/HostedLicense.php',
     'app/Models/LicenseToken.php', 'app/Models/Plan.php',
     'app/Controllers/BuyController.php', 'app/Controllers/RenewController.php', 'app/Controllers/PaystackWebhookController.php', 'app/Views/buy',

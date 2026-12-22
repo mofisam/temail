@@ -32,6 +32,7 @@ final class Env
         'MAIL_PASS'          => 'mail.pass',
         'MAIL_FROM'          => 'mail.from',
         'MAIL_FROM_NAME'     => 'mail.from_name',
+        'CONTACT_TO'         => 'mail.contact_to',
     ];
 
     /** Parse .env text: KEY=value, # comments, optional `export `, 'single' or "double" quotes ("\n" works in double quotes). No variable expansion. @return array<string,string> */

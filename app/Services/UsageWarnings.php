@@ -32,12 +32,12 @@ final class UsageWarnings
             if ($lv === null) {
                 continue;
             }
-            $n = number_format($used) . ' of ' . number_format($limit);
+            $n = t(':used of :limit', ['used' => number_format($used), 'limit' => number_format($limit)]);
             $out[] = [
                 'level' => $lv,
                 'text' => $lv === 'full'
-                    ? "You have reached your plan's limit for $label ($n). $consequence"
-                    : "You have used $n $label this period (" . (int) floor($used / $limit * 100) . '%). ' . $consequence,
+                    ? t("You have reached your plan's limit for :label (:n). :consequence", ['label' => t($label), 'n' => $n, 'consequence' => t($consequence)])
+                    : t('You have used :n :label this period (:pct%). :consequence', ['n' => $n, 'label' => t($label), 'pct' => (int) floor($used / $limit * 100), 'consequence' => t($consequence)]),
             ];
         }
         usort($out, static fn($a, $b) => ($a['level'] === 'full' ? 0 : 1) <=> ($b['level'] === 'full' ? 0 : 1));

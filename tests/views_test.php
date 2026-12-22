@@ -73,6 +73,17 @@ $mbox = ['id' => 4, 'user_id' => 5, 'label' => 'Support', 'email' => 'help@examp
 echo "Layouts and auth pages\n";
 render('login', 'auth/login', ['title' => 'Sign in', 'canRegister' => true], 'layouts/auth', ['Sign in', 'name="_csrf"', 'Forgot password?', 'forgot-password']);
 render('register', 'auth/register', ['title' => 'Create'], 'layouts/auth', ['TM-XXXXX']);
+render('contact page', 'contact/index', ['title' => 'Contact us', 'topics' => \App\Services\ContactRules::TOPICS, 'token' => 'x', 'prefill' => ['name' => '', 'email' => '', 'topic' => 'other']], 'layouts/auth', ['Contact us', 'name="website"', 'name="t"', 'name="_csrf"', 'Send message']);
+render('contact thanks', 'contact/thanks', ['title' => 'x'], 'layouts/auth', ['Message sent']);
+$mrow = ['id' => 4, 'name' => 'Ada <b>', 'email' => 'ada@x.co', 'topic' => 'sales', 'message' => "Hi <script>alert(1)</script>", 'status' => 'new', 'lang' => 'fr', 'ip_address' => '1.2.3.4', 'reply' => null, 'replied_by_name' => null, 'replied_at' => null, 'created_at' => $now];
+render('admin messages', 'admin/messages/index', ['title' => 'Messages', 'rows' => [$mrow], 'counts' => ['new' => 1, 'answered' => 0, 'closed' => 0], 'status' => ''], 'layouts/admin', ['Messages', 'Ada &lt;b&gt;']);
+render('admin message', 'admin/messages/show', ['title' => 'x', 'm' => $mrow, 'topics' => \App\Services\ContactRules::TOPICS, 'mailReady' => false], 'layouts/admin', ['&lt;script&gt;alert(1)', 'Outgoing mail is not set up']);
+// other languages: right-to-left and translated text
+\App\Services\Lang::set('ar');
+render('login in Arabic', 'auth/login', ['title' => 'x', 'canRegister' => true], 'layouts/auth', ['dir="rtl"', 'lang="ar"', 'bootstrap.rtl.min.css', 'تسجيل الدخول', 'hreflang="ja"']);
+\App\Services\Lang::set('de');
+render('unsubscribe in German', 'tracking/unsubscribe', ['title' => 'x', 'email' => 'a@b.co', 'tid' => 'abc', 'preview' => false], 'layouts/auth', ['dir="ltr"', 'Abbestellen', '<strong>a@b.co</strong>']);
+\App\Services\Lang::set('en');
 render('error 404', 'errors/error', ['title' => 'x', 'code' => 404, 'message' => 'm'], 'layouts/auth', ['404']);
 render('install', 'install/index', ['title' => 'Install', 'host' => 'a.com', 'selfHosted' => false, 'checks' => [['label' => 'PHP', 'ok' => true, 'required' => true]]], 'layouts/auth', ['Install', 'Founder']);
 render('install (self-hosted)', 'install/index', ['title' => 'Install', 'host' => 'a.com', 'selfHosted' => true, 'checks' => [['label' => 'PHP', 'ok' => true, 'required' => true]]], 'layouts/auth', ['Your account (the owner)']);
@@ -82,6 +93,14 @@ render('dashboard (customer)', 'dashboard/index', ['title' => 'D', 'user' => $us
     'recent' => [['id' => 1, 'name' => 'Black Friday', 'subject' => 'Deals', 'status' => 'completed', 'total_recipients' => 200, 'finished' => 200, 'opened' => 80]],
     'upcoming' => [['id' => 2, 'name' => 'Newsletter', 'scheduled_at' => '2026-12-05 09:00:00', 'timezone' => 'Africa/Lagos']],
     'setup' => ['smtp' => true, 'contacts' => false, 'templates' => false, 'campaign' => true]], 'layouts/app', ['Starter', 'ends in <strong>6 day', 'Delivery, last 30 days', 'Black Friday', 'Get ready to send']);
+\App\Services\Lang::set('es');
+render('dashboard in Spanish', 'dashboard/index', ['title' => 'D', 'user' => $user, 'lic' => $lic, 'counts' => ['contacts' => 5, 'campaigns' => 2, 'sent' => 100, 'queued' => 1],
+    'flow' => ['attempted' => 200, 'delivered' => 190, 'opened' => 80, 'clicked' => 20, 'bounced' => 10, 'unsubscribed' => 2],
+    'daily' => ['2026-11-30' => 50, '2026-12-01' => 150], 'inboxUnread' => 3, 'contactsTotal' => 9,
+    'recent' => [['id' => 1, 'name' => 'Black Friday', 'subject' => 'Deals', 'status' => 'completed', 'total_recipients' => 200, 'finished' => 200, 'opened' => 80]],
+    'upcoming' => [['id' => 2, 'name' => 'Newsletter', 'scheduled_at' => '2026-12-05 09:00:00', 'timezone' => 'Africa/Lagos']],
+    'setup' => ['smtp' => true, 'contacts' => false, 'templates' => false, 'campaign' => true]], 'layouts/app', ['Starter', 'termina en <strong>6 días', 'Entrega, últimos 30 días', 'Black Friday', 'Prepárate para enviar', 'Completada']);
+\App\Services\Lang::set('en');
 render('dashboard (empty)', 'dashboard/index', ['title' => 'D', 'user' => $user, 'lic' => $lic, 'counts' => ['contacts' => 0, 'campaigns' => 0, 'sent' => 0, 'queued' => 0]], 'layouts/app', ['Nothing sent in the last 30 days', 'No campaigns yet']);
 render('license page', 'license/index', ['title' => 'L', 'user' => $user, 'lic' => $lic, 'selfHosted' => false, 'lastCheck' => null, 'lastError' => null], 'layouts/app', ['License active']);
 
@@ -134,6 +153,10 @@ render('contact form (edit)', 'contacts/form', ['title' => 'C', 'c' => $contact,
 render('contact form (bounced is locked)', 'contacts/form', ['title' => 'C', 'c' => ['status' => 'bounced'] + $contact, 'groups' => [], 'selected' => []], 'layouts/app', ['cannot be changed']);
 render('import form', 'contacts/import', ['title' => 'I', 'groups' => [$group], 'room' => 40, 'recent' => [['filename' => 'a.csv', 'created_at' => $now, 'total_rows' => 5, 'imported' => 3, 'duplicates' => 1, 'invalid' => 1]]], 'layouts/app', ['a.csv', '40']);
 render('groups list', 'groups/index', ['title' => 'G', 'groups' => [$group]], 'layouts/app', ['VIP &lt;b&gt;', 'Can be emailed']);
+\App\Services\Lang::set('pt');
+render('groups in Portuguese', 'groups/index', ['title' => 'G', 'groups' => [$group]], 'layouts/app', ['VIP &lt;b&gt;', 'Podem receber e-mails', 'Novo grupo']);
+render('contacts in Portuguese (empty)', 'contacts/index', ['title' => 'C', 'contacts' => [], 'groupsOf' => [], 'groups' => [], 'filters' => ['q' => '', 'status' => '', 'group' => '', 'sort' => 'newest'], 'total' => 0, 'page' => 1, 'pages' => 1, 'allCount' => 0, 'limit' => null], 'layouts/app', ['Ainda sem contatos', 'Importar CSV', 'id="sel-count">0</span>']);
+\App\Services\Lang::set('en');
 
 echo "Templates, campaigns, tracking\n";
 $tpl = ['id' => 6, 'user_id' => 5, 'name' => 'Welcome <i>', 'category' => 'Onboarding', 'subject' => 'Hi {{first_name|there}}', 'html_body' => '<p>Hello {{first_name}}</p>',
@@ -152,6 +175,10 @@ render('campaigns list', 'campaigns/index', ['title' => 'C', 'campaigns' => [$ca
 render('campaigns list (empty)', 'campaigns/index', ['title' => 'C', 'campaigns' => [], 'status' => 'paused', 'total' => 0, 'page' => 1, 'pages' => 1], 'layouts/app', ['No campaigns with this status']);
 render('campaign form (new)', 'campaigns/form', ['title' => 'C', 'c' => null, 'groups' => [$group], 'smtp' => [$smtp], 'templates' => [$tpl], 'selected' => [], 'tz' => 'Africa/Lagos',
     'localTime' => '', 'untilDate' => '', 'attachments' => [], 'copyFrom' => 0], 'layouts/app', ['Schedule for later', 'data-template-picker', 'VIP &lt;b&gt;', 'multipart/form-data']);
+\App\Services\Lang::set('de');
+render('campaign form in German', 'campaigns/form', ['title' => 'C', 'c' => null, 'groups' => [$group], 'smtp' => [$smtp], 'templates' => [$tpl], 'selected' => [], 'tz' => 'Africa/Lagos',
+    'localTime' => '', 'untilDate' => '', 'attachments' => [], 'copyFrom' => 0], 'layouts/app', ['Für später planen', '1. Nachricht', 'Wer erhält sie', 'Abbrechen']);
+\App\Services\Lang::set('en');
 render('campaign form (copy, with files)', 'campaigns/form', ['title' => 'C', 'c' => null, 'groups' => [$group], 'smtp' => [$smtp], 'templates' => [], 'selected' => [], 'tz' => 'Africa/Lagos', 'localTime' => '', 'untilDate' => '', 'attachments' => [['id' => 9, 'original_name' => 'Plan <1>.pdf', 'stored_name' => str_repeat('a', 32), 'mime_type' => 'application/pdf', 'size_bytes' => 204800]], 'copyFrom' => 4], 'layouts/app', ['Plan &lt;1&gt;.pdf', '200 KB', 'copy_attachments_from']);
 render('campaign form (edit)', 'campaigns/form', ['title' => 'C', 'c' => ['status' => 'scheduled'] + $camp, 'groups' => [$group], 'smtp' => [$smtp], 'templates' => [], 'selected' => [3], 'tz' => 'Africa/Lagos',
     'localTime' => '2026-12-01T09:00', 'untilDate' => '2027-01-01', 'attachments' => [['id' => 9, 'original_name' => 'Plan <1>.pdf', 'stored_name' => str_repeat('a', 32), 'mime_type' => 'application/pdf', 'size_bytes' => 204800]], 'copyFrom' => 0], 'layouts/app', ['2026-12-01T09:00', 'checked', 'remove_attachments', 'Plan &lt;1&gt;.pdf']);
@@ -222,6 +249,12 @@ render('campaign report (autoresponder step: no action buttons)', 'campaigns/sho
 // ---- Paystack checkout, receipt, admin payments, integrity column
 $plan1 = ['id' => 1, 'name' => 'Starter <b>', 'price' => '15000.00', 'max_contacts' => 1000, 'max_emails_month' => 5000, 'duration_days' => 365];
 render('buy', 'buy/index', ['title' => 'Buy', 'wide' => true, 'plans' => [$plan1], 'currency' => 'NGN', 'ready' => true, 'picked' => 1], 'layouts/auth', ['Pay with Paystack', 'Starter &lt;b&gt;', '₦15,000', 'On my own domain']);
+\App\Services\Lang::set('fr');
+render('buy in French', 'buy/index', ['title' => 'Buy', 'wide' => true, 'plans' => [$plan1], 'currency' => 'NGN', 'ready' => true, 'picked' => 1], 'layouts/auth', ['Payer avec Paystack', 'Acheter Temail', 'contacts,']);
+\App\Services\Lang::set('en');
+\App\Services\Lang::set('de');
+render('renew page in German', 'buy/renew_find', ['title' => 'Renew', 'token' => ''], 'layouts/auth', ['Lizenz verlängern', 'Meine Lizenz finden']);
+\App\Services\Lang::set('en');
 render('buy (not ready)', 'buy/index', ['title' => 'Buy', 'wide' => true, 'plans' => [], 'currency' => 'NGN', 'ready' => false, 'picked' => 0], 'layouts/auth', ['not switched on']);
 $pay = ['id' => 1, 'reference' => 'TM-261202-ABCDEF123456', 'buyer_name' => 'Ada <x>', 'email' => 'ada@x.co', 'edition' => 'selfhosted', 'plan_id' => 1, 'access_key' => str_repeat('a', 32), 'discount_minor' => 0, 'currency' => 'NGN', 'amount_minor' => 1500000, 'upgrade_token_id' => null, 'renews_token_id' => null];
 render('receipt paid', 'buy/receipt', ['title' => 'R', 'wide' => true, 'p' => $pay, 'state' => 'paid', 'message' => '', 'token' => 'TM-AAAAA-BBBBB-CCCCC-DDDDD', 'plan' => $plan1, 'receiptUrl' => 'https://temail.com/pay/return/k'], 'layouts/auth', ['TM-AAAAA-BBBBB-CCCCC-DDDDD', 'Payment received', 'Ada &lt;x&gt;']);

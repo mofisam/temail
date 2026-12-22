@@ -28,7 +28,7 @@ $navGroups = [
 $initial = strtoupper(substr(trim((string) ($me['name'] ?? '?')) ?: '?', 0, 1));
 ?>
 <!doctype html>
-<html lang="en" data-bs-theme="light">
+<html lang="<?= e(lang_code()) ?>" dir="<?= e(lang_dir()) ?>" data-bs-theme="light">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -38,22 +38,22 @@ $initial = strtoupper(substr(trim((string) ($me['name'] ?? '?')) ?: '?', 0, 1));
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap<?= lang_dir() === 'rtl' ? '.rtl' : '' ?>.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="<?= e(asset('css/app.css')) ?>" rel="stylesheet">
 </head>
 <body>
-<a class="skip-link" href="#main">Skip to content</a>
+<a class="skip-link" href="#main"><?= e(t('Skip to content')) ?></a>
 <?php
 $renderNav = function () use ($navGroups, $me, $initial): void { ?>
     <a class="sidebar-brand" href="<?= e(url('dashboard')) ?>"><span class="logo"><i class="bi bi-envelope-paper-fill"></i></span><span class="lbl"><?= e(app_name()) ?></span></a>
     <nav aria-label="Main">
         <?php foreach ($navGroups as $group => $items): ?>
-            <?php if ($group !== ''): ?><div class="snav-group"><span class="lbl"><?= e($group) ?></span></div><?php endif; ?>
+            <?php if ($group !== ''): ?><div class="snav-group"><span class="lbl"><?= e(t($group)) ?></span></div><?php endif; ?>
             <div class="snav">
                 <?php foreach ($items as [$label, $icon, $path, $ready]): ?>
-                    <a href="<?= $ready ? e(url($path)) : '#' ?>" title="<?= e($label) ?>" class="<?= is_route($path) ? 'active' : '' ?> <?= $ready ? '' : 'disabled' ?>" <?= is_route($path) ? 'aria-current="page"' : '' ?>>
-                        <i class="bi <?= e($icon) ?>" aria-hidden="true"></i><span class="lbl"><?= e($label) ?></span>
+                    <a href="<?= $ready ? e(url($path)) : '#' ?>" title="<?= e(t($label)) ?>" class="<?= is_route($path) ? 'active' : '' ?> <?= $ready ? '' : 'disabled' ?>" <?= is_route($path) ? 'aria-current="page"' : '' ?>>
+                        <i class="bi <?= e($icon) ?>" aria-hidden="true"></i><span class="lbl"><?= e(t($label)) ?></span>
                         <?php if (!$ready): ?><span class="soon lbl">Soon</span><?php endif; ?>
                         <?php if ($path === 'inbox' && ($n = inbox_unread()) > 0): ?><span class="count" title="<?= (int) $n ?> unread"><?= (int) $n ?></span><?php endif; ?>
                     </a>
@@ -67,10 +67,10 @@ $renderNav = function () use ($navGroups, $me, $initial): void { ?>
             <span class="who lbl"><b><?= e($me['name'] ?? '') ?></b><span><?= e($me['email'] ?? '') ?></span></span>
         </div>
         <div class="sidebar-user-links">
-            <a href="<?= e(url('license')) ?>" title="License"><i class="bi bi-shield-check" aria-hidden="true"></i><span class="lbl"> License</span></a>
+            <a href="<?= e(url('license')) ?>" title="<?= e(t('License')) ?>"><i class="bi bi-shield-check" aria-hidden="true"></i><span class="lbl"> <?= e(t('License')) ?></span></a>
             <form method="post" action="<?= e(url('logout')) ?>">
                 <?= csrf_field() ?>
-                <button type="submit" title="Sign out"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span class="lbl"> Sign out</span></button>
+                <button type="submit" title="<?= e(t('Sign out')) ?>"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span class="lbl"> <?= e(t('Sign out')) ?></span></button>
             </form>
         </div>
     </div>
@@ -81,23 +81,24 @@ $renderNav = function () use ($navGroups, $me, $initial): void { ?>
     <div class="offcanvas offcanvas-start mf-offcanvas" tabindex="-1" id="sidebar" aria-label="Menu">
         <div class="offcanvas-header pb-0">
             <span></span>
-            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="<?= e(t('Close')) ?>"></button>
         </div>
         <div class="offcanvas-body d-flex flex-column p-3 pt-0"><?php $renderNav(); ?></div>
     </div>
 
     <div class="main-col">
         <header class="topbar">
-            <button class="btn btn-outline-secondary d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-label="Open menu"><i class="bi bi-list"></i></button>
-            <button class="btn btn-outline-secondary d-none d-lg-inline-flex" type="button" id="sidebarToggle" aria-label="Collapse menu" aria-expanded="true" title="Collapse or expand the menu"><i class="bi bi-layout-sidebar-inset"></i></button>
+            <button class="btn btn-outline-secondary d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-label="<?= e(t('Open menu')) ?>"><i class="bi bi-list"></i></button>
+            <button class="btn btn-outline-secondary d-none d-lg-inline-flex" type="button" id="sidebarToggle" aria-label="<?= e(t('Collapse or expand the menu')) ?>" aria-expanded="true" title="<?= e(t('Collapse or expand the menu')) ?>"><i class="bi bi-layout-sidebar-inset"></i></button>
             <p class="page-title"><?= e($title ?? '') ?></p>
-            <a class="btn btn-primary btn-sm" href="<?= e(url('campaigns/create')) ?>"><i class="bi bi-plus-lg"></i> New campaign</a>
+            <a class="btn btn-primary btn-sm" href="<?= e(url('campaigns/create')) ?>"><i class="bi bi-plus-lg"></i> <?= e(t('New campaign')) ?></a>
+            <?php require ROOT_PATH . '/app/Views/partials/lang_switch.php'; ?>
         </header>
         <main class="content" id="main">
             <?php if ($me && ($me['owner_id'] ?? null) === null && \App\Services\Migrator::updateNeeded()): ?>
                 <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <span><strong>A database update is waiting.</strong> The files were updated; the database must be updated too.</span>
-                    <a class="btn btn-sm btn-warning" href="<?= e(url('settings/updates')) ?>">Update now</a>
+                    <span><strong><?= e(t('A database update is waiting.')) ?></strong> <?= e(t('The files were updated; the database must be updated too.')) ?></span>
+                    <a class="btn btn-sm btn-warning" href="<?= e(url('settings/updates')) ?>"><?= e(t('Update now')) ?></a>
                 </div>
             <?php endif; ?>
             <?php require ROOT_PATH . '/app/Views/partials/flash.php'; ?>

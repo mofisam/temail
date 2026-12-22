@@ -15,6 +15,7 @@ final class StaffRules
         'payments'      => ['Payments', 'See payments and receipts'],
         'refunds'       => ['Refunds', 'Refund a payment'],
         'users'         => ['Customer accounts', 'See customers and suspend or reactivate them'],
+        'messages'      => ['Contact messages', 'Read and answer messages from the public contact page'],
         'plans'         => ['Plans and prices', 'Edit plans, prices, lengths and which plans may be self-hosted'],
         'coupons'       => ['Coupons', 'Create and delete discount coupons'],
         'releases'      => ['Releases', 'Upload the self-hosted package and make download links'],
@@ -26,7 +27,7 @@ final class StaffRules
     public const DEFAULT_ROLES = [
         'Founder' => ['*'],
         'Finance' => ['payments', 'refunds', 'coupons', 'plans', 'status'],
-        'Support' => ['users', 'tokens', 'installations', 'status'],
+        'Support' => ['users', 'messages', 'tokens', 'installations', 'status'],
         'Release manager' => ['releases', 'installations', 'status'],
     ];
 
@@ -46,7 +47,7 @@ final class StaffRules
         if (preg_match('#^admin/payments/\d+/refund$#', $p) && $method === 'POST') {
             return 'refunds';
         }
-        foreach (['tokens', 'installations', 'payments', 'users', 'plans', 'coupons', 'releases', 'status', 'audit'] as $k) {
+        foreach (['tokens', 'installations', 'payments', 'users', 'messages', 'plans', 'coupons', 'releases', 'status', 'audit'] as $k) {
             if ($p === 'admin/' . $k || str_starts_with($p, 'admin/' . $k . '/')) {
                 return $k;
             }

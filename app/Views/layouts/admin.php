@@ -6,6 +6,7 @@ $adminNav = [
     '' => [['Overview', 'bi-speedometer2', 'admin', null]],
     'Customers' => [
         ['Customer accounts', 'bi-person-gear', 'admin/users', 'users'],
+        ['Messages',          'bi-chat-dots', 'admin/messages', 'messages'],
         ['Payments',          'bi-credit-card', 'admin/payments', 'payments'],
         ['License tokens',    'bi-key', 'admin/tokens', 'tokens'],
         ['Installations',     'bi-hdd-network', 'admin/installations', 'installations'],
