@@ -148,6 +148,13 @@ render('contacts list', 'contacts/index', ['title' => 'C', 'contacts' => [$conta
     'allCount' => 60, 'limit' => 1000], 'layouts/app', ['bob@x.co', 'VIP &lt;b&gt;', '&lt;script&gt;', 'page=3', 'bo&quot;b']);
 render('contacts list (empty)', 'contacts/index', ['title' => 'C', 'contacts' => [], 'groupsOf' => [], 'groups' => [], 'filters' => ['q' => '', 'status' => '', 'group' => '', 'sort' => 'newest'],
     'total' => 0, 'page' => 1, 'pages' => 1, 'allCount' => 0, 'limit' => null], 'layouts/app', ['No contacts yet']);
+\App\Services\Lang::set('fr');
+render('contact form in French', 'contacts/form', ['title' => 'C', 'c' => null, 'groups' => [], 'selected' => []], 'layouts/app', ['Ajouter un contact', 'Champs personnalisés', 'Ajouter un champ']);
+\App\Services\Lang::set('de');
+render('import form in German', 'contacts/import', ['title' => 'I', 'groups' => [], 'room' => 40, 'recent' => []], 'layouts/app', ['Kontakte importieren', 'CSV-Datei']);
+\App\Services\Lang::set('pt');
+render('inbox in Portuguese', 'inbox/index', ['title' => 'I', 'messages' => [], 'folder' => 'inbox', 'q' => '', 'unreadOnly' => false, 'unread' => [], 'total' => 0, 'page' => 1, 'pages' => 1, 'hasMailbox' => false, 'syncedAt' => null, 'errors' => []], 'layouts/app', ['Lixeira', 'Verificar e-mails', 'Nada aqui.']);
+\App\Services\Lang::set('en');
 render('contact form (new)', 'contacts/form', ['title' => 'C', 'c' => null, 'groups' => [$group], 'selected' => []], 'layouts/app', ['Add contact']);
 render('contact form (edit)', 'contacts/form', ['title' => 'C', 'c' => $contact, 'groups' => [$group], 'selected' => [3]], 'layouts/app', ['value="city"', 'value="Lagos"', 'cf_key[]', 'Add another field', 'checked']);
 render('contact form (bounced is locked)', 'contacts/form', ['title' => 'C', 'c' => ['status' => 'bounced'] + $contact, 'groups' => [], 'selected' => []], 'layouts/app', ['cannot be changed']);
@@ -168,6 +175,12 @@ $camp = ['id' => 11, 'user_id' => 5, 'name' => 'Black <b>Friday', 'subject' => '
 $stats = ['total' => 40, 'pending' => 30, 'sent' => 10, 'accepted' => 9, 'delivered' => 4, 'bounced' => 1, 'failed' => 0, 'skipped' => 0, 'opened' => 4, 'clicked' => 2, 'unsubscribed' => 1];
 $rcpt = ['id' => 1, 'email' => 'bob@x.co', 'status' => 'delivered', 'sent_at' => $now, 'open_count' => 2, 'click_count' => 1, 'unsubscribed_at' => null, 'error_message' => null];
 render('templates list', 'templates/index', ['title' => 'T', 'templates' => [$tpl], 'q' => ''], 'layouts/app', ['Welcome &lt;i&gt;', 'Onboarding']);
+\App\Services\Lang::set('de');
+render('template form in German', 'templates/form', ['title' => 'T', 't' => null, 'starters' => [], 'chosen' => ''], 'layouts/app', ['Neue Vorlage', 'Vorlagenname', 'Vorlage speichern', 'E-Mail-Text (HTML)']);
+\App\Services\Lang::set('es');
+render('templates list in Spanish', 'templates/index', ['title' => 'T', 'templates' => [], 'q' => ''], 'layouts/app', ['Nueva plantilla', 'Crea tu primera plantilla']);
+render('compose in Spanish', 'compose/index', ['title' => 'Compose', 'smtp' => [], 'tz' => 'UTC', 'localTime' => '', 'prefill' => [], 'recent' => []], 'layouts/app', ['Enviar desde', 'Mensajes recientes', 'Primero necesitas una cuenta de envío.']);
+\App\Services\Lang::set('en');
 render('templates list (empty)', 'templates/index', ['title' => 'T', 'templates' => [], 'q' => ''], 'layouts/app', ['No templates yet']);
 render('template form (new)', 'templates/form', ['title' => 'T', 't' => null, 'starters' => \App\Services\StarterTemplates::all(), 'chosen' => ''], 'layouts/app', ['Newsletter', 'Merge']);
 render('template form (edit)', 'templates/form', ['title' => 'T', 't' => $tpl, 'starters' => [], 'chosen' => ''], 'layouts/app', ['Edit template', 'Hello {{first_name}}']);
@@ -185,6 +198,9 @@ render('campaign form (edit)', 'campaigns/form', ['title' => 'C', 'c' => ['statu
 render('campaign report', 'campaigns/show', ['title' => 'C', 'c' => $camp, 'stats' => $stats, 'groups' => [['id' => 3, 'name' => 'VIP <b>', 'color' => '#f00']], 'acct' => $smtp,
     'links' => [['id' => 1, 'url' => 'https://x.co/a?b=1&c=2', 'click_total' => 3]], 'recipients' => [$rcpt], 'filter' => '', 'page' => 1, 'pages' => 1, 'audience' => null, 'attachments' => [['id' => 9, 'original_name' => 'Plan <1>.pdf', 'stored_name' => str_repeat('a', 32), 'mime_type' => 'application/pdf', 'size_bytes' => 204800]]],
     'layouts/app', ['Plan &lt;1&gt;.pdf', 'bob@x.co', 'data-autorefresh', 'Pause', '25%', 'https://x.co/a?b=1&amp;c=2']);
+\App\Services\Lang::set('fr');
+render('campaign report in French', 'campaigns/show', ['title' => 'C', 'c' => $camp, 'stats' => $stats, 'groups' => [], 'acct' => $smtp, 'links' => [['id' => 1, 'url' => 'https://x.co/a', 'click_total' => 3]], 'attachments' => [], 'recipients' => [$rcpt], 'filter' => '', 'page' => 1, 'pages' => 1, 'audience' => null], 'layouts/app', ['Détails', 'Envoyer un test', 'Clics sur les liens']);
+\App\Services\Lang::set('en');
 render('campaign report (draft)', 'campaigns/show', ['title' => 'C', 'c' => ['status' => 'draft', 'total_recipients' => 0, 'last_error' => null] + $camp, 'stats' => ['total' => 0] + $stats, 'groups' => [],
     'acct' => null, 'links' => [], 'recipients' => [], 'filter' => '', 'page' => 1, 'pages' => 1, 'audience' => 12], 'layouts/app', ['Send now', 'account deleted']);
 render('unsubscribe confirm', 'tracking/unsubscribe', ['title' => 'U', 'email' => 'b**@x.co', 'tid' => str_repeat('a', 32), 'preview' => false], 'layouts/auth', ['Yes, unsubscribe me']);
