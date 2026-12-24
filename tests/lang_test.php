@@ -61,6 +61,12 @@ $known = array_flip($ref ?? []);
 foreach ($it as $f) {
     if ($f->getExtension() !== 'php' || str_contains($f->getPathname(), '/app/lang/') || str_ends_with($f->getPathname(), 'Services/Lang.php')) { continue; }
     $src = (string) file_get_contents($f->getPathname());
+    if (!str_contains($f->getPathname(), '/Controllers/Admin/') && !str_contains($f->getPathname(), 'Staff') && preg_match_all("/\\bflash\\('[a-z]+', '((?:[^'\\\\\\$]|\\\\.)*)'\\)/", $src, $fm)) {
+        foreach ($fm[1] as $raw) {
+            $key = str_replace(["\\'", '\\\\'], ["'", '\\'], $raw);
+            if (!isset($known[$key])) { $missing[$key] = basename($f->getPathname()); }
+        }
+    }
     if (preg_match_all("/\\bth?\\('((?:[^'\\\\]|\\\\.)*)'/", $src, $mm)) {
         foreach ($mm[1] as $raw) {
             $key = str_replace(["\\'", '\\\\'], ["'", '\\'], $raw);
@@ -85,6 +91,32 @@ preg_match_all("/\\['([A-Z][A-Za-z ]+)', 'bi-/", $layout, $nm);
 foreach ($nm[1] as $label) { ck(isset($known[$label]), "menu label translated: $label"); }
 preg_match_all("/^    '([A-Z][a-z]+)' => \\[/m", $layout, $gm);
 foreach ($gm[1] as $label) { ck(isset($known[$label]), "menu group translated: $label"); }
+
+// validation messages shown to the customer (returned by rule classes and controllers) have translations
+$ruleFiles = ['Controllers/AuthController', 'Controllers/ComposeController', 'Controllers/GroupController', 'Controllers/MailboxController', 'Controllers/SignupFormController', 'Controllers/SmtpController', 'Controllers/TemplateController', 'Models/Contact', 'Services/AttachmentRules', 'Services/Auth', 'Services/ComposeRules', 'Services/PaymentRules', 'Services/Team', 'Services/TeamRules', 'Services/WebhookRules'];
+foreach ($ruleFiles as $rf) {
+    foreach (file(ROOT_PATH . '/app/' . $rf . '.php') as $line) {
+        if (str_contains($line, "'title'") || str_contains($line, 'timezone')) { continue; }
+        if (preg_match_all("/(?:return (?:\\[null, )?|\\$(?:error|err) = )'((?:[^'\\\\]|\\\\.)*)'(?:\\]|,|;)/", $line, $vm)) {
+            foreach ($vm[1] as $raw) {
+                $msg = str_replace("\\'", "'", $raw);
+                if (preg_match('/^[A-Z].{8,}[.?)]$/', $msg)) { ck(isset($known[$msg]), "validation message translated: $msg ($rf)"); }
+            }
+        }
+    }
+}
+
+// flash() translates fixed messages and leaves unknown ones as written
+\App\Services\Lang::set('fr');
+$_SESSION = [];
+flash('success', 'Group created.');
+flash('success', 'Something with 5 details');
+$fm = $_SESSION['_flash_next']['messages'] ?? [];
+ck(($fm[0]['text'] ?? '') === 'Groupe créé.' && ($fm[1]['text'] ?? '') === 'Something with 5 details', 'flash message translated');
+\App\Services\Lang::set('de');
+ck(t(':n contact(s) deleted.', ['n' => 3]) === '3 Kontakt(e) gelöscht.', 'flash message with a number translated');
+ck(t(':name can sign in again.', ['name' => 'Ada']) === 'Ada kann sich wieder anmelden.', 'flash message with a name translated');
+\App\Services\Lang::set('en');
 
 echo $fail ? "$fail failure(s)\n" : "Languages OK (" . (count(Lang::LANGS)) . " languages, " . count($ref ?? []) . " texts each)\n";
 exit($fail ? 1 : 0);

@@ -151,7 +151,7 @@ final class InboxController extends Controller
                 $client->close();
             }
         } catch (SmtpException $e) {
-            flash('danger', 'Could not send: ' . $e->getMessage());
+            flash('danger', t('Could not send: :why', ['why' => $e->getMessage()]));
             $this->back('inbox/compose', $keep);
         }
 
@@ -175,7 +175,7 @@ final class InboxController extends Controller
             }
         }
         ActivityLog::log((int) Auth::user()['id'], 'inbox.send', 'inbox', null, $to);
-        flash('success', 'Message sent to ' . $to . '.' . ($box ? '' : ' (No mailbox is set up, so no copy was kept.)'));
+        flash('success', $box ? t('Message sent to :to.', ['to' => $to]) : t('Message sent to :to. (No mailbox is set up, so no copy was kept.)', ['to' => $to]));
         redirect('inbox?f=sent');
     }
 
@@ -205,7 +205,7 @@ final class InboxController extends Controller
                 flash('danger', 'Unknown action.');
                 redirect($back);
         }
-        flash('success', $action === 'delete' ? "{$n} message(s) deleted for good (only messages already in Trash can be deleted)." : 'Updated ' . count($ids) . ' message(s).');
+        flash('success', $action === 'delete' ? t(':n message(s) deleted for good (only messages already in Trash can be deleted).', ['n' => $n]) : t('Updated :n message(s).', ['n' => count($ids)]));
         redirect($back);
     }
 
@@ -222,7 +222,7 @@ final class InboxController extends Controller
         $to = Request::str('to', 10);
         if (in_array($to, ['inbox', 'archive', 'spam', 'trash'], true)) {
             InboxMessage::update($id, ['folder' => $to]);
-            flash('success', 'Moved to ' . ucfirst($to) . '.');
+            flash('success', t('Moved to :to.', ['to' => t(ucfirst($to))]));
             redirect('inbox');
         }
         redirect('inbox/' . $id);
@@ -261,9 +261,9 @@ final class InboxController extends Controller
         @set_time_limit(60);
         $r = MailSync::syncAccount(Account::id(), 40);
         if ($r['errors']) {
-            flash('danger', 'Sync problem: ' . implode(' | ', $r['errors']));
+            flash('danger', t('Sync problem: :why', ['why' => implode(' | ', $r['errors'])]));
         } else {
-            flash('success', "Checked your mailboxes: {$r['stored']} new message(s)" . ($r['bounces'] ? ", {$r['bounces']} bounce report(s) processed" : '') . '.');
+            flash('success', $r['bounces'] ? t('Checked your mailboxes: :n new message(s), :b bounce report(s) processed.', ['n' => $r['stored'], 'b' => $r['bounces']]) : t('Checked your mailboxes: :n new message(s).', ['n' => $r['stored']]));
         }
         redirect($this->safeBack());
     }

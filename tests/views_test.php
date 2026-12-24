@@ -121,9 +121,16 @@ echo "Settings\n";
 render('settings profile', 'settings/profile', ['title' => 'S', 'tab' => 'profile', 'user' => $user, 'zones' => ['Africa/Lagos', 'UTC']], 'layouts/app', ['Change password']);
 render('smtp list', 'settings/smtp_index', ['title' => 'S', 'tab' => 'smtp', 'accounts' => [$smtp], 'limit' => 1, 'me' => $user], 'layouts/app', ['Send test', '1 / 1 used']);
 render('smtp list (empty)', 'settings/smtp_index', ['title' => 'S', 'tab' => 'smtp', 'accounts' => [], 'limit' => null, 'me' => $user], 'layouts/app', ['No sending account']);
-render('smtp form (new)', 'settings/smtp_form', ['title' => 'S', 'tab' => 'smtp', 'a' => null], 'layouts/app', ['Quick fill', 'Gmail', "Trust this server's certificate"]);
+render('smtp form (new)', 'settings/smtp_form', ['title' => 'S', 'tab' => 'smtp', 'a' => null], 'layouts/app', ['Quick fill', 'Gmail', 'Trust this server']);
 render('smtp form (edit)', 'settings/smtp_form', ['title' => 'S', 'tab' => 'smtp', 'a' => $smtp], 'layouts/app', ['Leave blank to keep']);
 render('mailbox list', 'settings/mailbox_index', ['title' => 'S', 'tab' => 'mailboxes', 'mailboxes' => [$mbox]], 'layouts/app', ['Login failed', 'Inbox + bounces']);
+\App\Services\Lang::set('es');
+render('settings profile in Spanish', 'settings/profile', ['title' => 'S', 'tab' => 'profile', 'user' => $user, 'zones' => ['Africa/Lagos']], 'layouts/app', ['Cambiar contraseña', 'Zona horaria', 'Seguridad']);
+\App\Services\Lang::set('de');
+render('smtp list in German', 'settings/smtp_index', ['title' => 'S', 'tab' => 'smtp', 'accounts' => [$smtp], 'limit' => 1, 'me' => $user], 'layouts/app', ['Test senden', '1 / 1 verwendet']);
+\App\Services\Lang::set('fr');
+render('mailbox list in French', 'settings/mailbox_index', ['title' => 'S', 'tab' => 'mailboxes', 'mailboxes' => [$mbox]], 'layouts/app', ['Réception + rebonds']);
+\App\Services\Lang::set('en');
 render('api keys', 'settings/api', ['title' => 'S', 'tab' => 'api', 'keys' => [['id' => 1, 'label' => 'Site <b>', 'key_hint' => 'ab12c', 'is_active' => 1, 'last_used_at' => null]], 'newKey' => 'mf_' . str_repeat('a', 40), 'base' => 'https://x.test', 'max' => 10], 'layouts/app', ['Your new API key', 'Site &lt;b&gt;', 'mf_…ab12c', 'Bearer mf_aaaa']);
 render('api keys (empty)', 'settings/api', ['title' => 'S', 'tab' => 'api', 'keys' => [], 'newKey' => null, 'base' => 'https://x.test', 'max' => 10], 'layouts/app', ['No API keys yet', 'mf_YOUR_KEY']);
 render('setup check', 'settings/health', ['title' => 'S', 'tab' => 'health', 'rows' => [['group' => 'Server', 'label' => 'PHP <version>', 'status' => 'ok', 'detail' => '8.3'], ['group' => 'Cron jobs', 'label' => 'Cron: sending queue', 'status' => 'fail', 'detail' => 'Has never run.']], 'summary' => ['ok' => 1, 'warn' => 0, 'fail' => 1], 'cronLines' => ['* * * * * /usr/bin/php /x/cron/send_queue.php']], 'layouts/app', ['must be fixed', 'PHP &lt;version&gt;', 'Has never run', 'send_queue.php']);
@@ -139,8 +146,22 @@ render('admin installations', 'admin/installations/index', ['title' => 'I', 'q' 
 render('admin installations (empty)', 'admin/installations/index', ['title' => 'I', 'q' => '', 'state' => '', 'counts' => [], 'rows' => []], 'layouts/admin', ['No installations here yet']);
 render('updates (pending)', 'settings/updates', ['title' => 'S', 'tab' => 'updates', 'version' => '1.2.0', 'pending' => ['010_x.sql'], 'history' => [['filename' => '009_editions.sql', 'applied_at' => '2026-12-01 10:00:00']]], 'layouts/app', ['Temail 1.2.0', 'Update database (1)', '010_x.sql', '009_editions.sql']);
 render('updates (current)', 'settings/updates', ['title' => 'S', 'tab' => 'updates', 'version' => '1.0.0', 'pending' => [], 'history' => []], 'layouts/app', ['Database is up to date']);
-render('mailbox form (new)', 'settings/mailbox_form', ['title' => 'S', 'tab' => 'mailboxes', 'm' => null, 'smtp' => [$smtp]], 'layouts/app', ['Reply from', "Trust this server's certificate"]);
+\App\Services\Lang::set('fr');
+render('updates in French', 'settings/updates', ['title' => 'S', 'tab' => 'updates', 'version' => '1.0.0', 'pending' => [], 'history' => []], 'layouts/app', ['Version installée', 'La base de données est à jour']);
+\App\Services\Lang::set('pt');
+render('backup in Portuguese', 'settings/backup', ['title' => 'Backup', 'tab' => 'backup', 'zip' => false, 'counts' => ['contacts' => 0, 'groups' => 0, 'templates' => 0, 'campaigns' => 0]], 'layouts/app', ['Baixe seus dados', 'Restaurar modelos']);
+\App\Services\Lang::set('es');
+render('deliverability in Spanish', 'settings/deliverability', ['title' => 'S', 'tab' => 'deliverability', 'domains' => [], 'result' => null], 'layouts/app', ['Primero añade una cuenta de envío']);
+\App\Services\Lang::set('de');
+render('setup check in German', 'settings/health', ['title' => 'S', 'tab' => 'health', 'rows' => [['group' => 'Server', 'label' => 'PHP <version>', 'status' => 'ok', 'detail' => '8.3'], ['group' => 'Cron jobs', 'label' => 'Cron: sending queue', 'status' => 'fail', 'detail' => 'Has never run.']], 'summary' => ['ok' => 1, 'warn' => 0, 'fail' => 1], 'cronLines' => ['* * * * * /usr/bin/php /x/cron/send_queue.php']], 'layouts/app', ['Cron-Zeilen']);
+\App\Services\Lang::set('en');
+render('mailbox form (new)', 'settings/mailbox_form', ['title' => 'S', 'tab' => 'mailboxes', 'm' => null, 'smtp' => [$smtp]], 'layouts/app', ['Reply from', 'Trust this server']);
 render('mailbox form (edit)', 'settings/mailbox_form', ['title' => 'S', 'tab' => 'mailboxes', 'm' => $mbox, 'smtp' => [$smtp]], 'layouts/app', ['help@example.com']);
+\App\Services\Lang::set('de');
+render('smtp form in German', 'settings/smtp_form', ['title' => 'S', 'tab' => 'smtp', 'a' => null], 'layouts/app', ['SMTP-Konto hinzufügen', 'Schnellauswahl', 'Tageslimit']);
+\App\Services\Lang::set('pt');
+render('mailbox form in Portuguese', 'settings/mailbox_form', ['title' => 'S', 'tab' => 'mailboxes', 'm' => null, 'smtp' => [$smtp]], 'layouts/app', ['Adicionar caixa de correio', 'Usado para', 'Somente IMAP']);
+\App\Services\Lang::set('en');
 
 echo "Contacts and groups\n";
 render('contacts list', 'contacts/index', ['title' => 'C', 'contacts' => [$contact], 'groupsOf' => [9 => [['id' => 3, 'name' => 'VIP <b>', 'color' => '#ff0000']]],
@@ -245,6 +266,12 @@ render('reports', 'reports/index', ['title' => 'R', 'r' => $rep], 'layouts/app',
 render('reports (nothing sent)', 'reports/index', ['title' => 'R', 'r' => ['totals' => array_map(static fn() => 0, $rep['totals']), 'campaigns' => [], 'bounces' => [], 'links' => []] + $rep], 'layouts/app', ['Nothing was sent in this period', 'No clicks yet']);
 render('suppression list', 'reports/suppression', ['title' => 'S', 'rows' => [['id' => 1, 'email' => 'a@x.co', 'reason' => 'unsubscribed', 'created_at' => $now], ['id' => 2, 'email' => 'b@x.co', 'reason' => 'hard_bounce', 'created_at' => $now]],
     'q' => '', 'reason' => '', 'total' => 2, 'page' => 1, 'pages' => 1], 'layouts/app', ['a@x.co', 'Remove', 'protected']);
+\App\Services\Lang::set('de');
+render('reports in German', 'reports/index', ['title' => 'R', 'r' => $rep], 'layouts/app', ['Letzte 7 Tage', 'Meistgeklickte Links']);
+\App\Services\Lang::set('ru');
+render('suppression in Russian', 'reports/suppression', ['title' => 'S', 'rows' => [['id' => 1, 'email' => 'a@x.co', 'reason' => 'unsubscribed', 'created_at' => $now], ['id' => 2, 'email' => 'b@x.co', 'reason' => 'hard_bounce', 'created_at' => $now]],
+    'q' => '', 'reason' => '', 'total' => 2, 'page' => 1, 'pages' => 1], 'layouts/app', ['Список исключений', 'Адрес']);
+\App\Services\Lang::set('en');
 
 echo "Autoresponders\n";
 $ar = ['id' => 4, 'user_id' => 5, 'name' => 'Welcome <series>', 'trigger_group_id' => 3, 'group_name' => 'VIP <b>', 'smtp_account_id' => 2, 'include_existing' => 0, 'is_active' => 1,
@@ -311,7 +338,10 @@ $me2 = ['id' => 1, 'name' => 'Ada', 'email' => 'ada@x.co', 'role' => 'owner', 'o
 render('security (off)', 'settings/security', ['title' => 'Security', 'tab' => 'security', 'on' => false, 'left' => 0, 'secret' => '', 'uri' => '', 'codes' => null, 'events' => []], 'layouts/app', ['Set up two-step sign-in', 'Off', 'Nothing recorded yet']);
 render('security (enrol)', 'settings/security', ['title' => 'Security', 'tab' => 'security', 'on' => false, 'left' => 0, 'secret' => 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 'uri' => 'otpauth://totp/x?secret=A', 'codes' => null, 'events' => []], 'layouts/app', ['GEZD GNBV', 'Turn on', 'authenticator', '<svg', 'scan this code', 'Cannot scan', 'never sent to another website']);
 render('security (enrol, link too long for a QR code: key only)', 'settings/security', ['title' => 'Security', 'tab' => 'security', 'on' => false, 'left' => 0, 'secret' => 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 'uri' => 'otpauth://totp/' . str_repeat('x', 400), 'codes' => null, 'events' => []], 'layouts/app', ['GEZD GNBV', 'add an account with the key below']);
-render('security (on, codes)', 'settings/security', ['title' => 'Security', 'tab' => 'security', 'on' => true, 'left' => 1, 'secret' => '', 'uri' => '', 'codes' => ['abcd-2345', 'wxyz-6789'], 'events' => [['action' => 'auth.login', 'ip_address' => '1.2.3.4', 'created_at' => $now], ['action' => 'auth.login_failed', 'ip_address' => '5.6.7.8', 'created_at' => $now]]], 'layouts/app', ['abcd-2345', 'Save your recovery codes', '1 recovery code left', 'Turn off', 'Recent sign-ins', 'Signed in', 'Wrong password entered', '5.6.7.8', 'Sign out everywhere else']);
+render('security (on, codes)', 'settings/security', ['title' => 'Security', 'tab' => 'security', 'on' => true, 'left' => 1, 'secret' => '', 'uri' => '', 'codes' => ['abcd-2345', 'wxyz-6789'], 'events' => [['action' => 'auth.login', 'ip_address' => '1.2.3.4', 'created_at' => $now], ['action' => 'auth.login_failed', 'ip_address' => '5.6.7.8', 'created_at' => $now]]], 'layouts/app', ['abcd-2345', 'Save your recovery codes', '1 recovery code(s) left', 'Turn off', 'Recent sign-ins', 'Signed in', 'Wrong password entered', '5.6.7.8', 'Sign out everywhere else']);
+\App\Services\Lang::set('fr');
+render('security in French', 'settings/security', ['title' => 'Security', 'tab' => 'security', 'on' => true, 'left' => 3, 'secret' => '', 'uri' => '', 'codes' => ['abcd-2345'], 'events' => [['action' => 'auth.login', 'ip_address' => '1.2.3.4', 'created_at' => gmdate('Y-m-d H:i:s')]]], 'layouts/app', ['Connexion en deux étapes', 'Enregistrez vos codes de récupération', 'Il reste 3 code(s)']);
+\App\Services\Lang::set('en');
 
 // ---- coupons
 render('admin coupons', 'admin/coupons/index', ['title' => 'Coupons', 'currency' => 'NGN', 'plans' => $renewPlans,
@@ -363,6 +393,11 @@ render('backup (no zip)', 'settings/backup', ['title' => 'Backup', 'tab' => 'bac
 $hook = ['id' => 1, 'label' => 'CRM', 'url' => 'https://example.com/h', 'events' => 'open,unsubscribe', 'is_active' => 1, 'failures' => 2, 'last_error' => 'Connection refused', 'last_success_at' => null, 'last_status' => null];
 render('webhooks', 'settings/webhooks', ['title' => 'Settings', 'tab' => 'webhooks', 'hooks' => [$hook, ['is_active' => 0, 'last_success_at' => '2026-12-08 10:00:00'] + $hook], 'newSecret' => 'whsec_abc', 'max' => 5], 'layouts/app', ['whsec_abc', 'CRM', 'Email opened, Unsubscribed', 'Connection refused', 'Send test', 'X-Temail-Signature']);
 render('webhooks (empty)', 'settings/webhooks', ['title' => 'Settings', 'tab' => 'webhooks', 'hooks' => [], 'newSecret' => null, 'max' => 5], 'layouts/app', ['No webhooks yet']);
+\App\Services\Lang::set('de');
+render('webhooks in German', 'settings/webhooks', ['title' => 'Settings', 'tab' => 'webhooks', 'hooks' => [], 'newSecret' => null, 'max' => 5], 'layouts/app', ['Webhook hinzufügen', 'Noch keine Webhooks.']);
+\App\Services\Lang::set('es');
+render('api keys in Spanish', 'settings/api', ['title' => 'S', 'tab' => 'api', 'keys' => [], 'newKey' => null, 'base' => 'https://x.test', 'max' => 5], 'layouts/app', ['Crear una clave', 'Uso de la API']);
+\App\Services\Lang::set('en');
 
 render('campaign report (direct message: no edit or duplicate)', 'campaigns/show', ['title' => 'C', 'c' => ['kind' => 'direct', 'status' => 'scheduled', 'total_recipients' => 1, 'last_error' => null] + $camp, 'stats' => ['total' => 1] + $stats, 'groups' => [],
     'acct' => $smtp, 'links' => [], 'recipients' => [], 'filter' => '', 'page' => 1, 'pages' => 1, 'audience' => null, 'attachments' => []], 'layouts/app', ['New message', 'Cancel']);
@@ -380,6 +415,13 @@ render('calendar', 'calendar/index', ['title' => 'Calendar', 'year' => 2026, 'mo
     'days' => ['2026-12-09' => [['id' => 7, 'name' => 'Offer <b>', 'kind' => 'bulk', 'status' => 'scheduled', 'time' => '09:00', 'projected' => false, 'sort' => '09:000'], ['id' => 7, 'name' => 'Offer <b>', 'kind' => 'bulk', 'status' => 'scheduled', 'time' => '10:00', 'projected' => true, 'sort' => '10:001']]]],
     'layouts/app', ['December 2026', 'Offer &lt;b&gt;', 'calendar?month=2027-01', 'compose?date=2026-12-10', 'campaigns/create?date=2026-12-10', 'proj', 'This month, in order', 'repeat']);
 render('calendar (other month, empty)', 'calendar/index', ['title' => 'Calendar', 'year' => 2027, 'month' => 2, 'weeks' => \App\Services\CalendarRules::grid(2027, 2), 'today' => '2026-12-08', 'prev' => '2027-01', 'next' => '2027-03', 'tz' => 'UTC', 'thisMonth' => '2026-12', 'days' => []], 'layouts/app', ['February 2027', 'Nothing sent or planned this month', 'href="' ]);
+\App\Services\Lang::set('es');
+render('autoresponders in Spanish', 'autoresponders/index', ['title' => 'A', 'items' => []], 'layouts/app', ['Aún no hay autorespuestas.', 'Nueva autorespuesta']);
+\App\Services\Lang::set('de');
+render('schedule in German', 'schedule/index', ['title' => 'Schedule', 'tz' => 'UTC', 'byDay' => [], 'today' => '2026-12-08', 'active' => [], 'recent' => [], 'drafts' => 0, 'overdue' => 0, 'overdueBefore' => ''], 'layouts/app', ['Demnächst', 'Nichts geplant.']);
+\App\Services\Lang::set('fr');
+render('calendar in French', 'calendar/index', ['title' => 'Calendar', 'year' => 2027, 'month' => 2, 'weeks' => \App\Services\CalendarRules::grid(2027, 2), 'today' => '2026-12-08', 'prev' => '2027-01', 'next' => '2027-03', 'tz' => 'UTC', 'thisMonth' => '2026-12', 'days' => []], 'layouts/app', ['Mois précédent', 'Lun', 'Rien d’envoyé ni de planifié ce mois-ci.']);
+\App\Services\Lang::set('en');
 
 // ---- Part 32: plan lengths, form questions, company, releases
 $yr = \App\Services\PlanTerms::options($plan1, [['days' => 30, 'price' => '2000.00']]);

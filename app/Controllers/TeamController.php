@@ -93,7 +93,7 @@ final class TeamController extends Controller
         Database::conn()->run('UPDATE users SET team_role = ? WHERE id = ?', [$role, $id]);
         Team::setAccess($id, TeamRules::cleanIds(Request::post('smtp'), $own['smtp']), TeamRules::cleanIds(Request::post('mailbox'), $own['mailbox']));
         ActivityLog::log($oid, 'team.update', 'user', $id, $m['email']);
-        flash('success', 'Saved. The change applies the next time ' . $m['name'] . ' opens a page.');
+        flash('success', t('Saved. The change applies the next time :name opens a page.', ['name' => $m['name']]));
         redirect('settings/team');
     }
 
@@ -104,7 +104,7 @@ final class TeamController extends Controller
         $to = $m['status'] === 'active' ? 'suspended' : 'active';
         Database::conn()->run('UPDATE users SET status = ? WHERE id = ?', [$to, $id]);
         ActivityLog::log((int) $me['id'], 'team.' . ($to === 'active' ? 'activate' : 'suspend'), 'user', $id, $m['email']);
-        flash('success', $m['name'] . ($to === 'active' ? ' can sign in again.' : ' is suspended and signed out at the next page load.'));
+        flash('success', $to === 'active' ? t(':name can sign in again.', ['name' => $m['name']]) : t(':name is suspended and signed out at the next page load.', ['name' => $m['name']]));
         redirect('settings/team');
     }
 
@@ -114,7 +114,7 @@ final class TeamController extends Controller
         $m = Team::member($id, (int) $me['id']) ?? $this->abort(404, 'That team member was not found.');
         Database::conn()->run('DELETE FROM users WHERE id = ? AND owner_id = ?', [$id, (int) $me['id']]);
         ActivityLog::log((int) $me['id'], 'team.remove', 'user', null, $m['email']);
-        flash('success', $m['name'] . ' was removed. Everything they created stays in your account.');
+        flash('success', t(':name was removed. Everything they created stays in your account.', ['name' => $m['name']]));
         redirect('settings/team');
     }
 

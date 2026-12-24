@@ -62,7 +62,7 @@ final class WebhookController extends Controller
         $h = $this->owned($id);
         $on = (int) $h['is_active'] === 0;
         Webhook::update($id, ['is_active' => $on ? 1 : 0, 'failures' => 0, 'next_attempt_at' => null, 'last_error' => null]);
-        flash('success', $on ? 'Webhook turned on.' : 'Webhook turned off. Events that happen while it is off are not sent later.');
+        flash('success', $on ? t('Webhook turned on.') : t('Webhook turned off. Events that happen while it is off are not sent later.'));
         redirect('settings/webhooks');
     }
 
@@ -81,9 +81,9 @@ final class WebhookController extends Controller
             'data' => ['message' => 'This is a test from Temail.'],
         ]);
         if (WebhookRules::success($status)) {
-            flash('success', 'Your receiver answered ' . $status . '. It is working.');
+            flash('success', t('Your receiver answered :status. It is working.', ['status' => $status]));
         } else {
-            flash('danger', $err !== null ? 'Test failed: ' . $err : 'Test failed: your receiver answered ' . $status . '. It must answer 200 to 299.');
+            flash('danger', $err !== null ? t('Test failed: :why', ['why' => $err]) : t('Test failed: your receiver answered :status. It must answer 200 to 299.', ['status' => $status]));
         }
         redirect('settings/webhooks');
     }

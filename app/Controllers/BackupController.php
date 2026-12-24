@@ -82,7 +82,7 @@ final class BackupController extends Controller
             $n++;
         }
         ActivityLog::log((int) Auth::user()['id'], 'backup.restore_templates', 'backup', 0, (string) $n);
-        flash('success', $n . ' template' . ($n === 1 ? '' : 's') . ' restored. Names that already existed got "(restored)" added.');
+        flash('success', t(':n template(s) restored. Names that already existed got "(restored)" added.', ['n' => $n]));
         redirect('templates');
     }
 

@@ -107,12 +107,12 @@ final class MailboxController extends Controller
             $count = $imap->select('INBOX');
             $imap->close();
             Mailbox::update($id, ['last_error' => null]);
-            flash('success', "Connected. The inbox has {$count} message(s).");
+            flash('success', t('Connected. The inbox has :n message(s).', ['n' => $count]));
         } catch (\RuntimeException $e) {
             $advice = ConnectionAdvice::forFailure($e->getMessage(), (string) $m['host'], (int) $m['port'], 'imap', ServerProbe::inspect((string) $m['host'], (int) $m['port'], (string) $m['encryption'], 'imap'));
             $full = $e->getMessage() . ($advice !== '' ? "\n\n" . $advice : '');
             Mailbox::update($id, ['last_error' => mb_substr($full, 0, 1800)]);
-            flash('danger', 'Test failed: ' . $full);
+            flash('danger', t('Test failed: :why', ['why' => $full]));
         }
         redirect('settings/mailboxes');
     }
@@ -122,7 +122,7 @@ final class MailboxController extends Controller
         $this->requireManager();
         $m = $this->owned($id);
         Mailbox::update($id, ['is_active' => (int) $m['is_active'] === 1 ? 0 : 1]);
-        flash('success', 'Mailbox ' . ((int) $m['is_active'] === 1 ? 'paused' : 'enabled') . '.');
+        flash('success', (int) $m['is_active'] === 1 ? t('Mailbox paused.') : t('Mailbox enabled.'));
         redirect('settings/mailboxes');
     }
 

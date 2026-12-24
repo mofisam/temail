@@ -77,7 +77,7 @@ final class ContactController extends Controller
         $aid = Account::id();
         $room = Account::room('max_contacts', Account::count('contacts'));
         if ($room !== null && $room < 1) {
-            flash('warning', 'You have reached the contact limit of your plan (' . number_format((int) Account::limit('max_contacts')) . ').');
+            flash('warning', t('You have reached the contact limit of your plan (:n).', ['n' => number_format((int) Account::limit('max_contacts'))]));
             redirect('contacts');
         }
         [$data, $groupIds, $error] = $this->collect($aid, null);
@@ -90,7 +90,7 @@ final class ContactController extends Controller
         $sup = Suppression::lookup($aid, [$data['email']]);
         if (isset($sup[$data['email']])) {
             $data['status'] = Suppression::STATUS_FOR_REASON[$sup[$data['email']]];
-            flash('warning', 'This address is on your suppression list, so it was saved as "' . $data['status'] . '" and will not be emailed.');
+            flash('warning', t('This address is on your suppression list, so it was saved as ":status" and will not be emailed.', ['status' => $data['status']]));
         }
         try {
             $id = Contact::insert($data + ['user_id' => $aid, 'source' => 'manual']);
@@ -177,7 +177,7 @@ final class ContactController extends Controller
             case 'delete':
                 $m = implode(',', array_fill(0, $n, '?'));
                 $db->run('DELETE FROM contacts WHERE user_id = ? AND id IN (' . $m . ')', array_merge([$aid], $ids));
-                flash('success', "{$n} contact(s) deleted.");
+                flash('success', t(':n contact(s) deleted.', ['n' => $n]));
                 break;
             case 'add_group':
             case 'remove_group':
@@ -193,7 +193,7 @@ final class ContactController extends Controller
                         : $db->run('DELETE FROM contact_group_members WHERE group_id = ? AND contact_id = ?', [$gid, $cid]);
                 }
                 $db->commit();
-                flash('success', $n . ' contact(s) ' . ($action === 'add_group' ? 'added to' : 'removed from') . ' the group.');
+                flash('success', $action === 'add_group' ? t(':n contact(s) added to the group.', ['n' => $n]) : t(':n contact(s) removed from the group.', ['n' => $n]));
                 break;
             case 'unsubscribe':
             case 'resubscribe':
@@ -202,7 +202,7 @@ final class ContactController extends Controller
                 foreach ($rows as $r) {
                     Contact::setStatus($aid, $r, $action === 'unsubscribe' ? 'unsubscribed' : 'subscribed') ? $changed++ : $skipped++;
                 }
-                flash('success', "{$changed} contact(s) updated." . ($skipped ? " {$skipped} skipped (bounced or complained addresses cannot be changed)." : ''));
+                flash('success', t(':n contact(s) updated.', ['n' => $changed]) . ($skipped ? ' ' . t(':n skipped (bounced or complained addresses cannot be changed).', ['n' => $skipped]) : ''));
                 break;
             default:
                 flash('warning', 'Choose an action.');

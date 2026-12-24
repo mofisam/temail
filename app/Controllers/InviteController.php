@@ -44,7 +44,7 @@ final class InviteController extends Controller
         }
         ActivityLog::log($uid, 'team.join', 'user', $uid, $inv['email']);
         Auth::login($uid);
-        flash('success', 'Welcome to ' . $inv['owner_name'] . "'s " . app_name() . ' account.');
+        flash('success', t("Welcome to :owner's :app account.", ['owner' => $inv['owner_name'], 'app' => app_name()]));
         redirect('dashboard');
     }
 }

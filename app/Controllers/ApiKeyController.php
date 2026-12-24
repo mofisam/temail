@@ -37,7 +37,7 @@ final class ApiKeyController extends Controller
             redirect('settings/api');
         }
         if (ApiKey::count(['user_id' => Account::id()]) >= ApiKey::MAX_PER_ACCOUNT) {
-            flash('danger', 'You can have at most ' . ApiKey::MAX_PER_ACCOUNT . ' API keys. Delete one you no longer use.');
+            flash('danger', t('You can have at most :n API keys. Delete one you no longer use.', ['n' => ApiKey::MAX_PER_ACCOUNT]));
             redirect('settings/api');
         }
         $key = ApiKeys::generate();
@@ -54,7 +54,7 @@ final class ApiKeyController extends Controller
         $this->requireManager();
         $k = $this->owned($id);
         ApiKey::update($id, ['is_active' => (int) $k['is_active'] === 1 ? 0 : 1]);
-        flash('success', (int) $k['is_active'] === 1 ? 'Key turned off. Apps using it will get "unauthorized".' : 'Key turned on.');
+        flash('success', (int) $k['is_active'] === 1 ? t('Key turned off. Apps using it will get "unauthorized".') : t('Key turned on.'));
         redirect('settings/api');
     }
 

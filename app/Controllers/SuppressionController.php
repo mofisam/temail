@@ -62,7 +62,7 @@ final class SuppressionController extends Controller
             $added++;
         }
         ActivityLog::log((int) Auth::user()['id'], 'suppression.add', null, null, "{$added} address(es)");
-        flash($added > 0 ? 'success' : 'warning', "Added {$added} address(es) to the list" . ($bad ? " ({$bad} invalid skipped)" : '') . '. They will never be emailed.');
+        flash($added > 0 ? 'success' : 'warning', $bad ? t('Added :n address(es) to the list (:bad invalid skipped). They will never be emailed.', ['n' => $added, 'bad' => $bad]) : t('Added :n address(es) to the list. They will never be emailed.', ['n' => $added]));
         redirect('suppression');
     }
 
@@ -84,7 +84,7 @@ final class SuppressionController extends Controller
             Contact::update((int) $c['id'], ['status' => 'subscribed']);
         }
         ActivityLog::log((int) Auth::user()['id'], 'suppression.remove', null, null, (string) $row['email']);
-        flash('success', $row['email'] . ' was removed. Only do this when the person asked to be added back.');
+        flash('success', t(':email was removed. Only do this when the person asked to be added back.', ['email' => $row['email']]));
         redirect('suppression');
     }
 }

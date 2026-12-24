@@ -38,7 +38,7 @@ final class SmtpController extends Controller
         $this->requireManager();
         $limit = Account::limit('max_smtp_accounts');
         if ($limit !== null && Account::count('smtp_accounts') >= $limit) {
-            flash('warning', "Your plan allows {$limit} SMTP account(s). Remove one or upgrade.");
+            flash('warning', t('Your plan allows :n SMTP account(s). Remove one or upgrade.', ['n' => $limit]));
             redirect('settings/smtp');
         }
         $this->view('settings/smtp_form', ['title' => 'Settings', 'tab' => 'smtp', 'a' => null]);
@@ -49,7 +49,7 @@ final class SmtpController extends Controller
         $this->requireManager();
         $limit = Account::limit('max_smtp_accounts');
         if ($limit !== null && Account::count('smtp_accounts') >= $limit) {
-            flash('warning', "Your plan allows {$limit} SMTP account(s).");
+            flash('warning', t('Your plan allows :n SMTP account(s).', ['n' => $limit]));
             redirect('settings/smtp');
         }
         [$data, $error] = $this->collect(null);
@@ -121,7 +121,7 @@ final class SmtpController extends Controller
         try {
             $reply = Mailer::sendTest($a, $to);
             SmtpAccount::update($id, ['is_verified' => 1, 'last_test_at' => now(), 'last_test_result' => 'OK: ' . mb_substr($reply, 0, 200)]);
-            flash('success', "Test email accepted by the server for {$to}. Check that inbox (and spam).");
+            flash('success', t('Test email accepted by the server for :to. Check that inbox (and spam).', ['to' => $to]));
         } catch (SmtpException $e) {
             // Connection or login problem (not a refused message): look at who really answers and add plain-language help.
             $advice = $e->stage === null
@@ -129,7 +129,7 @@ final class SmtpController extends Controller
                 : '';
             $full = $e->getMessage() . ($advice !== '' ? "\n\n" . $advice : '');
             SmtpAccount::update($id, ['is_verified' => 0, 'last_test_at' => now(), 'last_test_result' => 'FAILED: ' . mb_substr($full, 0, 1800)]);
-            flash('danger', 'Test failed: ' . $full);
+            flash('danger', t('Test failed: :why', ['why' => $full]));
         }
         redirect('settings/smtp');
     }

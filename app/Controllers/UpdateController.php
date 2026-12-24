@@ -31,7 +31,7 @@ final class UpdateController extends Controller
             flash('danger', 'The update stopped: ' . $res['error'] . ' Nothing else was changed. Send this message to support.');
         } elseif ($res['done']) {
             ActivityLog::log((int) Auth::user()['id'], 'system.update', 'system', 0, implode(', ', $res['done']));
-            flash('success', 'Database updated (' . count($res['done']) . ' change' . (count($res['done']) === 1 ? '' : 's') . ' applied).');
+            flash('success', t('Database updated (:n change(s) applied).', ['n' => count($res['done'])]));
         } else {
             flash('success', 'Already up to date.');
         }

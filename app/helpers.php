@@ -39,7 +39,8 @@ function redirect(string $path): never
 /** Queue a one-time message shown on the next page. type: success|danger|warning|info */
 function flash(string $type, string $message): void
 {
-    Session::addMessage($type, $message);
+    // Fixed English messages are translated here; messages with details in them (names, counts) stay as written.
+    Session::addMessage($type, t($message));
 }
 
 /** Value of a previously submitted form field (after a redirect-back). */

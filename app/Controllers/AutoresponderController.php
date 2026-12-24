@@ -120,7 +120,7 @@ final class AutoresponderController extends Controller
         }
         $db->commit();
         AutoresponderService::syncCampaigns($id);
-        flash('success', 'Autoresponder saved.' . ((int) $a['is_active'] !== (int) $data['is_active'] ? ($data['is_active'] ? ' It is now on.' : ' It is now off: nobody new is enrolled and no further emails are queued.') : ''));
+        flash('success', t('Autoresponder saved.') . ((int) $a['is_active'] !== (int) $data['is_active'] ? ' ' . ($data['is_active'] ? t('It is now on.') : t('It is now off: nobody new is enrolled and no further emails are queued.')) : ''));
         redirect('autoresponders/' . $id . '/edit');
     }
 

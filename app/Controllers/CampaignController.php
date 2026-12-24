@@ -122,7 +122,7 @@ final class CampaignController extends Controller
         [$haveN, $haveB] = $source ? AttachmentService::campaignTotals((int) $source['id']) : [0, 0];
         $files = AttachmentRules::normalize($_FILES['attachments'] ?? null);
         if (($err = AttachmentRules::validate($files, $haveN, $haveB)) !== null) {
-            flash('danger', $err . ' Nothing was saved; choose the files again.');
+            flash('danger', t(':err Nothing was saved; choose the files again.', ['err' => $err]));
             $this->back('campaigns/create', $this->keep());
         }
         $id = Campaign::insert($data + ['user_id' => $aid]);
@@ -159,7 +159,7 @@ final class CampaignController extends Controller
         }
         $files = AttachmentRules::normalize($_FILES['attachments'] ?? null);
         if (($err = AttachmentRules::validate($files, $haveN, $haveB)) !== null) {
-            flash('danger', $err . ' Nothing was saved; choose the files again.');
+            flash('danger', t(':err Nothing was saved; choose the files again.', ['err' => $err]));
             $this->back('campaigns/' . $id . '/edit', $this->keep());
         }
         Campaign::update($id, $data);
@@ -177,7 +177,7 @@ final class CampaignController extends Controller
         $aid = Account::id();
         $audience = CampaignService::audienceCount($aid, $groupIds);
         if ($mode === 'draft') {
-            flash('success', "Draft saved. {$audience} contact(s) can be emailed in the selected group(s).");
+            flash('success', t('Draft saved. :n contact(s) can be emailed in the selected group(s).', ['n' => $audience]));
             return;
         }
         $msgs = [];
@@ -195,7 +195,7 @@ final class CampaignController extends Controller
         if ($audience === 0) {
             $msgs[] = 'Nobody is currently subscribed in the selected groups, so nothing would be sent.';
         }
-        flash($msgs ? 'warning' : 'success', 'Campaign scheduled for ' . $audience . ' contact(s). Sending starts on the next cron run after the scheduled time.' . ($msgs ? ' ' . implode(' ', $msgs) : ''));
+        flash($msgs ? 'warning' : 'success', t('Campaign scheduled for :n contact(s). Sending starts on the next cron run after the scheduled time.', ['n' => $audience]) . ($msgs ? ' ' . implode(' ', $msgs) : ''));
     }
 
     // ---- report -----------------------------------------------------------
@@ -359,7 +359,7 @@ final class CampaignController extends Controller
         try {
             [$files, $missing] = AttachmentService::forSending(Account::id(), (int) $id);
             if ($missing) {
-                flash('danger', 'An attached file is missing from the server: ' . implode(', ', $missing) . '. Edit the campaign and attach it again.');
+                flash('danger', t('An attached file is missing from the server: :files. Edit the campaign and attach it again.', ['files' => implode(', ', $missing)]));
                 redirect('campaigns/' . $id);
             }
             [, $raw] = MessageBuilder::build(['subject' => '[TEST] ' . $c['subject']] + $c, $acct, $sample, null, [], $base, $files);
@@ -369,9 +369,9 @@ final class CampaignController extends Controller
             } finally {
                 $client->close();
             }
-            flash('success', "Test email sent to {$to}. Merge tags were filled with your own name; links are not tracked in tests.");
+            flash('success', t('Test email sent to :to. Merge tags were filled with your own name; links are not tracked in tests.', ['to' => $to]));
         } catch (SmtpException $e) {
-            flash('danger', 'Test failed: ' . $e->getMessage());
+            flash('danger', t('Test failed: :why', ['why' => $e->getMessage()]));
         }
         redirect('campaigns/' . $id);
     }

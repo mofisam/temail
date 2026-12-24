@@ -162,11 +162,13 @@
         var list = box.querySelector('[data-step-list]');
         var tpl = box.querySelector('template[data-step-template]');
         var max = parseInt(box.getAttribute('data-max'), 10) || 10;
+        var waitFirst = box.getAttribute('data-wait-first') || 'Send after joining (hours)';
+        var waitNext = box.getAttribute('data-wait-next') || 'Send after the previous email (hours)';
         function renumber() {
             var rows = list.querySelectorAll('[data-step]');
             rows.forEach(function (row, i) {
                 row.querySelector('[data-step-n]').textContent = String(i + 1);
-                row.querySelector('[data-step-wait-label]').textContent = i === 0 ? 'Send after joining (hours)' : 'Send after the previous email (hours)';
+                row.querySelector('[data-step-wait-label]').textContent = i === 0 ? waitFirst : waitNext;
             });
             box.querySelector('[data-step-add]').disabled = rows.length >= max;
         }
