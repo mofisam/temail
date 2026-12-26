@@ -46,7 +46,7 @@ final class StaffController extends AdminController
         ]);
         StaffLog::log($me, 'staff.create', 'staff', $id, $email . ' as ' . $role['name']);
         Session::flashNext('new_staff', ['email' => $email, 'password' => $pw]);
-        flash('success', $name . ' was added. Give them the one-time password below; they must change it and set up two-step sign-in at first sign-in.');
+        flash('success', t(':name was added. Give them the one-time password below; they must change it and set up two-step sign-in at first sign-in.', ['name' => $name]));
         redirect('admin/staff');
     }
 
@@ -72,7 +72,7 @@ final class StaffController extends AdminController
         Staff::update($id, ['role_id' => (int) $role['id'], 'status' => $status]);
         StaffAuth::revokeAll($id); // new powers start from a fresh sign-in
         StaffLog::log($me, 'staff.update', 'staff', $id, $t['email'] . ' → ' . $role['name'] . ', ' . $status);
-        flash('success', $t['name'] . ' updated. They were signed out and must sign in again.');
+        flash('success', t(':name updated. They were signed out and must sign in again.', ['name' => $t['name']]));
         redirect('admin/staff');
     }
 

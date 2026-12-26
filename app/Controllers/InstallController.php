@@ -47,7 +47,7 @@ final class InstallController extends Controller
 
         foreach ($this->requirements() as $c) {
             if (!$c['ok'] && $c['required']) {
-                $fail('Fix the failed requirement first: ' . $c['label']);
+                $fail(t('Fix the failed requirement first: :item', ['item' => t($c['label'])]));
             }
         }
         if ($f['db_name'] === '' || $f['db_user'] === '') {
@@ -121,7 +121,7 @@ final class InstallController extends Controller
             $set->close();
             $db->close();
         } catch (\mysqli_sql_exception $e) {
-            $fail('Database error: ' . $e->getMessage());
+            $fail(t('Database error: :error', ['error' => $e->getMessage()]));
         }
 
         // Secrets go in .env (project folder, above the web root). config/config.php keeps only non-secret settings.
@@ -170,14 +170,14 @@ final class InstallController extends Controller
     private function requirements(): array
     {
         return [
-            ['label' => 'PHP 8.2 or newer (found ' . PHP_VERSION . ')', 'ok' => PHP_VERSION_ID >= 80200, 'required' => true],
-            ['label' => 'mysqli extension', 'ok' => extension_loaded('mysqli'), 'required' => true],
-            ['label' => 'mbstring extension', 'ok' => extension_loaded('mbstring'), 'required' => true],
-            ['label' => 'openssl extension (encrypts mail passwords)', 'ok' => extension_loaded('openssl'), 'required' => true],
-            ['label' => 'imap extension (needed later for the inbox)', 'ok' => extension_loaded('imap'), 'required' => false],
-            ['label' => 'config/ folder is writable', 'ok' => is_writable(ROOT_PATH . '/config'), 'required' => true],
-            ['label' => 'Project folder is writable (the installer saves your passwords in a .env file there)', 'ok' => is_writable(ROOT_PATH), 'required' => false],
-            ['label' => 'storage/ folder is writable', 'ok' => is_writable(ROOT_PATH . '/storage'), 'required' => true],
+            ['label' => t('PHP 8.2 or newer (found :v)', ['v' => PHP_VERSION]), 'ok' => PHP_VERSION_ID >= 80200, 'required' => true],
+            ['label' => t('mysqli extension'), 'ok' => extension_loaded('mysqli'), 'required' => true],
+            ['label' => t('mbstring extension'), 'ok' => extension_loaded('mbstring'), 'required' => true],
+            ['label' => t('openssl extension (encrypts mail passwords)'), 'ok' => extension_loaded('openssl'), 'required' => true],
+            ['label' => t('imap extension (needed later for the inbox)'), 'ok' => extension_loaded('imap'), 'required' => false],
+            ['label' => t('config/ folder is writable'), 'ok' => is_writable(ROOT_PATH . '/config'), 'required' => true],
+            ['label' => t('Project folder is writable (the installer saves your passwords in a .env file there)'), 'ok' => is_writable(ROOT_PATH), 'required' => false],
+            ['label' => t('storage/ folder is writable'), 'ok' => is_writable(ROOT_PATH . '/storage'), 'required' => true],
         ];
     }
 }

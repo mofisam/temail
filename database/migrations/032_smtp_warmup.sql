@@ -1,0 +1,1 @@
+ALTER TABLE smtp_accounts ADD COLUMN warmup_started_at DATETIME NULL DEFAULT NULL;

@@ -29,7 +29,7 @@ final class RoleController extends AdminController
         $perms = StaffRules::cleanPermissions((array) ($_POST['perms'] ?? []));
         $id = StaffRole::insert(['name' => $name, 'permissions' => json_encode($perms), 'is_founder' => 0]);
         StaffLog::log($me, 'role.create', 'role', $id, $name . ': ' . implode(',', $perms));
-        flash('success', 'Role "' . $name . '" created.');
+        flash('success', t('Role ":name" created.', ['name' => $name]));
         redirect('admin/staff');
     }
 
@@ -56,7 +56,7 @@ final class RoleController extends AdminController
             StaffAuth::revokeAll((int) $s['id']); // everyone in the role signs in again with the new powers
         }
         StaffLog::log($me, 'role.update', 'role', $id, $name . ': ' . implode(',', $perms));
-        flash('success', 'Role "' . $name . '" saved. People in it must sign in again.');
+        flash('success', t('Role ":name" saved. People in it must sign in again.', ['name' => $name]));
         redirect('admin/staff');
     }
 

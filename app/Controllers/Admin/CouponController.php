@@ -37,7 +37,7 @@ final class CouponController extends AdminController
         }
         $id = Coupon::insert($data);
         StaffLog::log($this->staff(), 'coupon.create', 'coupon', $id, $data['code']);
-        flash('success', 'Coupon ' . $data['code'] . ' created.');
+        flash('success', t('Coupon :code created.', ['code' => $data['code']]));
         redirect('admin/coupons');
     }
 

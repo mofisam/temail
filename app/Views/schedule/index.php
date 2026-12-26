@@ -6,7 +6,7 @@ $row = function (array $c) use ($tz): void { ?>
             <a class="ms-2 text-decoration-none" href="<?= e(url('campaigns/' . (int) $c['id'])) ?>"><?= e($c['name']) ?></a>
             <?php if (($c['kind'] ?? 'bulk') === 'direct'): ?><span class="badge text-bg-light border"><?= e(t('Message')) ?></span><?php endif; ?>
             <?php if ($c['repeat_rule'] !== 'none'): ?><span class="badge text-bg-light border"><i class="bi bi-arrow-repeat"></i> <?= e($c['repeat_rule']) ?></span><?php endif; ?>
-            <?php if ($c['last_error']): ?><div class="small text-danger"><?= e($c['last_error']) ?></div><?php endif; ?>
+            <?php if ($c['last_error']): ?><div class="small text-danger"><?= e(t((string) $c['last_error'])) ?></div><?php endif; ?>
         </div>
         <div class="d-flex align-items-center gap-2">
             <?php if ((int) $c['total_recipients'] > 0): ?><span class="small text-body-secondary"><?= e(t(':n people', ['n' => number_format((int) $c['total_recipients'])])) ?></span><?php endif; ?>

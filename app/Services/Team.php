@@ -162,11 +162,13 @@ final class Team
         }
         try {
             $domain = substr(strrchr((string) $acct['from_email'], '@') ?: '@localhost', 1);
+            // The owner is the one sending this from their screen, so it is written in the language they are using.
+            $t = static fn(string $k): string => Lang::tr($k, ['name' => $inviteeName, 'owner' => (string) $owner['name'], 'app' => app_name(), 'days' => TeamRules::INVITE_DAYS]);
             [, $raw] = MimeMessage::build([
                 'from_email' => $acct['from_email'], 'from_name' => $acct['from_name'], 'to' => $to, 'reply_to' => (string) ($acct['reply_to'] ?? ''),
-                'subject' => $owner['name'] . ' invited you to ' . app_name(),
-                'text' => "Hi {$inviteeName},\n\n{$owner['name']} invited you to join their " . app_name() . " account.\nOpen this link to choose a password (valid " . TeamRules::INVITE_DAYS . " days):\n\n{$link}\n",
-                'html' => '<p>Hi ' . e($inviteeName) . ',</p><p>' . e($owner['name']) . ' invited you to join their ' . e(app_name()) . ' account.</p><p><a href="' . e($link) . '">Choose your password and join</a><br>This link is valid for ' . TeamRules::INVITE_DAYS . ' days.</p>',
+                'subject' => $t(':owner invited you to :app'),
+                'text' => $t('Hi :name,') . "\n\n" . $t(':owner invited you to join their :app account.') . "\n" . $t('Open this link to choose a password (valid :days days):') . "\n\n{$link}\n",
+                'html' => '<p>' . e($t('Hi :name,')) . '</p><p>' . e($t(':owner invited you to join their :app account.')) . '</p><p><a href="' . e($link) . '">' . e($t('Choose your password and join')) . '</a><br>' . e($t('This link is valid for :days days.')) . '</p>',
                 'message_id_domain' => $domain,
             ]);
             $c = Mailer::connect($acct);

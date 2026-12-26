@@ -1,11 +1,11 @@
 <?php /** @var array $users @var array $me */ $tz = user_tz(); ?>
-<h1 class="h4 mb-3">Users</h1>
-<div class="mb-3" style="max-width:22rem"><input class="form-control form-control-sm" type="search" placeholder="Filter by name, email or company" aria-label="Filter users" data-table-filter="#usersTable"></div>
+<h1 class="h4 mb-3"><?= e(t('Users')) ?></h1>
+<div class="mb-3" style="max-width:22rem"><input class="form-control form-control-sm" type="search" placeholder="<?= e(t('Filter by name, email or company')) ?>" aria-label="<?= e(t('Filter users')) ?>" data-table-filter="#usersTable"></div>
 <div class="card">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0" id="usersTable">
             <thead class="table-light">
-                <tr><th>User</th><th>Company</th><th>Role</th><th>Plan</th><th>License</th><th>Last login</th><th>Status</th><th class="text-end">Actions</th></tr>
+                <tr><th><?= e(t('User')) ?></th><th><?= e(t('Company')) ?></th><th><?= e(t('Role')) ?></th><th><?= e(t('Plan')) ?></th><th><?= e(t('License')) ?></th><th><?= e(t('Last login')) ?></th><th><?= e(t('Status')) ?></th><th class="text-end"><?= e(t('Actions')) ?></th></tr>
             </thead>
             <tbody>
             <?php foreach ($users as $u): ?>
@@ -13,14 +13,14 @@
                     <td><?= e($u['name']) ?><div class="small text-body-secondary"><?= e($u['email']) ?></div></td>
                     <td>
                         <?php if ($u['owner_id'] !== null): ?>
-                            <?= e($u['owner_company'] ?: 'No company set') ?>
-                            <div class="small text-body-secondary">Team of <?= e($u['owner_name']) ?></div>
+                            <?= e($u['owner_company'] ?: t('No company set')) ?>
+                            <div class="small text-body-secondary"><?= e(t('Team of :name', ['name' => $u['owner_name']])) ?></div>
                         <?php else: ?>
-                            <?= e($u['company'] ?: 'No company set') ?>
-                            <?php if ((int) $u['team_count'] > 0): ?><div class="small text-body-secondary"><?= (int) $u['team_count'] ?> team member<?= (int) $u['team_count'] === 1 ? '' : 's' ?></div><?php endif; ?>
+                            <?= e($u['company'] ?: t('No company set')) ?>
+                            <?php if ((int) $u['team_count'] > 0): ?><div class="small text-body-secondary"><?= e(t(':n team member(s)', ['n' => (int) $u['team_count']])) ?></div><?php endif; ?>
                         <?php endif; ?>
                     </td>
-                    <td><?= e(str_replace('_', ' ', $u['role'])) ?><?= $u['owner_id'] !== null ? ' (team)' : '' ?></td>
+                    <td><?= e(t(str_replace('_', ' ', $u['role']))) ?><?= $u['owner_id'] !== null ? ' ' . e(t('(team)')) : '' ?></td>
                     <td><?= e($u['plan_name'] ?? '—') ?></td>
                     <td>
                         <?php if ($u['token_status']): ?>
@@ -33,12 +33,12 @@
                     <td class="text-end">
                         <?php if (true): ?>
                             <?php if ($u['status'] === 'active'): ?>
-                                <form method="post" action="<?= e(url('admin/users/' . (int) $u['id'] . '/suspend')) ?>" class="d-inline" data-confirm="Suspend <?= e($u['email']) ?>?">
-                                    <?= csrf_field() ?><button class="btn btn-sm btn-outline-warning">Suspend</button>
+                                <form method="post" action="<?= e(url('admin/users/' . (int) $u['id'] . '/suspend')) ?>" class="d-inline" data-confirm="<?= e(t('Suspend :email?', ['email' => $u['email']])) ?>">
+                                    <?= csrf_field() ?><button class="btn btn-sm btn-outline-warning"><?= e(t('Suspend')) ?></button>
                                 </form>
                             <?php else: ?>
                                 <form method="post" action="<?= e(url('admin/users/' . (int) $u['id'] . '/activate')) ?>" class="d-inline">
-                                    <?= csrf_field() ?><button class="btn btn-sm btn-outline-success">Activate</button>
+                                    <?= csrf_field() ?><button class="btn btn-sm btn-outline-success"><?= e(t('Activate')) ?></button>
                                 </form>
                             <?php endif; ?>
                         <?php endif; ?>

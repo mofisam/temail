@@ -55,7 +55,7 @@ final class TokenController extends AdminController
             $this->back('admin/tokens/create', $keep);
         }
         if (($e = \App\Services\PaymentRules::editionError($plan, $edition)) !== null) {
-            flash('danger', $e . ' (Plans → tick "Can be self-hosted" to allow it.)');
+            flash('danger', t($e) . ' ' . t('(Plans → tick "Can be self-hosted" to allow it.)'));
             $this->back('admin/tokens/create', $keep);
         }
         if (!in_array($grant, ['paid', 'granted', 'trial'], true)) {
@@ -75,7 +75,7 @@ final class TokenController extends AdminController
         StaffLog::log($this->staff(), 'token.create', 'plan', (int) $plan['id'], $qty . ' token(s), ' . $grant);
 
         Session::flashNext('new_tokens', $raws);
-        flash('success', count($raws) . ' token(s) generated. Copy them now: they cannot be shown again.');
+        flash('success', t(':n token(s) generated. Copy them now: they cannot be shown again.', ['n' => count($raws)]));
         redirect('admin/tokens');
     }
 
@@ -140,7 +140,7 @@ final class TokenController extends AdminController
             $data['status'] = 'active';
         }
         LicenseToken::update($id, $data);
-        $this->done('success', "Token extended by {$days} day(s).", 'token.extend', $id, "+{$days}d");
+        $this->done('success', t('Token extended by :n day(s).', ['n' => $days]), 'token.extend', $id, "+{$days}d");
     }
 
     public function destroy(int $id): void

@@ -309,6 +309,7 @@ CREATE TABLE smtp_accounts (
   daily_limit     INT UNSIGNED NOT NULL DEFAULT 500,
   hourly_limit    INT UNSIGNED NOT NULL DEFAULT 100,
   sent_today      INT UNSIGNED NOT NULL DEFAULT 0,
+  warmup_started_at DATETIME NULL DEFAULT NULL,
   is_default      TINYINT(1) NOT NULL DEFAULT 0,
   is_verified     TINYINT(1) NOT NULL DEFAULT 0,
   last_test_at    DATETIME NULL,
@@ -447,6 +448,18 @@ CREATE TABLE attachments (
 -- 6. CAMPAIGNS, SCHEDULING & QUEUE
 -- ---------------------------------------------------------------------
 
+CREATE TABLE segments (
+  id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id     INT UNSIGNED NOT NULL,
+  name        VARCHAR(100) NOT NULL,
+  match_type  ENUM('all','any') NOT NULL DEFAULT 'all',
+  conditions  JSON NOT NULL,
+  created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_segment_name (user_id, name),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 CREATE TABLE campaigns (
   id              INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   user_id         INT UNSIGNED NOT NULL,
@@ -472,12 +485,14 @@ CREATE TABLE campaigns (
   completed_at    DATETIME NULL,
   last_error      VARCHAR(500) NULL COMMENT 'why it paused/stalled, shown on the report page',
   automation_step_id INT UNSIGNED NULL COMMENT 'set = hidden campaign that carries one autoresponder step; never completes',
+  segment_id      INT UNSIGNED NULL COMMENT 'optional: narrows the chosen groups to contacts matching this segment',
   created_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   INDEX idx_due (status, scheduled_at),
   INDEX idx_automation (automation_step_id),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   FOREIGN KEY (template_id) REFERENCES templates(id) ON DELETE SET NULL,
+  FOREIGN KEY (segment_id) REFERENCES segments(id) ON DELETE SET NULL,
   FOREIGN KEY (smtp_account_id) REFERENCES smtp_accounts(id)
 ) ENGINE=InnoDB;
 

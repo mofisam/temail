@@ -32,7 +32,7 @@ final class PasswordReset
         $db->run('INSERT INTO password_resets (user_id, token_hash, expires_at, ip_address) VALUES (?, ?, ?, ?)',
             [(int) $u['id'], $hash, gmdate('Y-m-d H:i:s', time() + ResetRules::TTL_MINUTES * 60), $ip]);
         ActivityLog::log((int) $u['id'], 'auth.reset_requested', 'user', (int) $u['id']);
-        $err = self::send($u, ResetRules::mail((string) $u['name'], site_base() . '/reset-password/' . $token, app_name()));
+        $err = self::send($u, ResetRules::mail((string) $u['name'], site_base() . '/reset-password/' . $token, app_name(), Lang::supported((string) ($u['language'] ?? '')) ? (string) $u['language'] : Lang::current()));
         if ($err !== null) {
             error_log('password reset email to user ' . $u['id'] . ': ' . $err);
         }

@@ -36,6 +36,9 @@ $atLimit = $limit !== null && count($accounts) >= $limit;
                         <?= e($a['host']) ?>:<?= (int) $a['port'] ?> (<?= e($a['encryption']) ?>) ·
                         <?= e(t(':day/day, :hour/hour', ['day' => number_format((int) $a['daily_limit']), 'hour' => number_format((int) $a['hourly_limit'])])) ?>
                     </div>
+                    <?php if (!empty($a['warmup_started_at']) && ($wl = \App\Services\DeliveryGuard::limits((int) $a['daily_limit'], (int) $a['hourly_limit'], $a['warmup_started_at'], time()))['active']): ?>
+                        <div class="small text-warning-emphasis"><?= e(t('Warming up: today up to :n emails.', ['n' => number_format($wl['daily'])])) ?></div>
+                    <?php endif; ?>
                     <?php if ($a['last_test_at']): ?>
                         <div class="small mt-1 <?= str_starts_with((string) $a['last_test_result'], 'OK') ? 'text-success' : 'text-danger' ?>">
                             <?= e(t('Last test :date:', ['date' => human_date($a['last_test_at'], user_tz())])) ?> <span style="white-space:pre-line"><?= e($a['last_test_result']) ?></span>

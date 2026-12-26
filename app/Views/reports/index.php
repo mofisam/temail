@@ -12,6 +12,7 @@ $stat = fn(string $label, int $v, string $sub = '') => '<div class="col-6 col-md
         <div class="btn-group btn-group-sm">
             <?php foreach (R::PERIODS as $d): ?><a class="btn <?= $r['days'] === $d ? 'btn-primary' : 'btn-outline-secondary' ?>" href="<?= e(url('reports?days=' . $d)) ?>"><?= e(t('Last :n days', ['n' => $d])) ?></a><?php endforeach; ?>
         </div>
+        <a class="btn btn-sm btn-outline-secondary" href="<?= e(url('reports/compare')) ?>"><?= e(t('Compare campaigns')) ?></a>
         <a class="btn btn-sm btn-outline-secondary" href="<?= e(url('suppression')) ?>"><?= e(t('Do-not-email list (:n)', ['n' => number_format($r['contacts']['suppressed'])])) ?></a>
     </div>
 </div>
@@ -45,6 +46,9 @@ $stat = fn(string $label, int $v, string $sub = '') => '<div class="col-6 col-md
     <?php endif; ?>
 </div></div>
 
+<?php if (!empty($best)): ?>
+<div class="alert alert-info"><i class="bi bi-clock"></i> <?= e(t('Most opens happen around :time (:n% of all opens). Try scheduling campaigns shortly before then.', ['time' => \App\Services\CampaignAnalytics::hourLabel($best['hour']), 'n' => $best['share']])) ?></div>
+<?php endif; ?>
 <div class="row g-3">
     <div class="col-xl-8"><div class="card h-100"><div class="card-header fw-semibold"><?= e(t('Campaigns in this period')) ?></div>
         <?php if (!$r['campaigns']): ?><div class="card-body text-body-secondary"><?= e(t('No campaigns sent in this period.')) ?></div><?php else: ?>

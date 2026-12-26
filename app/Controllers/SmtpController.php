@@ -174,7 +174,7 @@ final class SmtpController extends Controller
     private function keep(): array
     {
         $k = [];
-        foreach (['label', 'from_name', 'from_email', 'reply_to', 'host', 'port', 'encryption', 'username', 'daily_limit', 'hourly_limit', 'is_default', 'trust_cert'] as $f) {
+        foreach (['label', 'from_name', 'from_email', 'reply_to', 'host', 'port', 'encryption', 'username', 'daily_limit', 'hourly_limit', 'is_default', 'trust_cert', 'warmup'] as $f) {
             $k[$f] = Request::str($f, 190);
         }
         return $k; // never the password
@@ -236,6 +236,7 @@ final class SmtpController extends Controller
             'daily_limit' => $daily, 'hourly_limit' => $hourly,
             'is_default' => Request::post('is_default') ? 1 : 0,
             'verify_cert' => Request::post('trust_cert') ? 0 : 1,
+            'warmup_started_at' => Request::post('warmup') ? (($existing['warmup_started_at'] ?? null) ?: gmdate('Y-m-d H:i:s')) : null,
         ];
         if ($pass !== '') {
             $data['password_enc'] = Crypto::encrypt($pass);

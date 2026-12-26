@@ -130,16 +130,16 @@ final class SignupService
     /** Subject and body for the confirmation email. Pure, so it can be tested. @return array{0:string,1:string} [message_id, raw] */
     public static function confirmationMessage(array $acct, array $form, string $to, string $first, string $link): array
     {
-        $hello = $first !== '' ? 'Hi ' . $first . ',' : 'Hello,';
-        $text = "{$hello}\n\nPlease confirm that you want to receive emails by opening this link:\n\n{$link}\n\n"
-            . "If you did not sign up, just ignore this message and you will not be added.\n";
+        $hello = $first !== '' ? Lang::tr('Hi :name,', ['name' => $first]) : Lang::tr('Hello,');
+        $text = "{$hello}\n\n" . Lang::tr('Please confirm that you want to receive emails by opening this link:') . "\n\n{$link}\n\n"
+            . Lang::tr('If you did not sign up, just ignore this message and you will not be added.') . "\n";
         $html = '<div style="font:15px/1.6 system-ui,sans-serif;max-width:520px"><p>' . e($hello) . '</p>'
-            . '<p>Please confirm that you want to receive emails from us.</p>'
-            . '<p><a href="' . e($link) . '" style="display:inline-block;background:#0d6efd;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">Confirm my subscription</a></p>'
-            . '<p style="color:#666;font-size:13px">Or open this address: ' . e($link) . '<br>If you did not sign up, ignore this message and you will not be added.</p></div>';
+            . '<p>' . e(Lang::tr('Please confirm that you want to receive emails from us.')) . '</p>'
+            . '<p><a href="' . e($link) . '" style="display:inline-block;background:#0d6efd;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">' . e(Lang::tr('Confirm my subscription')) . '</a></p>'
+            . '<p style="color:#666;font-size:13px">' . e(Lang::tr('Or open this address:')) . ' ' . e($link) . '<br>' . e(Lang::tr('If you did not sign up, ignore this message and you will not be added.')) . '</p></div>';
         return MimeMessage::build([
             'from_email' => (string) $acct['from_email'], 'from_name' => (string) $acct['from_name'], 'to' => $to,
-            'reply_to' => (string) ($acct['reply_to'] ?? ''), 'subject' => 'Please confirm your subscription',
+            'reply_to' => (string) ($acct['reply_to'] ?? ''), 'subject' => Lang::tr('Please confirm your subscription'),
             'text' => $text, 'html' => $html,
             'message_id_domain' => substr(strrchr((string) $acct['from_email'], '@') ?: '@localhost', 1),
             'headers' => ['Auto-Submitted' => 'auto-generated'],

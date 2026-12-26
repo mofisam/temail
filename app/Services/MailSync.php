@@ -245,6 +245,15 @@ final class MailSync
         if (!in_array($r['status'], ['sent', 'delivered', 'bounced_soft'], true)) {
             return true; // already handled (or never sent): do not double count
         }
+        if ($b['kind'] === 'complaint') {
+            $db->run("UPDATE campaign_recipients SET status = 'complained', error_message = ? WHERE id = ?", [mb_substr($b['reason'], 0, 500), $r['id']]);
+            $db->run('INSERT INTO email_events (recipient_id, campaign_id, event_type, detail) VALUES (?, ?, ?, ?)', [$r['id'], $r['campaign_id'], 'complaint', mb_substr($b['reason'], 0, 500)]);
+            Suppression::add($accountId, (string) $r['email'], 'complaint');
+            if ($r['contact_id'] !== null) {
+                $db->run("UPDATE contacts SET status = 'complained' WHERE id = ? AND user_id = ?", [$r['contact_id'], $accountId]);
+            }
+            return true;
+        }
         $hard = $b['kind'] === 'hard';
         $detail = trim(($b['status'] ? $b['status'] . ' ' : '') . $b['reason']);
 

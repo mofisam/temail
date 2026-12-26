@@ -57,6 +57,34 @@ function now(): string
 }
 
 /** Format a UTC datetime string in the given timezone for display. */
+/**
+ * Like DateTime::format(), but month and weekday names (F, M, l, D) come out in the chosen language.
+ * Other format letters behave as usual. $lang null = the language in use.
+ */
+function loc_date(DateTimeInterface $d, string $format, ?string $lang = null): string
+{
+    if (!preg_match('/(?<!\\\\)[FMlD]/', $format)) {
+        return $d->format($format);
+    }
+    $out = '';
+    $n = strlen($format);
+    for ($i = 0; $i < $n; $i++) {
+        $c = $format[$i];
+        if ($c === '\\' && $i + 1 < $n) {
+            $out .= $format[++$i];
+        } elseif ($c === 'F' || $c === 'l' || $c === 'D') {
+            $out .= \App\Services\Lang::tr($d->format($c), [], $lang);
+        } elseif ($c === 'M') {
+            $key = 'short:' . $d->format('F');
+            $tr = \App\Services\Lang::tr($key, [], $lang);
+            $out .= $tr === $key ? $d->format('M') : $tr;
+        } else {
+            $out .= $d->format($c);
+        }
+    }
+    return $out;
+}
+
 function human_date(?string $utc, string $tz = 'Africa/Lagos', string $format = 'd M Y, H:i'): string
 {
     if ($utc === null || $utc === '') {
@@ -64,7 +92,7 @@ function human_date(?string $utc, string $tz = 'Africa/Lagos', string $format = 
     }
     try {
         $dt = new DateTimeImmutable($utc, new DateTimeZone('UTC'));
-        return $dt->setTimezone(new DateTimeZone($tz))->format($format);
+        return loc_date($dt->setTimezone(new DateTimeZone($tz)), $format);
     } catch (Throwable) {
         return e($utc);
     }

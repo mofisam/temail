@@ -40,40 +40,46 @@ final class LicenseNotices
         return filter_var($s, FILTER_VALIDATE_EMAIL) ? $s : null;
     }
 
-    /** @return array{subject:string,text:string,html:string} */
-    public static function reminder(string $kind, string $name, string $expiresAt, string $renewUrl, string $app, bool $selfHosted): array
+    /** @return array{subject:string,text:string,html:string} written in $lang (English when none) */
+    public static function reminder(string $kind, string $name, string $expiresAt, string $renewUrl, string $app, bool $selfHosted, ?string $lang = null): array
     {
-        $date = gmdate('j M Y', (int) strtotime($expiresAt . ' UTC'));
+        $date = loc_date(new \DateTimeImmutable($expiresAt, new \DateTimeZone('UTC')), 'j M Y', $lang);
+        $t = static fn(string $k, array $v = []): string => Lang::tr($k, $v + ['app' => $app, 'date' => $date, 'name' => $name, 'url' => $renewUrl], $lang);
         $subject = match ($kind) {
-            'expired' => "Your $app license has expired",
-            'd3' => "Your $app license expires in a few days",
-            default => "Your $app license expires on $date",
+            'expired' => $t('Your :app license has expired'),
+            'd3' => $t('Your :app license expires in a few days'),
+            default => $t('Your :app license expires on :date'),
         };
         $lead = $kind === 'expired'
-            ? "Your $app license expired on $date, so sending is paused."
-            : "Your $app license expires on $date.";
+            ? $t('Your :app license expired on :date, so sending is paused.')
+            : $t('Your :app license expires on :date.');
         $how = $selfHosted
-            ? "Open the link, paste your license token (you can copy it from the License page of your install) and pay. Your install picks up the new date by itself."
-            : "Sign in, open License → Renew and pay. Your account keeps working without any other change.";
-        $text = "Hi $name,\n\n$lead\n$how\n\nRenew here: $renewUrl\n\nRenewing early loses nothing: the new period is added after your current end date.\n";
-        $html = '<p>Hi ' . htmlspecialchars($name, ENT_QUOTES) . ',</p><p>' . htmlspecialchars($lead, ENT_QUOTES) . '</p><p>' . htmlspecialchars($how, ENT_QUOTES)
-            . '</p><p><a href="' . htmlspecialchars($renewUrl, ENT_QUOTES) . '">Renew your license</a></p><p>Renewing early loses nothing: the new period is added after your current end date.</p>';
+            ? $t('Open the link, paste your license token (you can copy it from the License page of your install) and pay. Your install picks up the new date by itself.')
+            : $t('Sign in, open License → Renew and pay. Your account keeps working without any other change.');
+        $early = $t('Renewing early loses nothing: the new period is added after your current end date.');
+        $text = $t('Hi :name,') . "\n\n$lead\n$how\n\n" . $t('Renew here: :url') . "\n\n$early\n";
+        $h = static fn(string $v): string => htmlspecialchars($v, ENT_QUOTES);
+        $html = '<p>' . $h($t('Hi :name,')) . '</p><p>' . $h($lead) . '</p><p>' . $h($how)
+            . '</p><p><a href="' . $h($renewUrl) . '">' . $h($t('Renew your license')) . '</a></p><p>' . $h($early) . '</p>';
         return ['subject' => $subject, 'text' => $text, 'html' => $html];
     }
 
-    /** @return array{subject:string,text:string,html:string} */
-    public static function receipt(string $name, string $planName, string $amount, string $reference, string $receiptUrl, string $kind, string $app): array
+    /** @return array{subject:string,text:string,html:string} written in $lang (English when none) */
+    public static function receipt(string $name, string $planName, string $amount, string $reference, string $receiptUrl, string $kind, string $app, ?string $lang = null): array
     {
         $renewal = $kind !== 'new';
+        $t = static fn(string $k, array $v = []): string => Lang::tr($k, $v + ['app' => $app, 'plan' => $planName, 'name' => $name, 'amount' => $amount, 'ref' => $reference, 'url' => $receiptUrl], $lang);
         $what = match ($kind) {
-            'renewal' => "your $app license renewal ($planName)",
-            'upgrade' => "your $app plan upgrade ($planName)",
-            default   => "your $app license ($planName)",
+            'renewal' => $t('your :app license renewal (:plan)'),
+            'upgrade' => $t('your :app plan upgrade (:plan)'),
+            default   => $t('your :app license (:plan)'),
         };
-        $text = "Hi $name,\n\nThank you. We received $amount for $what.\nReference: $reference\n\nYour receipt" . ($renewal ? '' : ' and license token') . ": $receiptUrl\nKeep this link private.\n";
-        $h = fn (string $v) => htmlspecialchars($v, ENT_QUOTES);
-        $html = '<p>Hi ' . $h($name) . ',</p><p>Thank you. We received <strong>' . $h($amount) . '</strong> for ' . $h($what) . '.<br>Reference: ' . $h($reference)
-            . '</p><p><a href="' . $h($receiptUrl) . '">Open your receipt' . ($renewal ? '' : ' and license token') . '</a><br>Keep this link private.</p>';
-        return ['subject' => "Receipt for $what", 'text' => $text, 'html' => $html];
+        $thanks = $t('Thank you. We received :amount for :what.', ['what' => $what]);
+        $open = $renewal ? $t('Your receipt: :url') : $t('Your receipt and license token: :url');
+        $text = $t('Hi :name,') . "\n\n$thanks\n" . $t('Reference: :ref') . "\n\n$open\n" . $t('Keep this link private.') . "\n";
+        $h = static fn(string $v): string => htmlspecialchars($v, ENT_QUOTES);
+        $html = '<p>' . $h($t('Hi :name,')) . '</p><p>' . $h($thanks) . '<br>' . $h($t('Reference: :ref'))
+            . '</p><p><a href="' . $h($receiptUrl) . '">' . $h($renewal ? $t('Open your receipt') : $t('Open your receipt and license token')) . '</a><br>' . $h($t('Keep this link private.')) . '</p>';
+        return ['subject' => $t('Receipt for :what', ['what' => $what]), 'text' => $text, 'html' => $html];
     }
 }

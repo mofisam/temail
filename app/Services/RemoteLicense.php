@@ -25,11 +25,11 @@ final class RemoteLicense
         $base = ['valid' => false, 'reason' => '', 'token' => null, 'plan' => null, 'days_left' => null, 'domain' => $domain, 'admin' => false];
         $state = self::state();
         if ($state === null) {
-            return ['reason' => 'No license token has been activated for this installation yet.'] + $base;
+            return ['reason' => t('No license token has been activated for this installation yet.')] + $base;
         }
         $p = LicenseSigner::open((string) $state['payload'], (string) $state['signature'], self::publicKey());
         if ($p === null) {
-            return ['reason' => 'The stored license could not be verified. Enter your token again.'] + $base;
+            return ['reason' => t('The stored license could not be verified. Enter your token again.')] + $base;
         }
         $now = time();
         $ev = LicenseProtocol::evaluate($p, $domain, self::instanceId(), $now);
@@ -49,11 +49,11 @@ final class RemoteLicense
     public static function activate(string $rawToken): array
     {
         if (!LicenseService::looksValid($rawToken)) {
-            return [false, 'That token is not valid. Check it and try again.'];
+            return [false, t('That token is not valid. Check it and try again.')];
         }
         $domain = LicenseService::currentDomain();
         if ($domain === '') {
-            return [false, 'Could not determine the domain this site is running on.'];
+            return [false, t('Could not determine the domain this site is running on.')];
         }
         [$p, $err] = self::call('activate', LicenseService::normalize($rawToken), $domain);
         if ($p === null) {
@@ -62,7 +62,7 @@ final class RemoteLicense
         if (($p['status'] ?? '') !== 'active') {
             return [false, (string) ($p['message'] ?? 'The license server refused this token.')];
         }
-        return [true, 'License activated for ' . $domain . '.'];
+        return [true, t('License activated for :domain.', ['domain' => $domain])];
     }
 
     /** Re-check with the vendor (cron and the "Check license now" button). @return array{0:bool,1:string} */
@@ -70,7 +70,7 @@ final class RemoteLicense
     {
         $token = self::storedToken();
         if ($token === null) {
-            return [false, 'No license token is stored yet.'];
+            return [false, t('No license token is stored yet.')];
         }
         [$p, $err] = self::call('verify', $token, LicenseService::currentDomain());
         if ($p === null) {
@@ -85,15 +85,15 @@ final class RemoteLicense
     {
         $token = self::storedToken();
         if ($token === null) {
-            return [true, 'Nothing to release.'];
+            return [true, t('Nothing to release.')];
         }
         $domain = LicenseService::currentDomain();
         [$p, $err] = self::call('deactivate', $token, $domain, false);
         if ($p === null) {
-            return [false, 'Could not reach the license server, so the token was not released. ' . $err];
+            return [false, t('Could not reach the license server, so the token was not released.') . ' ' . $err];
         }
         Setting::set('license_state', '');
-        return [true, 'The token has been released. You can activate it on another domain.'];
+        return [true, t('The token has been released. You can activate it on another domain.')];
     }
 
     public static function lastCheckAt(): ?string

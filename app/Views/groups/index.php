@@ -1,7 +1,8 @@
 <?php /** @var array $groups */ ?>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <h1 class="h4 mb-0"><?= e(t('Groups')) ?></h1>
-    <button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#new-group"><i class="bi bi-plus-lg"></i> <?= e(t('New group')) ?></button>
+    <div class="d-flex gap-2"><a class="btn btn-outline-secondary" href="<?= e(url('segments')) ?>"><i class="bi bi-funnel"></i> <?= e(t('Segments')) ?></a>
+    <button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#new-group"><i class="bi bi-plus-lg"></i> <?= e(t('New group')) ?></button></div>
 </div>
 <p class="text-body-secondary"><?= e(t('Organise contacts into lists, then pick one or more groups as the audience of a campaign. A contact can be in several groups.')) ?></p>
 

@@ -113,7 +113,7 @@ render('admin token create', 'admin/tokens/create', ['title' => 'G', 'plans' => 
 render('admin users', 'admin/users/index', ['title' => 'U', 'me' => $user, 'users' => [['id' => 7, 'name' => 'Bob', 'email' => 'b@x.co', 'role' => 'owner', 'status' => 'active',
     'owner_id' => null, 'company' => 'Green Agric', 'team_count' => 2, 'owner_name' => null, 'owner_company' => null, 'last_login_at' => $now, 'token_hint' => 'ABCDE', 'token_status' => 'active', 'expires_at' => null, 'plan_name' => 'Starter'],
     ['id' => 8, 'name' => 'Eve', 'email' => 'e@x.co', 'role' => 'member', 'status' => 'active', 'owner_id' => 7, 'company' => null, 'team_count' => 0, 'owner_name' => 'Bob', 'owner_company' => 'Green Agric',
-    'last_login_at' => $now, 'token_hint' => 'ABCDE', 'token_status' => 'active', 'expires_at' => null, 'plan_name' => 'Starter']]], 'layouts/app', ['Suspend', 'Green Agric', '2 team members', 'Team of Bob', 'Company']);
+    'last_login_at' => $now, 'token_hint' => 'ABCDE', 'token_status' => 'active', 'expires_at' => null, 'plan_name' => 'Starter']]], 'layouts/app', ['Suspend', 'Green Agric', '2 team member(s)', 'Team of Bob', 'Company']);
 render('admin plans', 'admin/plans/index', ['title' => 'P', 'plans' => [$plan], 'terms' => []], 'layouts/admin', ['New plan', 'Other lengths and their prices', 'term_days[]', 'Add another length']);
 render('admin plans (with year price)', 'admin/plans/index', ['title' => 'P', 'plans' => [$plan], 'terms' => [(int) $plan['id'] => [['days' => 365, 'price' => '150000.00']]]], 'layouts/admin', ['value="365"', 'value="150000.00"']);
 
@@ -452,7 +452,71 @@ render('staff page', 'admin/staff/index', ['title' => 'Staff', 'me' => $staffMe,
 render('audit page', 'admin/audit/index', ['title' => 'Log', 'rows' => $logRows, 'staff' => [$srow], 'who' => 0], 'layouts/admin', ['staff.create', 'Ife &lt;b&gt;', '1.2.3.4']);
 render('staff security (needs 2-step)', 'admin/security/index', ['title' => 'S', 's' => ['must_change_password' => 1] + $staffMe, 'on' => false, 'left' => 0, 'secret' => '', 'uri' => '', 'codes' => null], 'layouts/admin', ['Required', 'Set up two-step sign-in', 'Choose your own now', 'admin/security/password']);
 render('staff security (setup)', 'admin/security/index', ['title' => 'S', 's' => $staffMe, 'on' => false, 'left' => 0, 'secret' => 'JBSWY3DPEHPK3PXP', 'uri' => 'otpauth://totp/x?secret=JBSWY3DPEHPK3PXP', 'codes' => null], 'layouts/admin', ['<svg', 'JBSW Y3DP', 'Turn on']);
-render('staff security (on, with codes)', 'admin/security/index', ['title' => 'S', 's' => $staffMe, 'on' => true, 'left' => 7, 'secret' => '', 'uri' => '', 'codes' => ['AAAA-BBBB']], 'layouts/admin', ['AAAA-BBBB', '7 recovery codes left', 'Staff cannot turn this off']);
+render('staff security (on, with codes)', 'admin/security/index', ['title' => 'S', 's' => $staffMe, 'on' => true, 'left' => 7, 'secret' => '', 'uri' => '', 'codes' => ['AAAA-BBBB']], 'layouts/admin', ['AAAA-BBBB', '7 recovery code(s) left', 'Staff cannot turn this off']);
+
+\App\Services\Lang::set('de');
+render('admin menu and messages in German', 'admin/messages/index', ['title' => 'Nachrichten', 'rows' => [$mrow], 'counts' => ['new' => 1, 'answered' => 0, 'closed' => 0], 'status' => ''], 'layouts/admin', ['lang="de"', 'Kunden', 'Zahlungen', 'Aktivitätsprotokoll', 'Eingegangen', 'Beantwortet']);
+\App\Services\Lang::set('ar');
+render('admin security in Arabic', 'admin/security/index', ['title' => 'S', 's' => $staffMe, 'on' => true, 'left' => 7, 'secret' => '', 'uri' => '', 'codes' => null], 'layouts/admin', ['dir="rtl"', 'bootstrap.rtl.min.css', 'تسجيل الخروج من كل مكان']);
+\App\Services\Lang::set('fr');
+render('staff sign-in in French', 'admin/auth/login', ['title' => 'x'], 'layouts/auth', ['Connexion du personnel', 'Mot de passe']);
+\App\Services\Lang::set('es');
+render('admin home in Spanish', 'admin/home', ['title' => 'Resumen', 'me' => $staffMe, 'cards' => [['Customer accounts', 4, 'admin/users']]], 'layouts/admin', ['Cuentas de clientes']);
+\App\Services\Lang::set('en');
+
+$tokRow = ['id' => 1, 'token_hint' => 'ABCDE', 'plan_name' => 'Starter', 'issued_to' => 'Bob', 'holder_email' => 'b@x.co', 'grant_type' => 'paid', 'status' => 'active', 'domains' => 'a.com', 'active_domains' => 1, 'max_activations' => 1, 'expires_at' => $now];
+\App\Services\Lang::set('es');
+render('admin tokens in Spanish', 'admin/tokens/index', ['title' => 'T', 'tokens' => [$tokRow], 'newTokens' => [], 'status' => '', 'search' => '', 'counts' => ['active' => 1]], 'layouts/admin', ['Tokens de licencia', 'Generar tokens', 'Emitido a', 'Gestionar', 'Suspender']);
+\App\Services\Lang::set('fr');
+render('admin token create in French', 'admin/tokens/create', ['title' => 'G', 'plans' => [$plan]], 'layouts/admin', ['Générer des jetons', 'Accordé (gratuit)', 'Combien de jetons']);
+\App\Services\Lang::set('de');
+render('admin payments in German', 'admin/payments/index', ['title' => 'P', 'rows' => [], 'status' => '', 'sum' => [['currency' => 'NGN', 'total' => 1500000, 'n' => 2]], 'configured' => false, 'testMode' => false, 'webhook' => 'x', 'currency' => 'NGN'], 'layouts/admin', ['Zahlungen', 'Paystack ist nicht eingerichtet', '2 bezahlte Bestellung(en)', 'Noch keine Zahlungen']);
+\App\Services\Lang::set('en');
+
+\App\Services\Lang::set('de');
+render('admin plans in German', 'admin/plans/index', ['title' => 'P', 'plans' => [$plan], 'terms' => []], 'layouts/admin', ['Neuer Tarif', 'Weitere Laufzeiten und ihre Preise', 'Laufzeit hinzufügen']);
+\App\Services\Lang::set('ru');
+render('admin coupons in Russian', 'admin/coupons/index', ['title' => 'Купоны', 'currency' => 'NGN', 'plans' => [],
+    'coupons' => [['id' => 1, 'code' => 'LAUNCH20', 'kind' => 'percent', 'value' => '20.00', 'plan_id' => null, 'plan_name' => null, 'max_uses' => 10, 'uses' => 3, 'expires_at' => '2026-12-31 23:59:59', 'is_active' => 0, 'note' => null]]], 'layouts/admin', ['Скидка', '3 из 10', 'Отключён', 'Любой тариф', 'Создать купон', '31 дек.']);
+\App\Services\Lang::set('ja');
+render('admin releases in Japanese', 'admin/releases/index', ['title' => 'R', 'releases' => [$rel], 'maxUpload' => '64M'], 'layouts/admin', ['購入者にはこれが配布されます', '新しいバージョンをアップロード', '7日間のダウンロードリンクを作成']);
+\App\Services\Lang::set('en');
+
+// ---- vendor admin: installations, staff, status in German
+\App\Services\Lang::set('de');
+render('de admin installations', 'admin/installations/index', ['title' => 'I', 'rows' => [], 'counts' => [], 'q' => '', 'state' => '', 'strict' => true], 'layouts/admin', ['Strenger Modus: an', 'Noch keine Installationen', 'selbst gehostete Kopien']);
+render('de admin status', 'admin/status/index', ['title' => 'S', 'rows' => [['group' => 'G', 'status' => 'warn', 'label' => 'L', 'detail' => 'D']], 'summary' => ['fail' => 0, 'warn' => 2], 'errors' => []], 'layouts/admin', ['2 Punkt(e) sollten Sie ansehen.', 'Keine erfasst.']);
+\App\Services\Lang::set('en');
+
+// ---- license and installer pages in German
+\App\Services\Lang::set('de');
+$licU = ['id' => 1, 'owner_id' => null];
+render('de license active', 'license/index', ['title' => 'L', 'lic' => ['admin' => false, 'valid' => true, 'domain' => 'mail.example.com', 'plan' => ['name' => 'Pro'], 'token' => ['token_hint' => 'ABCD', 'expires_at' => '2027-03-01 00:00:00'], 'days_left' => 5, 'reason' => ''], 'user' => $licU, 'selfHosted' => false, 'lastCheck' => null, 'lastError' => null, 'renewUrl' => '/license/renew', 'renewToken' => null], 'layouts/app', ['Lizenz aktiv', 'noch 5 Tag(e)', 'Lizenz verlängern', 'Lizenz verlängern oder ersetzen']);
+render('de license invalid', 'license/index', ['title' => 'L', 'lic' => ['admin' => false, 'valid' => false, 'domain' => 'x.com', 'plan' => null, 'token' => null, 'days_left' => null, 'reason' => t('This token has expired.')], 'user' => $licU, 'selfHosted' => true, 'lastCheck' => null, 'lastError' => null, 'renewUrl' => '', 'renewToken' => null], 'layouts/app', ['Lizenz ungültig', 'Dieses Token ist abgelaufen.', 'Lizenz jetzt prüfen']);
+render('de install', 'install/index', ['title' => 'I', 'checks' => [['label' => t('mysqli extension'), 'ok' => true, 'required' => true]], 'host' => 'x.com', 'selfHosted' => true], 'layouts/auth', ['mysqli-Erweiterung', 'Datenbankname', 'Erkannte Domain']);
+\App\Services\Lang::set('en');
+
+// ---- error page in German
+\App\Services\Lang::set('de');
+render('de error page', 'errors/error', ['title' => 'Page not found', 'code' => 404, 'message' => 'Template not found.'], 'layouts/auth', ['Seite nicht gefunden', 'Vorlage nicht gefunden.', 'Zur Startseite']);
+\App\Services\Lang::set('en');
+
+// ---- campaign comparison in German
+\App\Services\Lang::set('de');
+$cmpRows = \App\Services\CampaignAnalytics::compare([
+    ['id' => 1, 'name' => 'Alpha', 'subject' => 'S1', 'started_at' => '2027-01-01 10:00:00', 'sent' => 100, 'opened' => 40, 'clicked' => 10, 'bounced' => 5, 'unsub' => 2],
+    ['id' => 2, 'name' => 'Beta', 'subject' => 'S2', 'started_at' => '2027-01-02 10:00:00', 'sent' => 200, 'opened' => 60, 'clicked' => 30, 'bounced' => 2, 'unsub' => 1],
+]);
+render('de compare', 'reports/compare', ['title' => 'C', 'ids' => [1, 2], 'cmp' => $cmpRows, 'choices' => [['id' => 1, 'name' => 'Alpha', 'started_at' => '2027-01-01 10:00:00', 'status' => 'completed']], 'tooFew' => false], 'layouts/app', ['Kampagnen vergleichen', 'Beste', 'Alpha', 'Beta', 'Zurück zu den Berichten']);
+\App\Services\Lang::set('en');
+
+// ---- segments in German
+\App\Services\Lang::set('de');
+$segRow = ['id' => 5, 'name' => 'Aktive', 'match_type' => 'all', 'conditions' => [['type' => 'opened', 'value' => 30], ['type' => 'in_group', 'value' => 3]]];
+render('de segments list', 'segments/index', ['title' => 'S', 'segments' => [$segRow], 'names' => [3 => 'VIP'], 'used' => [5 => 2]], 'layouts/app', ['Segmente', 'Hat eine in den letzten 30 Tagen gesendete E-Mail geöffnet', 'Ist auch in der Gruppe: VIP', 'Alle Bedingungen', 'Verwendet von 2 noch nicht gesendeten Kampagne(n).']);
+render('de segments form', 'segments/form', ['title' => 'S', 's' => $segRow, 'groups' => [['id' => 3, 'name' => 'VIP']], 'old' => []], 'layouts/app', ['Segment bearbeiten', 'Bedingung wählen', 'Passende Kontakte zählen', 'Hat eine in den letzten N Tagen gesendete E-Mail geöffnet']);
+\App\Services\Lang::set('en');
 
 echo $fail === 0 ? "\nAll views render cleanly\n" : "\n{$fail} view(s) FAILED\n";
 exit($fail === 0 ? 0 : 1);
+

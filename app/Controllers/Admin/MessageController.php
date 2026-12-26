@@ -38,12 +38,12 @@ final class MessageController extends AdminController
         $body = $text . $quoted . "\n";
         $sent = VendorMail::send((string) $m['email'], ['subject' => 'Re: ' . ContactRules::subjectFor((string) $m['topic']), 'text' => $body, 'html' => '<div style="font:14px/1.6 system-ui,sans-serif;white-space:pre-wrap">' . e($body) . '</div>']);
         if ($sent !== null) {
-            flash('danger', 'The reply was not sent: ' . $sent);
+            flash('danger', t('The reply was not sent: :error', ['error' => $sent]));
             $this->back('admin/messages/' . $id, ['reply' => $text]);
         }
         ContactMessage::update($id, ['status' => 'answered', 'reply' => $text, 'replied_by_name' => mb_substr((string) ($this->staff()['name'] ?? ''), 0, 120), 'replied_at' => gmdate('Y-m-d H:i:s')]);
         StaffLog::log($this->staff(), 'message.reply', 'message', $id, $m['email']);
-        flash('success', 'Reply sent to ' . $m['email'] . '.');
+        flash('success', t('Reply sent to :email.', ['email' => $m['email']]));
         redirect(url('admin/messages'));
     }
 

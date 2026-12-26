@@ -4,6 +4,7 @@ declare(strict_types=1);
 use App\Controllers\Admin\AuditController;
 use App\Controllers\Admin\MessageController;
 use App\Controllers\ContactPageController;
+use App\Controllers\SegmentController;
 use App\Controllers\Admin\HomeController as AdminHomeController;
 use App\Controllers\Admin\InstallationController;
 use App\Controllers\Admin\RoleController;
@@ -226,6 +227,13 @@ return static function (Router $r): void {
     $r->post('/contacts/{id}/delete', [ContactController::class, 'destroy'], $licensed);
 
     // Groups
+    $r->get('/segments', [SegmentController::class, 'index'], $licensed);
+    $r->get('/segments/create', [SegmentController::class, 'create'], $licensed);
+    $r->post('/segments', [SegmentController::class, 'store'], $licensed);
+    $r->post('/segments/preview', [SegmentController::class, 'preview'], $licensed);
+    $r->get('/segments/{id}/edit', [SegmentController::class, 'edit'], $licensed);
+    $r->post('/segments/{id}', [SegmentController::class, 'update'], $licensed);
+    $r->post('/segments/{id}/delete', [SegmentController::class, 'destroy'], $licensed);
     $r->get('/groups', [GroupController::class, 'index'], $licensed);
     $r->post('/groups', [GroupController::class, 'store'], $licensed);
     $r->post('/groups/{id}', [GroupController::class, 'update'], $licensed);
@@ -261,6 +269,7 @@ return static function (Router $r): void {
 
     // Reports and the do-not-email list
     $r->get('/reports', [ReportController::class, 'index'], $licensed);
+    $r->get('/reports/compare', [ReportController::class, 'compare'], $licensed);
     $r->get('/suppression', [SuppressionController::class, 'index'], $licensed);
     $r->post('/suppression', [SuppressionController::class, 'add'], $licensed);
     $r->post('/suppression/{id}/remove', [SuppressionController::class, 'remove'], $licensed);

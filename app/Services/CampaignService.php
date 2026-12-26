@@ -9,20 +9,35 @@ use App\Models\Campaign;
 /** Campaign lifecycle: audience, starting (building the recipient queue), repeating, cancelling. */
 final class CampaignService
 {
-    /** Contacts that would receive a campaign sent to these groups right now. */
-    public static function audienceCount(int $accountId, array $groupIds): int
+    /**
+     * FROM/WHERE text and values for "subscribed, not suppressed, in one of these groups, and matching the segment (if any)".
+     * @param ?array $segment a row from Segment::owned()
+     * @return array{0:string,1:array<int,mixed>}
+     */
+    public static function audienceSql(int $accountId, array $groupIds, ?array $segment): array
+    {
+        $marks = implode(',', array_fill(0, count($groupIds), '?'));
+        $sql = "FROM contacts c
+              WHERE c.user_id = ? AND c.status = 'subscribed'
+                AND EXISTS (SELECT 1 FROM contact_group_members m WHERE m.contact_id = c.id AND m.group_id IN ({$marks}))
+                AND NOT EXISTS (SELECT 1 FROM suppression_list s WHERE s.user_id = c.user_id AND s.email = c.email)";
+        $params = array_merge([$accountId], $groupIds);
+        if ($segment !== null) {
+            [$frag, $p] = SegmentRules::toSql((array) $segment['conditions'], (string) $segment['match_type'], time());
+            $sql .= ' AND ' . $frag;
+            $params = array_merge($params, $p);
+        }
+        return [$sql, $params];
+    }
+
+    /** Contacts that would receive a campaign sent to these groups (narrowed by the segment) right now. */
+    public static function audienceCount(int $accountId, array $groupIds, ?array $segment = null): int
     {
         if (!$groupIds) {
             return 0;
         }
-        $marks = implode(',', array_fill(0, count($groupIds), '?'));
-        return (int) Database::conn()->value(
-            "SELECT COUNT(DISTINCT c.id) FROM contacts c
-               JOIN contact_group_members m ON m.contact_id = c.id
-              WHERE c.user_id = ? AND m.group_id IN ({$marks}) AND c.status = 'subscribed'
-                AND NOT EXISTS (SELECT 1 FROM suppression_list s WHERE s.user_id = c.user_id AND s.email = c.email)",
-            array_merge([$accountId], $groupIds)
-        );
+        [$sql, $params] = self::audienceSql($accountId, $groupIds, $segment);
+        return (int) Database::conn()->value('SELECT COUNT(*) ' . $sql, $params);
     }
 
     /**
@@ -43,13 +58,13 @@ final class CampaignService
                 // Compose already stored the people it is going to; nothing to rebuild from groups.
                 $total = (int) $db->value("SELECT COUNT(*) FROM campaign_recipients WHERE campaign_id = ? AND status = 'pending'", [$c['id']]);
             } else {
-                $total = self::queueRecipients((int) $c['id'], (int) $c['user_id'], Campaign::groupIds((int) $c['id']));
+                $total = self::queueRecipients((int) $c['id'], (int) $c['user_id'], Campaign::groupIds((int) $c['id']), !empty($c['segment_id']) ? \App\Models\Segment::owned((int) $c['segment_id'], (int) $c['user_id']) : null);
             }
             self::indexLinks((int) $c['id'], (string) $c['html_body']);
 
             if ($total === 0) {
                 $db->run("UPDATE campaigns SET status = 'failed', total_recipients = 0, last_error = ? WHERE id = ?",
-                    [($c['kind'] ?? 'bulk') === 'direct' ? 'Nobody to send to.' : 'Nobody to send to: the selected groups have no subscribed contacts (or everyone is unsubscribed/bounced).', $c['id']]);
+                    [($c['kind'] ?? 'bulk') === 'direct' ? 'Nobody to send to.' : 'Nobody to send to: the selected groups have no subscribed contacts that match (or everyone is unsubscribed/bounced).', $c['id']]);
             } else {
                 $db->run('UPDATE campaigns SET total_recipients = ? WHERE id = ?', [$total, $c['id']]);
             }
@@ -62,21 +77,14 @@ final class CampaignService
     }
 
     /** @param int[] $groupIds @return int number of recipients queued */
-    private static function queueRecipients(int $campaignId, int $accountId, array $groupIds): int
+    private static function queueRecipients(int $campaignId, int $accountId, array $groupIds, ?array $segment = null): int
     {
         if (!$groupIds) {
             return 0;
         }
         $db = Database::conn();
-        $marks = implode(',', array_fill(0, count($groupIds), '?'));
-        $rows = $db->all(
-            "SELECT DISTINCT c.id, c.email FROM contacts c
-               JOIN contact_group_members m ON m.contact_id = c.id
-              WHERE c.user_id = ? AND m.group_id IN ({$marks}) AND c.status = 'subscribed'
-                AND NOT EXISTS (SELECT 1 FROM suppression_list s WHERE s.user_id = c.user_id AND s.email = c.email)
-              ORDER BY c.id",
-            array_merge([$accountId], $groupIds)
-        );
+        [$from, $params] = self::audienceSql($accountId, $groupIds, $segment);
+        $rows = $db->all('SELECT c.id, c.email ' . $from . ' ORDER BY c.id', $params);
         foreach (array_chunk($rows, 500) as $chunk) {
             $vals = [];
             $params = [];
@@ -148,7 +156,7 @@ final class CampaignService
             'status' => 'scheduled', 'scheduled_at' => $next, 'timezone' => $c['timezone'],
             'repeat_rule' => $c['repeat_rule'], 'repeat_until' => $c['repeat_until'],
             'batch_size' => $c['batch_size'], 'delay_seconds' => $c['delay_seconds'],
-            'track_opens' => $c['track_opens'], 'track_clicks' => $c['track_clicks'],
+            'track_opens' => $c['track_opens'], 'track_clicks' => $c['track_clicks'], 'segment_id' => $c['segment_id'] ?? null,
         ]);
         Campaign::saveGroups($new, Campaign::groupIds((int) $c['id']));
         $db->commit();

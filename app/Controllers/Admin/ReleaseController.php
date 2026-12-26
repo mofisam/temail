@@ -31,13 +31,13 @@ final class ReleaseController extends AdminController
             $this->back('admin/releases', ['version' => $version, 'notes' => $notes]);
         }
         if (Release::firstWhere(['version' => $version])) {
-            flash('danger', 'Version ' . $version . ' is already uploaded.');
+            flash('danger', t('Version :v is already uploaded.', ['v' => $version]));
             $this->back('admin/releases', ['version' => $version, 'notes' => $notes]);
         }
         $f = $_FILES['package'] ?? null;
         if (!is_array($f) || ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file((string) $f['tmp_name'])) {
             $big = is_array($f) && in_array($f['error'] ?? 0, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true);
-            flash('danger', $big ? 'The file is larger than this server accepts (' . ini_get('upload_max_filesize') . '). Raise upload_max_filesize and post_max_size in php.ini.' : 'Choose the zip file to upload.');
+            flash('danger', $big ? t('The file is larger than this server accepts (:max). Raise upload_max_filesize and post_max_size in php.ini.', ['max' => ini_get('upload_max_filesize')]) : 'Choose the zip file to upload.');
             $this->back('admin/releases', ['version' => $version, 'notes' => $notes]);
         }
         $size = (int) $f['size'];
@@ -79,7 +79,7 @@ final class ReleaseController extends AdminController
             Release::makeCurrent($id);
         }
         StaffLog::log($this->staff(), 'release.upload', 'release', $id, $version);
-        flash('success', 'Version ' . $version . ' uploaded.' . (Release::current()['id'] == $id ? ' Buyers get this version now.' : ''));
+        flash('success', t('Version :v uploaded.', ['v' => $version]) . (Release::current()['id'] == $id ? ' ' . t('Buyers get this version now.') : ''));
         redirect('admin/releases');
     }
 
@@ -87,7 +87,7 @@ final class ReleaseController extends AdminController
     {
         $r = Release::find($id) ?? $this->abort(404, 'Release not found.');
         Release::makeCurrent($id);
-        flash('success', 'Buyers now download version ' . $r['version'] . '.');
+        flash('success', t('Buyers now download version :v.', ['v' => $r['version']]));
         redirect('admin/releases');
     }
 
@@ -115,7 +115,7 @@ final class ReleaseController extends AdminController
         }
         Release::delete($id);
         StaffLog::log($this->staff(), 'release.delete', 'release', $id, $r['version']);
-        flash('success', 'Version ' . $r['version'] . ' deleted.');
+        flash('success', t('Version :v deleted.', ['v' => $r['version']]));
         redirect('admin/releases');
     }
 }

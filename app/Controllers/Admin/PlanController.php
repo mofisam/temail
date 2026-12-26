@@ -61,7 +61,7 @@ final class PlanController extends AdminController
             $this->abort(404, 'Plan not found.');
         }
         Plan::update($id, ['is_active' => (int) $p['is_active'] === 1 ? 0 : 1]);
-        flash('success', 'Plan ' . ((int) $p['is_active'] === 1 ? 'disabled' : 'enabled') . '. Tokens already issued are not affected.');
+        flash('success', (int) $p['is_active'] === 1 ? 'Plan disabled. Tokens already issued are not affected.' : 'Plan enabled. Tokens already issued are not affected.');
         redirect('admin/plans');
     }
 

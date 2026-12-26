@@ -139,12 +139,12 @@ final class CalendarRules
         $t = new \DateTimeImmutable($todayLocal);
         $diff = (int) $t->diff($d)->format('%r%a');
         if ($diff === 0) {
-            return 'Today';
+            return t('Today');
         }
         if ($diff === 1) {
-            return 'Tomorrow';
+            return t('Tomorrow');
         }
-        return $d->format($d->format('Y') === $t->format('Y') ? 'D j M' : 'D j M Y');
+        return loc_date($d, $d->format('Y') === $t->format('Y') ? 'D j M' : 'D j M Y');
     }
 
     /** Default time for a day picked on the calendar: 09:00 local, as a UTC time (or null for bad input). */

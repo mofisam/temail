@@ -46,7 +46,7 @@ $filters = ['' => t('All'), 'pending' => t('Pending'), 'sent' => t('Sent'), 'del
     <?php endif; ?>
 </div>
 
-<?php if ($c['last_error']): ?><div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> <?= e($c['last_error']) ?></div><?php endif; ?>
+<?php if ($c['last_error']): ?><div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> <?= e(t((string) $c['last_error'])) ?></div><?php endif; ?>
 <?php if ($status === 'scheduled'): ?>
     <div class="alert alert-info"><?= th('Scheduled for :when (:tz). Sending starts on the first cron run after that time.', ['when' => '<strong>' . e(human_date($c['scheduled_at'], $tz)) . '</strong>', 'tz' => e($tz)]) ?>
         <?php if ($audience !== null): ?><?= e(t('About :n contact(s) would receive it now.', ['n' => number_format($audience)])) ?><?php endif; ?></div>
@@ -74,6 +74,21 @@ $filters = ['' => t('All'), 'pending' => t('Pending'), 'sent' => t('Sent'), 'del
 </div></div>
 <?php endif; ?>
 
+<?php if ($total > 0 && !empty($timeline) && array_sum(array_column($timeline, 'opens')) + array_sum(array_column($timeline, 'clicks')) > 0):
+    $tmax = max(1, ...array_column($timeline, 'opens')); $first = \App\Services\CampaignAnalytics::shareWithin($timeline, 1, (int) $stats['opened']); ?>
+<div class="card mb-3"><div class="card-header fw-semibold"><?= e(t('Opens over the first 48 hours')) ?> <span class="small text-body-secondary fw-normal"><?= e(t('(one bar per hour after sending started)')) ?></span></div>
+    <div class="card-body">
+        <div class="d-flex align-items-end gap-1" style="height:120px" role="img" aria-label="<?= e(t('Opens per hour after sending')) ?>">
+            <?php foreach ($timeline as $p): ?>
+                <div class="flex-fill d-flex align-items-end" style="height:100%;min-width:2px" title="<?= e(t(':h h after start: :o opened, :c clicked', ['h' => $p['h'], 'o' => $p['opens'], 'c' => $p['clicks']])) ?>">
+                    <div class="w-100 rounded-top" style="height:<?= $p['opens'] > 0 ? max(2, (int) round($p['opens'] / $tmax * 100)) : 0 ?>%;background:var(--bs-primary,#0d6efd)"></div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+        <?php if ($first !== null): ?><div class="form-text mt-2"><?= e(t(':n% of opens came in the first hour.', ['n' => $first])) ?></div><?php endif; ?>
+    </div></div>
+<?php endif; ?>
+
 <?php if (!empty($ab)): ?>
 <div class="card mb-3"><div class="card-header fw-semibold"><?= e(t('A/B test: which subject works better?')) ?></div>
     <div class="table-responsive"><table class="table align-middle mb-0">
@@ -97,6 +112,7 @@ $filters = ['' => t('All'), 'pending' => t('Pending'), 'sent' => t('Sent'), 'del
     <div class="col-lg-6"><div class="card h-100"><div class="card-header fw-semibold"><?= e(t('Details')) ?></div><div class="card-body small">
         <dl class="row mb-0">
             <dt class="col-4"><?= e(t('Groups')) ?></dt><dd class="col-8"><?php foreach ($groups as $g): ?><span class="badge border text-body me-1"><?= e($g['name']) ?></span><?php endforeach; ?></dd>
+            <?php if (!empty($segment)): ?><dt class="col-4"><?= e(t('Segment')) ?></dt><dd class="col-8"><span class="badge text-bg-info"><?= e($segment['name']) ?></span></dd><?php endif; ?>
             <dt class="col-4"><?= e(t('Sent through')) ?></dt><dd class="col-8"><?= $acct ? e($acct['label'] . ' (' . $acct['from_email'] . ')') : '<span class="text-danger">' . e(t('account deleted')) . '</span>' ?></dd>
             <?php if (!empty($attachments)): ?>
                 <dt class="col-4"><?= e(t('Attachments')) ?></dt><dd class="col-8"><?php foreach ($attachments as $a): ?><div><i class="bi bi-paperclip"></i> <?= e($a['original_name']) ?> <span class="text-body-secondary">(<?= e(\App\Services\AttachmentRules::humanSize((int) $a['size_bytes'])) ?>)</span></div><?php endforeach; ?></dd>

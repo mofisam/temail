@@ -51,6 +51,6 @@ set_exception_handler(static function (Throwable $e) use ($debug): void {
     echo App\Core\View::render('errors/error', [
         'title'   => 'Something went wrong',
         'code'    => 500,
-        'message' => $debug ? $e->getMessage() : 'An unexpected error occurred. Please try again.',
+        'message' => $debug ? $e->getMessage() : t('An unexpected error occurred. Please try again.'),
     ], 'layouts/auth');
 });

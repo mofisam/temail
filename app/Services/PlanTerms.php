@@ -15,21 +15,21 @@ final class PlanTerms
     public static function label(?int $days): string
     {
         if ($days === null) {
-            return 'Lifetime';
+            return t('Lifetime');
         }
         if ($days % 365 === 0) {
             $y = intdiv($days, 365);
-            return $y . ($y === 1 ? ' year' : ' years');
+            return t($y === 1 ? ':n year' : ':n years', ['n' => $y]);
         }
         if ($days % 30 === 0 && $days < 360) {
             $m = intdiv($days, 30);
-            return $m . ($m === 1 ? ' month' : ' months');
+            return t($m === 1 ? ':n month' : ':n months', ['n' => $m]);
         }
         if ($days % 7 === 0 && $days <= 28) {
             $w = intdiv($days, 7);
-            return $w . ($w === 1 ? ' week' : ' weeks');
+            return t($w === 1 ? ':n week' : ':n weeks', ['n' => $w]);
         }
-        return $days . ($days === 1 ? ' day' : ' days');
+        return t($days === 1 ? ':n day' : ':n days', ['n' => $days]);
     }
 
     /**

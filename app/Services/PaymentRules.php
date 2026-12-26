@@ -30,7 +30,7 @@ final class PaymentRules
     public static function editionError(array $plan, string $edition): ?string
     {
         if ($edition === 'selfhosted' && (int) ($plan['allow_selfhost'] ?? 0) !== 1) {
-            return 'The ' . ($plan['name'] ?? 'chosen') . ' plan runs on Temail\'s servers only. Choose a plan that can be installed on your own domain, or pick the hosted option.';
+            return t("The :plan plan runs on Temail's servers only. Choose a plan that can be installed on your own domain, or pick the hosted option.", ['plan' => $plan['name'] ?? t('chosen')]);
         }
         return null;
     }

@@ -120,13 +120,32 @@ final class CampaignSender
             return;
         }
 
+        // Too many bounces or spam complaints: stop before the sender's reputation is damaged.
+        $stat = $db->one(
+            "SELECT COUNT(*) AS sent, SUM(status = 'bounced_hard') AS hard, SUM(status = 'complained') AS spam
+               FROM campaign_recipients WHERE campaign_id = ? AND status IN ('sent','delivered','bounced_soft','bounced_hard','complained')",
+            [$c['id']]
+        );
+        $why = DeliveryGuard::pauseReason((int) ($stat['sent'] ?? 0), (int) ($stat['hard'] ?? 0), (int) ($stat['spam'] ?? 0));
+        if ($why === 'bounce') {
+            self::pause($c, 'Paused automatically: 10% or more of the addresses bounced. Clean your list (remove invalid addresses), then resume.');
+            return;
+        }
+        if ($why === 'complaint') {
+            self::pause($c, 'Paused automatically: recipients are marking this campaign as spam. Check who you are sending to, then resume.');
+            return;
+        }
+
+        $lim = DeliveryGuard::limits((int) $acct['daily_limit'], (int) $acct['hourly_limit'], $acct['warmup_started_at'] ?? null, time());
         $quota = CampaignRules::quota(
             (int) $c['batch_size'],
-            (int) $acct['hourly_limit'], self::sentSince((int) $acct['id'], 3600),
-            (int) $acct['daily_limit'], self::sentSince((int) $acct['id'], 86400)
+            $lim['hourly'], self::sentSince((int) $acct['id'], 3600),
+            $lim['daily'], self::sentSince((int) $acct['id'], 86400)
         );
         if ($quota <= 0) {
-            self::note($c, 'Waiting: the SMTP account reached its hourly or daily limit. Sending continues automatically.');
+            self::note($c, $lim['active']
+                ? 'Waiting: this new sending account is warming up, so today\'s limit is lower. Sending continues automatically.'
+                : 'Waiting: the SMTP account reached its hourly or daily limit. Sending continues automatically.');
             return;
         }
 

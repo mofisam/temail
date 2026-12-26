@@ -12,10 +12,13 @@ final class BounceParser
     /**
      * @param array $m result of MailParser::parse()
      * @return ?array{kind:string,email:?string,message_id:?string,status:?string,reason:string}
-     *         kind is "hard" (address is bad: suppress) or "soft" (temporary/unclear: count it). null = not a bounce.
+     *         kind is "complaint" (recipient pressed spam), "hard" (address is bad: suppress) or "soft" (temporary/unclear: count it). null = not a bounce.
      */
     public static function analyse(array $m): ?array
     {
+        if (($m['report_type'] ?? null) === 'feedback-report') {
+            return self::complaint($m);
+        }
         $isReport = $m['report_type'] === 'delivery-status';
         $fromDaemon = (bool) preg_match('/^(mailer-daemon|mailerdaemon|postmaster|mail-daemon|bounces?)(\+[^@]*)?@/i', (string) $m['from_email']);
 
@@ -67,6 +70,23 @@ final class BounceParser
             }
         }
         return ['kind' => $kind, 'email' => $email, 'message_id' => $messageId, 'status' => $status, 'reason' => mb_substr($reasonSrc, 0, 480)];
+    }
+
+    /** A feedback-loop report (ARF): a person pressed "this is spam". */
+    private static function complaint(array $m): array
+    {
+        $blob = (string) ($m['dsn'] ?? '') . "\n" . (string) $m['text'];
+        $email = null;
+        if (preg_match('/^original-rcpt-to:\s*<?([^\s<>]+@[^\s<>]+)>?/mi', $blob, $x)
+            || preg_match('/^removal-recipient:\s*<?([^\s<>]+@[^\s<>]+)>?/mi', $blob, $x)
+            || preg_match('/^to:\s*<?([^\s<>]+@[^\s<>]+)>?/mi', (string) $m['original_headers'], $x)) {
+            $email = strtolower(trim($x[1], " <>\t\n.,;:"));
+        }
+        $messageId = $m['original_message_id'];
+        if ($messageId === null && preg_match('/message-id:\s*<([^<>\s]+)>/i', $blob . "\n" . (string) $m['original_headers'], $x)) {
+            $messageId = $x[1];
+        }
+        return ['kind' => 'complaint', 'email' => $email, 'message_id' => $messageId, 'status' => null, 'reason' => 'Marked as spam by the recipient'];
     }
 
     /** "hard", "soft" or null when it cannot tell. */

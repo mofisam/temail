@@ -75,6 +75,11 @@ $trust = old('trust_cert', isset($a['verify_cert']) && (int) $a['verify_cert'] =
                         </div>
                     </div>
                 </div>
+                <div class="form-check mt-3">
+                    <input class="form-check-input" type="checkbox" id="warmup" name="warmup" value="1" <?= ($v('warmup', '') !== '' || !empty($a['warmup_started_at'])) ? 'checked' : '' ?>>
+                    <label class="form-check-label" for="warmup"><?= e(t('Warm up this account')) ?></label>
+                    <div class="form-text"><?= e(t('For a new sender or domain: start with 50 emails a day and double every day until your limits are reached. This protects your reputation.')) ?></div>
+                </div>
                 <div class="form-text mt-2"><?= e(t('Set the limits at or below what your provider allows, or messages will be rejected.')) ?></div>
             </div>
             <div class="card-footer d-flex justify-content-between">

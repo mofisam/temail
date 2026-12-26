@@ -23,8 +23,8 @@ final class AuthMiddleware
             echo View::render('errors/error', [
                 'title' => 'Access denied', 'code' => 403,
                 'message' => ($u['team_role'] ?? '') === 'viewer'
-                    ? 'Your role is Viewer: you can look but not change anything. Ask the account owner if you need more access.'
-                    : 'This area is for the account owner. Ask the owner if you need something changed.',
+                    ? t('Your role is Viewer: you can look but not change anything. Ask the account owner if you need more access.')
+                    : t('This area is for the account owner. Ask the owner if you need something changed.'),
             ], 'layouts/app');
             exit;
         }

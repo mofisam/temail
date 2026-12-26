@@ -61,13 +61,13 @@ $known = array_flip($ref ?? []);
 foreach ($it as $f) {
     if ($f->getExtension() !== 'php' || str_contains($f->getPathname(), '/app/lang/') || str_ends_with($f->getPathname(), 'Services/Lang.php')) { continue; }
     $src = (string) file_get_contents($f->getPathname());
-    if (!str_contains($f->getPathname(), '/Controllers/Admin/') && !str_contains($f->getPathname(), 'Staff') && preg_match_all("/\\bflash\\('[a-z]+', '((?:[^'\\\\\\$]|\\\\.)*)'\\)/", $src, $fm)) {
+    if (preg_match_all("/\\bflash\\('[a-z]+', '((?:[^'\\\\\\$]|\\\\.)*)'\\)/", $src, $fm)) {
         foreach ($fm[1] as $raw) {
             $key = str_replace(["\\'", '\\\\'], ["'", '\\'], $raw);
             if (!isset($known[$key])) { $missing[$key] = basename($f->getPathname()); }
         }
     }
-    if (preg_match_all("/\\bth?\\('((?:[^'\\\\]|\\\\.)*)'/", $src, $mm)) {
+    if (preg_match_all("/(?:\\bth?|Lang::tr)\\('((?:[^'\\\\]|\\\\.)*)'/", $src, $mm)) {
         foreach ($mm[1] as $raw) {
             $key = str_replace(["\\'", '\\\\'], ["'", '\\'], $raw);
             if (!isset($known[$key])) { $missing[$key] = basename($f->getPathname()); }
@@ -106,6 +106,29 @@ foreach ($ruleFiles as $rf) {
     }
 }
 
+// the staff menu and the overview cards
+$al = (string) file_get_contents(ROOT_PATH . '/app/Views/layouts/admin.php');
+preg_match_all("/\\['([A-Z][A-Za-z ]+)', 'bi-/", $al, $am);
+foreach ($am[1] as $label) { ck(isset($known[$label]), "staff menu label translated: $label"); }
+preg_match_all("/^    '([A-Z][a-z]+)' => \\[/m", $al, $ag);
+foreach ($ag[1] as $label) { ck(isset($known[$label]), "staff menu group translated: $label"); }
+preg_match_all('/\$cards\[\] = \[\'([^\']+)\'/', (string) file_get_contents(ROOT_PATH . '/app/Controllers/Admin/HomeController.php'), $cm2);
+foreach ($cm2[1] as $label) { ck(isset($known[$label]), "overview card translated: $label"); }
+
+// labels the staff pages pass through variables, and the status badge words
+foreach (['Reactivate', 'Revoke permanently', 'Reset domain binding', 'Suspend this token? The holder is blocked immediately.', 'Clear the domain binding so the holder can activate on a new domain?', 'Revoke this token permanently? This cannot be undone.', 'Delete this unused token?', 'Paid', 'Granted (free)', 'Trial', 'Refunded', 'Failed', 'Pending', 'owner', 'member'] as $lbl) {
+    ck(isset($known[$lbl]), "staff page label translated: $lbl");
+}
+foreach (['Unused', 'Active', 'Suspended', 'Revoked', 'Expired', 'Paid', 'Granted', 'Trial', 'Pending', 'Draft', 'Scheduled', 'Sending', 'Paused', 'Completed', 'Cancelled', 'Failed', 'Sent', 'Delivered', 'Bounced hard', 'Bounced soft', 'Skipped', 'Complained', 'Refunded'] as $st) {
+    ck(isset($known[$st]), "status word translated: $st");
+}
+
+// month and weekday names used by loc_date()
+foreach (['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] as $mn) {
+    ck(isset($known[$mn]) && isset($known['short:' . $mn]), "month name translated: $mn");
+}
+foreach (['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as $wd) { ck(isset($known[$wd]), "weekday name translated: $wd"); }
+
 // flash() translates fixed messages and leaves unknown ones as written
 \App\Services\Lang::set('fr');
 $_SESSION = [];
@@ -116,7 +139,41 @@ ck(($fm[0]['text'] ?? '') === 'Groupe créé.' && ($fm[1]['text'] ?? '') === 'So
 \App\Services\Lang::set('de');
 ck(t(':n contact(s) deleted.', ['n' => 3]) === '3 Kontakt(e) gelöscht.', 'flash message with a number translated');
 ck(t(':name can sign in again.', ['name' => 'Ada']) === 'Ada kann sich wieder anmelden.', 'flash message with a name translated');
+ck(t('Version :v deleted.', ['v' => '1.2.0']) === 'Version 1.2.0 gelöscht.', 'admin flash with a version translated');
+ck(t(':n year', ['n' => 1]) === '1 Jahr' && t(':n% off', ['n' => 20]) === '20 % Rabatt', 'plan length wording');
 \App\Services\Lang::set('en');
+
+// staff permission labels/help, plan lengths and coupon wording are passed through variables
+foreach (\App\Services\StaffRules::PERMISSIONS as $k => [$pl, $ph]) {
+    foreach ([$pl, $ph] as $txt) {
+        foreach (array_keys(\App\Services\Lang::LANGS) as $lg) {
+            if (!in_array($lg, ['en', 'fr', 'es', 'pt'], true) && \App\Services\Lang::tr($txt, [], $lg) === $txt) { echo "FAIL: permission text '$txt' not translated to $lg\n"; $fail++; }
+        }
+    }
+}
+foreach ([':n year', ':n years', ':n month', ':n months', ':n week', ':n weeks', ':n day', ':n days'] as $txt) {
+    if (\App\Services\Lang::tr($txt, ['n' => 2], 'de') === str_replace(':n', '2', $txt)) { echo "FAIL: '$txt' not translated\n"; $fail++; }
+}
+
+// abort() messages, error page titles and the generic error texts
+$deCat = require ROOT_PATH . '/app/lang/de.php';
+$abortMsgs = [];
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(ROOT_PATH . '/app', FilesystemIterator::SKIP_DOTS)) as $f) {
+    if (substr((string) $f, -4) !== '.php') { continue; }
+    if (preg_match_all("/abort\\(\\d+, '((?:[^'\\\\]|\\\\.)*)'\\)/", (string) file_get_contents((string) $f), $am)) {
+        foreach ($am[1] as $x) { $abortMsgs[] = stripslashes($x); }
+    }
+}
+foreach (array_merge($abortMsgs, ['Access denied', 'Page not found', 'Method not allowed', 'Session expired', 'Error', 'Something went wrong', 'Upload too large', 'Go to home']) as $txt) {
+    if (!isset($deCat[$txt])) { echo "FAIL: no translation for '$txt' (error page)\n"; $fail++; }
+}
+
+// segment condition labels and validation messages are passed through variables
+$segTexts = array_column(array_values(\App\Services\SegmentRules::TYPES), 0);
+foreach (['Add at least one condition.', 'One of the conditions is not valid.', 'Days must be a whole number from 1 to 3650.', 'Choose one of your groups.', 'A custom field needs a name (letters, numbers, underscore) and a value.', 'Fill in the value for each condition.', 'The email domain should look like example.com.', 'A segment can have at most 8 conditions.', 'Give the segment a name.', 'You already have a segment with that name.'] as $x) { $segTexts[] = $x; }
+foreach ($segTexts as $txt) {
+    if (!isset($deCat[$txt])) { echo "FAIL: no translation for '$txt' (segments)\n"; $fail++; }
+}
 
 echo $fail ? "$fail failure(s)\n" : "Languages OK (" . (count(Lang::LANGS)) . " languages, " . count($ref ?? []) . " texts each)\n";
 exit($fail ? 1 : 0);

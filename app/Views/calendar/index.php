@@ -1,5 +1,5 @@
 <?php /** @var int $year @var int $month @var array $weeks @var array $days @var string $today @var string $prev @var string $next @var string $tz @var string $thisMonth */
-$monthName = (new DateTimeImmutable(sprintf('%04d-%02d-01', $year, $month)))->format('F Y');
+$monthName = loc_date(new DateTimeImmutable(sprintf('%04d-%02d-01', $year, $month)), 'F Y');
 $cls = ['scheduled' => 'primary', 'sending' => 'info', 'completed' => 'success', 'paused' => 'warning', 'failed' => 'danger', 'cancelled' => 'secondary'];
 $future = static fn(string $d): bool => $d >= $today;
 ?>
@@ -56,7 +56,7 @@ $future = static fn(string $d): bool => $d >= $today;
     if (substr((string) $date, 0, 7) !== sprintf('%04d-%02d', $year, $month)) { continue; }
     foreach ($items as $it): $any = true; ?>
     <li class="list-group-item d-flex flex-wrap justify-content-between gap-2">
-        <div><span class="fw-semibold"><?= e((new DateTimeImmutable((string) $date))->format('D j M')) ?></span> <?= e($it['time']) ?>
+        <div><span class="fw-semibold"><?= e(loc_date(new DateTimeImmutable((string) $date), 'D j M')) ?></span> <?= e($it['time']) ?>
             <a class="ms-2 text-decoration-none" href="<?= e(url('campaigns/' . $it['id'])) ?>"><?= e($it['name']) ?></a>
             <?php if ($it['kind'] === 'direct'): ?><span class="badge text-bg-light border"><?= e(t('Message')) ?></span><?php endif; ?>
             <?php if ($it['projected']): ?><span class="badge text-bg-light border"><?= e(t('repeat')) ?></span><?php endif; ?></div>

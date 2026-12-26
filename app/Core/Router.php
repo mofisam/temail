@@ -52,8 +52,8 @@ final class Router
                     'title'   => $tooBig ? 'Upload too large' : 'Session expired',
                     'code'    => $tooBig ? 413 : 419,
                     'message' => $tooBig
-                        ? 'The files you sent are bigger than this server accepts. Use smaller files (at most 5 MB each, 10 MB together), or ask your host to raise post_max_size and upload_max_filesize.'
-                        : 'Your session expired or the form was invalid. Go back, refresh the page and try again.',
+                        ? t('The files you sent are bigger than this server accepts. Use smaller files (at most 5 MB each, 10 MB together), or ask your host to raise post_max_size and upload_max_filesize.')
+                        : t('Your session expired or the form was invalid. Go back, refresh the page and try again.'),
                 ], 'layouts/auth');
                 return;
             }
@@ -77,7 +77,7 @@ final class Router
         echo View::render('errors/error', [
             'title'   => 'Page not found',
             'code'    => 404,
-            'message' => 'The page you are looking for does not exist.',
+            'message' => t('The page you are looking for does not exist.'),
         ], 'layouts/auth');
     }
 }

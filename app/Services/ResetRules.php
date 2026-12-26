@@ -39,14 +39,15 @@ final class ResetRules
         return $sentToUserLastHour < self::MAX_PER_USER_HOUR && $fromIpLastHour < self::MAX_PER_IP_HOUR;
     }
 
-    /** @return array{subject:string,text:string,html:string} */
-    public static function mail(string $name, string $link, string $app): array
+    /** @return array{subject:string,text:string,html:string} written in $lang (the person's language; English when none) */
+    public static function mail(string $name, string $link, string $app, ?string $lang = null): array
     {
         $min = self::TTL_MINUTES;
-        $text = "Hi $name,\n\nSomeone asked to reset the password for your $app account. To choose a new one, open this link within $min minutes:\n\n$link\n\nIf it was not you, ignore this email: your password stays the same.\n";
+        $t = static fn(string $k, array $v = []): string => Lang::tr($k, $v + ['app' => $app, 'min' => $min, 'name' => $name], $lang);
+        $text = $t('Hi :name,') . "\n\n" . $t('Someone asked to reset the password for your :app account. To choose a new one, open this link within :min minutes:') . "\n\n$link\n\n" . $t('If it was not you, ignore this email: your password stays the same.') . "\n";
         $h = static fn(string $v): string => htmlspecialchars($v, ENT_QUOTES);
-        $html = '<p>Hi ' . $h($name) . ',</p><p>Someone asked to reset the password for your ' . $h($app) . ' account.</p><p><a href="' . $h($link)
-            . '">Choose a new password</a><br>This link works for ' . $min . ' minutes and only once.</p><p>If it was not you, ignore this email: your password stays the same.</p>';
-        return ['subject' => "Reset your $app password", 'text' => $text, 'html' => $html];
+        $html = '<p>' . $h($t('Hi :name,')) . '</p><p>' . $h($t('Someone asked to reset the password for your :app account.')) . '</p><p><a href="' . $h($link)
+            . '">' . $h($t('Choose a new password')) . '</a><br>' . $h($t('This link works for :min minutes and only once.')) . '</p><p>' . $h($t('If it was not you, ignore this email: your password stays the same.')) . '</p>';
+        return ['subject' => $t('Reset your :app password'), 'text' => $text, 'html' => $html];
     }
 }

@@ -27,7 +27,7 @@ final class StaffMiddleware
         }
         if (!StaffRules::allows($s['perms'], StaffRules::permissionFor(Request::method(), Request::path()))) {
             http_response_code(403);
-            echo View::render('errors/error', ['title' => 'Access denied', 'code' => 403, 'message' => 'Your role (' . $s['role_name'] . ') does not include this page. Ask a Founder if you need it.'], 'layouts/admin');
+            echo View::render('errors/error', ['title' => 'Access denied', 'code' => 403, 'message' => t('Your role (:role) does not include this page. Ask a Founder if you need it.', ['role' => $s['role_name']])], 'layouts/admin');
             exit;
         }
     }

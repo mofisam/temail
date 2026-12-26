@@ -23,7 +23,7 @@ final class UserController extends AdminController
         $u = $this->target($id);
         User::update($id, ['status' => 'suspended']);
         StaffLog::log($this->staff(), 'user.suspend', 'user', $id, $u['email']);
-        flash('success', $u['email'] . ' has been suspended.');
+        flash('success', t(':email has been suspended.', ['email' => $u['email']]));
         redirect('admin/users');
     }
 
@@ -33,7 +33,7 @@ final class UserController extends AdminController
         $u = $this->target($id);
         User::update($id, ['status' => 'active', 'failed_logins' => 0, 'locked_until' => null]);
         StaffLog::log($this->staff(), 'user.activate', 'user', $id, $u['email']);
-        flash('success', $u['email'] . ' is active.');
+        flash('success', t(':email is active.', ['email' => $u['email']]));
         redirect('admin/users');
     }
 

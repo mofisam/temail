@@ -101,11 +101,11 @@ final class HostedLicense
     public static function activate(int $userId, string $rawToken): array
     {
         if (!self::looksValid($rawToken)) {
-            return [false, 'That token is not valid. Check it and try again.'];
+            return [false, t('That token is not valid. Check it and try again.')];
         }
         $domain = self::currentDomain();
         if ($domain === '') {
-            return [false, 'Could not determine the domain this site is running on.'];
+            return [false, t('Could not determine the domain this site is running on.')];
         }
 
         $db = Database::conn();
@@ -116,30 +116,30 @@ final class HostedLicense
 
             if (!$t || !$user) {
                 $db->rollback();
-                return [false, 'That token is not valid. Check it and try again.'];
+                return [false, t('That token is not valid. Check it and try again.')];
             }
             if ($user['owner_id'] !== null) {
                 $db->rollback();
-                return [false, 'Team members use the account owner\'s license. Ask the owner to activate it.'];
+                return [false, t('Team members use the account owner\'s license. Ask the owner to activate it.')];
             }
             if (($t['edition'] ?? 'hosted') !== 'hosted') {
                 $db->rollback();
-                return [false, 'This token is for a self-hosted installation. Enter it in your own copy of Temail, not here.'];
+                return [false, t('This token is for a self-hosted installation. Enter it in your own copy of Temail, not here.')];
             }
             if ($t['status'] === 'revoked') {
                 $db->rollback();
-                return [false, 'This token has been revoked.'];
+                return [false, t('This token has been revoked.')];
             }
             if ($t['status'] === 'suspended') {
                 $db->rollback();
-                return [false, 'This token is suspended. Contact the vendor.'];
+                return [false, t('This token is suspended. Contact the vendor.')];
             }
             if ($t['status'] === 'expired' || ($t['expires_at'] !== null && $t['expires_at'] < now())) {
                 if ($t['status'] !== 'expired') {
                     $db->run('UPDATE license_tokens SET status = \'expired\' WHERE id = ?', [$t['id']]);
                 }
                 $db->commit();
-                return [false, 'This token has expired.'];
+                return [false, t('This token has expired.')];
             }
 
             $tokenId = (int) $t['id'];
@@ -163,7 +163,7 @@ final class HostedLicense
                     $holder = $db->one('SELECT id FROM users WHERE license_token_id = ? AND id <> ? LIMIT 1', [$tokenId, $userId]);
                     if ($holder) {
                         $db->rollback();
-                        return [false, 'This token is already in use by another account.'];
+                        return [false, t('This token is already in use by another account.')];
                     }
                 }
                 $existing = $db->one(
@@ -174,7 +174,7 @@ final class HostedLicense
                     $count = (int) $db->value('SELECT COUNT(*) FROM license_activations WHERE token_id = ? AND is_active = 1', [$tokenId]);
                     if ($count >= (int) $t['max_activations']) {
                         $db->rollback();
-                        return [false, 'This token is already bound to another domain. Ask the vendor to reset its domain binding.'];
+                        return [false, t('This token is already bound to another domain. Ask the vendor to reset its domain binding.')];
                     }
                     $db->run(
                         'INSERT INTO license_activations (token_id, user_id, domain, ip_address, last_check_at) VALUES (?, ?, ?, ?, ?)',
@@ -192,7 +192,7 @@ final class HostedLicense
 
         self::$current = null;
         ActivityLog::log($userId, 'license.activate', 'license_token', $tokenId, 'domain=' . $domain);
-        return [true, 'License activated for ' . $domain . '.'];
+        return [true, t('License activated for :domain.', ['domain' => $domain])];
     }
 
     /** Memoised per request. */
@@ -214,37 +214,37 @@ final class HostedLicense
         if ($user['owner_id'] !== null) {
             $owner = User::find((int) $user['owner_id']);
             if (!$owner || $owner['status'] !== 'active') {
-                return ['reason' => 'The account owner\'s access is disabled.'] + $base;
+                return ['reason' => t('The account owner\'s access is disabled.')] + $base;
             }
         }
         if (empty($owner['license_token_id'])) {
-            return ['reason' => 'No license token has been activated for this account.'] + $base;
+            return ['reason' => t('No license token has been activated for this account.')] + $base;
         }
 
         $db = Database::conn();
         $t = LicenseToken::find((int) $owner['license_token_id']);
         if (!$t) {
-            return ['reason' => 'Your license could not be found.'] + $base;
+            return ['reason' => t('Your license could not be found.')] + $base;
         }
         $plan = Plan::find((int) $t['plan_id']);
         $base['token'] = $t;
         $base['plan'] = $plan;
 
         if ($t['status'] === 'revoked') {
-            return ['reason' => 'Your license has been revoked.'] + $base;
+            return ['reason' => t('Your license has been revoked.')] + $base;
         }
         if ($t['status'] === 'suspended') {
-            return ['reason' => 'Your license is suspended. Contact the vendor.'] + $base;
+            return ['reason' => t('Your license is suspended. Contact the vendor.')] + $base;
         }
         if ($t['status'] === 'unused') {
-            return ['reason' => 'This license has not been activated yet.'] + $base;
+            return ['reason' => t('This license has not been activated yet.')] + $base;
         }
         if ($t['expires_at'] !== null) {
             if ($t['expires_at'] < now()) {
                 if ($t['status'] !== 'expired') {
                     $db->run('UPDATE license_tokens SET status = \'expired\' WHERE id = ?', [$t['id']]);
                 }
-                return ['reason' => 'Your license expired on ' . human_date($t['expires_at'], 'UTC', 'd M Y') . '. Enter a new token to continue.'] + $base;
+                return ['reason' => t('Your license expired on :date. Enter a new token to continue.', ['date' => human_date($t['expires_at'], 'UTC', 'd M Y')])] + $base;
             }
             $base['days_left'] = (int) ceil((strtotime($t['expires_at'] . ' UTC') - time()) / 86400);
         }
@@ -258,7 +258,7 @@ final class HostedLicense
             [$t['id'], $domain]
         );
         if ($domain === '' || !$act) {
-            return ['reason' => 'This license is not activated for this domain (' . ($domain ?: 'unknown') . ').'] + $base;
+            return ['reason' => t('This license is not activated for this domain (:domain).', ['domain' => $domain ?: t('unknown')])] + $base;
         }
         if ($act['last_check_at'] === null || $act['last_check_at'] < gmdate('Y-m-d H:i:s', time() - 600)) {
             $db->run('UPDATE license_activations SET last_check_at = ? WHERE id = ?', [now(), $act['id']]);

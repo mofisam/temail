@@ -95,7 +95,7 @@ final class CouponRules
     public static function describe(array $coupon, string $currency): string
     {
         return $coupon['kind'] === 'percent'
-            ? rtrim(rtrim(number_format((float) $coupon['value'], 2), '0'), '.') . '% off'
-            : PaymentRules::money((int) round(((float) $coupon['value']) * 100), $currency) . ' off';
+            ? t(':n% off', ['n' => rtrim(rtrim(number_format((float) $coupon['value'], 2), '0'), '.')])
+            : t(':amount off', ['amount' => PaymentRules::money((int) round(((float) $coupon['value']) * 100), $currency)]);
     }
 }

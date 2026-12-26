@@ -101,7 +101,7 @@ final class PaymentService
             $plan = Plan::find((int) $p['plan_id']);
             $mail = LicenseNotices::receipt(
                 (string) $p['buyer_name'], (string) ($plan['name'] ?? 'license') . ($p['term_days'] !== null ? ' (' . PlanTerms::label((int) $p['term_days']) . ')' : ''), PaymentRules::money((int) $p['amount_minor'], (string) $p['currency']),
-                $reference, VendorMail::appUrl() . '/pay/return/' . $p['access_key'], $p['renews_token_id'] !== null ? 'renewal' : ($p['upgrade_token_id'] !== null ? 'upgrade' : 'new'), app_name()
+                $reference, VendorMail::appUrl() . '/pay/return/' . $p['access_key'], $p['renews_token_id'] !== null ? 'renewal' : ($p['upgrade_token_id'] !== null ? 'upgrade' : 'new'), app_name(), Lang::current()
             );
             if (VendorMail::send((string) $p['email'], $mail) !== null) {
                 $db->run('UPDATE payments SET emailed_at = NULL WHERE id = ?', [$p['id']]); // try again next time

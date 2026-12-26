@@ -32,7 +32,7 @@ $tabs = ['' => t('All'), 'draft' => t('Drafts'), 'scheduled' => t('Scheduled'), 
                 <a class="fw-semibold text-decoration-none" href="<?= e(url('campaigns/' . (int) $c['id'])) ?>"><?= e($c['name']) ?></a>
                 <?php if ($c['repeat_rule'] !== 'none'): ?><span class="badge text-bg-light border"><i class="bi bi-arrow-repeat"></i> <?= e(['daily' => t('Every day'), 'weekly' => t('Every week'), 'monthly' => t('Every month')][$c['repeat_rule']] ?? $c['repeat_rule']) ?></span><?php endif; ?>
                 <div class="small text-body-secondary text-truncate" style="max-width:26rem"><?= e($c['subject']) ?></div>
-                <?php if ($c['last_error']): ?><div class="small text-danger"><?= e($c['last_error']) ?></div><?php endif; ?>
+                <?php if ($c['last_error']): ?><div class="small text-danger"><?= e(t((string) $c['last_error'])) ?></div><?php endif; ?>
             </td>
             <td><?= status_badge($c['status']) ?></td>
             <td class="small"><?= e(human_date($c['completed_at'] ?: ($c['started_at'] ?: $c['scheduled_at']), $tz)) ?></td>

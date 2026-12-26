@@ -8,6 +8,7 @@ use App\Core\Request;
 use App\Core\Session;
 use App\Models\ActivityLog;
 use App\Models\Campaign;
+use App\Models\Segment;
 use App\Models\ContactGroup;
 use App\Models\Setting;
 use App\Models\SmtpAccount;
@@ -65,7 +66,7 @@ final class CampaignController extends Controller
             $c = ['name' => 'Copy of ' . $src['name'], 'subject' => $src['subject'], 'subject_b' => $src['subject_b'], 'html_body' => $src['html_body'], 'text_body' => (string) $src['text_body'],
                   'template_id' => $src['template_id'], 'smtp_account_id' => $src['smtp_account_id'], 'batch_size' => $src['batch_size'],
                   'delay_seconds' => $src['delay_seconds'], 'track_opens' => $src['track_opens'], 'track_clicks' => $src['track_clicks'],
-                  'repeat_rule' => $src['repeat_rule']];
+                  'repeat_rule' => $src['repeat_rule'], 'segment_id' => $src['segment_id'] ?? null];
             $selected = Campaign::groupIds((int) $src['id']);
             $copyFrom = (int) $src['id'];
         } elseif (($starter = StarterTemplates::all()[(string) Request::query('starter', '')] ?? null) !== null) {
@@ -98,6 +99,7 @@ final class CampaignController extends Controller
             'title'     => ($c && isset($c['id'])) ? 'Edit campaign' : 'New campaign',
             'c'         => $c,
             'groups'    => ContactGroup::withCounts($aid),
+            'segments'  => Segment::forAccount($aid),
             'smtp'      => Senders::smtp($aid),
             'templates' => Template::withBodies($aid),
             'selected'  => $selected,
@@ -175,7 +177,8 @@ final class CampaignController extends Controller
     private function afterSave(int $id, string $mode, array $groupIds, int $smtpId): void
     {
         $aid = Account::id();
-        $audience = CampaignService::audienceCount($aid, $groupIds);
+        $sid = (int) (Campaign::find($id)['segment_id'] ?? 0);
+        $audience = CampaignService::audienceCount($aid, $groupIds, $sid > 0 ? Segment::owned($sid, $aid) : null);
         if ($mode === 'draft') {
             flash('success', t('Draft saved. :n contact(s) can be emailed in the selected group(s).', ['n' => $audience]));
             return;
@@ -216,6 +219,7 @@ final class CampaignController extends Controller
             'title'      => $c['name'],
             'c'          => $c,
             'stats'      => Campaign::stats($id),
+            'timeline'   => !empty($c['started_at']) ? \App\Services\CampaignAnalytics::timeline(\App\Services\CampaignAnalytics::timelineRows($id, (string) $c['started_at'])) : [],
             'ab'         => $c['subject_b'] !== null ? AbTest::compare(Campaign::abStats($id)) : null,
             'groups'     => Campaign::groupNames($id),
             'acct'       => SmtpAccount::find((int) $c['smtp_account_id']),
@@ -225,7 +229,8 @@ final class CampaignController extends Controller
             'filter'     => $filter,
             'page'       => $page,
             'pages'      => $pages,
-            'audience'   => in_array($c['status'], Campaign::EDITABLE, true) ? CampaignService::audienceCount(Account::id(), $groupIds) : null,
+            'audience'   => in_array($c['status'], Campaign::EDITABLE, true) ? CampaignService::audienceCount(Account::id(), $groupIds, !empty($c['segment_id']) ? Segment::owned((int) $c['segment_id'], Account::id()) : null) : null,
+            'segment'    => !empty($c['segment_id']) ? Segment::owned((int) $c['segment_id'], Account::id()) : null,
         ]);
     }
 
@@ -452,6 +457,10 @@ final class CampaignController extends Controller
         if (!$groupIds) {
             return $fail('Choose at least one group to send to.');
         }
+        $segmentId = (int) Request::post('segment_id', 0);
+        if ($segmentId > 0 && Segment::owned($segmentId, $aid) === null) {
+            $segmentId = 0;
+        }
         $smtpId = (int) Request::post('smtp_account_id', 0);
         if (!Senders::smtpOwned($smtpId, $aid)) {
             return $fail('Choose a sending account. Add one under Settings → Sending if you have none.');
@@ -514,6 +523,7 @@ final class CampaignController extends Controller
             'repeat_rule' => $repeat, 'repeat_until' => $until,
             'batch_size' => $batch, 'delay_seconds' => $delay,
             'track_opens' => Request::post('track_opens') ? 1 : 0, 'track_clicks' => Request::post('track_clicks') ? 1 : 0,
+            'segment_id' => $segmentId > 0 ? $segmentId : null,
         ], $groupIds, $mode, null];
     }
 }

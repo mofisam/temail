@@ -60,9 +60,12 @@ foreach ($rows as $t) {
         continue;
     }
     $name = $p['buyer_name'] ?? 'there';
+    // Write it in the language of the person's account when we can find it; otherwise the site default.
+    $lang = (string) $db->value('SELECT language FROM users WHERE email = ? LIMIT 1', [$to]);
+    $lang = \App\Services\Lang::supported($lang) ? $lang : (string) (\App\Models\Setting::get('default_language', 'en') ?: 'en');
     $selfHosted = $t['edition'] === 'selfhosted';
     $url = VendorMail::appUrl() . ($selfHosted ? '/renew' : '/license/renew');
-    $mail = LicenseNotices::reminder($kind, $name, (string) $t['expires_at'], $url, app_name(), $selfHosted);
+    $mail = LicenseNotices::reminder($kind, $name, (string) $t['expires_at'], $url, app_name(), $selfHosted, $lang);
     if (($err = VendorMail::send($to, $mail)) !== null) {
         fwrite(STDERR, "Could not email $to: $err\n");
         $failed++;

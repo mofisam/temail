@@ -75,6 +75,14 @@ $textValue = $v('text_body');
                 </div>
             <?php endforeach; ?>
         </div>
+        <?php if (!empty($segments)): $segSel = (int) old('segment_id', (string) ($c['segment_id'] ?? 0)); ?>
+        <div class="mt-3"><label class="form-label" for="segment_id"><?= e(t('Only contacts matching a segment (optional)')) ?></label>
+            <select class="form-select" id="segment_id" name="segment_id">
+                <option value="0"><?= e(t('Everyone in the chosen groups')) ?></option>
+                <?php foreach ($segments as $sg): ?><option value="<?= (int) $sg['id'] ?>" <?= $segSel === (int) $sg['id'] ? 'selected' : '' ?>><?= e($sg['name']) ?></option><?php endforeach; ?>
+            </select>
+            <div class="form-text"><a href="<?= e(url('segments')) ?>"><?= e(t('Manage segments')) ?></a></div></div>
+        <?php endif; ?>
         <div class="form-text mt-2"><?= e(t('Unsubscribed, bounced and suppressed addresses are skipped automatically, and a contact in two groups only gets one email.')) ?></div>
         <?php else: ?><span class="text-body-secondary"><?= e(t('No groups available.')) ?></span><?php endif; ?>
     </div></div>
