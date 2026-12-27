@@ -441,3 +441,39 @@ Your own admins no longer live in the `users` table. They are in `staff`, with r
 - **In a campaign**, step 2 has an optional segment list. The audience is: subscribed, not on the do-not-email list, in a chosen group, **and** matching the segment. The recipient list is frozen when sending starts, as before. Repeating campaigns keep their segment. Deleting a segment sends its unsent campaigns to the whole groups.
 - Every typed value reaches MySQL as a bound parameter (the custom field path too, restricted to letters, numbers and underscore); `%` and `_` typed by the user are escaped for LIKE. A saved segment with an unknown condition matches nobody rather than everybody.
 - Migration `033_segments.sql` adds `segments` and `campaigns.segment_id` (both in `schema.sql`). Rules in `app/Services/SegmentRules.php`, tests in `tests/segment_test.php`.
+
+## Part 39 — Check before sending
+
+A **Check before sending** button sits under the email editor (campaigns, templates, compose). It posts the subject and body to `POST /content-check` and lists plain-language advice with a 0–100 score (≤15 good, ≤40 could be better, above that likely to be filtered).
+
+Rules live in `app/Services/ContentCheck.php` (pure, tested in `tests/content_check_test.php`): empty/long/shouting subjects, fake "Re:", emoji, spam words, image-only or very short bodies, HTML over ~100 KB (Gmail clipping), too many links, URL shorteners, IP links, link text that shows a different site than it opens, http links, script/form tags, hidden text, images without alt/relative/embedded, unbalanced `{{ }}`. Advice sentences are translated in all 11 languages.
+
+These are rules of thumb. Gmail and Outlook use many more signals, so a good score is not a promise of inbox delivery.
+
+## Part 40 — Full backup and restore
+
+`php tools/backup.php` makes one `storage/backups/temail-<date>.tar.gz` with a `mysqldump` of the database, `.env`, `config/config.php`, `config/installed.lock` and `storage/uploads`, then keeps the newest 14 (`--keep=N`, `--dir=PATH`). The database password is passed to `mysqldump` through the environment, not the command line. `docs/BACKUP.md` has the cron line and the restore steps. On the vendor site the license private key in `.env` is the most important thing to keep a second copy of: losing it locks out every installed customer copy.
+
+The script was tested with a stand-in `mysqldump`; it has not been run against a real MySQL server.
+
+## Part 41 — Referral (affiliate) codes
+
+A coupon can now also name a **referrer** (name, optional email, optional commission up to 50%). Admin → Coupons shows, per referral code, how much money paid purchases with that code brought in, the commission owed (rounded down, refunded payments excluded) and a share link `https://your-site/buy?ref=CODE` that pre-fills the coupon box at checkout. Rules are in `app/Services/ReferralRules.php` (`tests/referral_test.php`); migration `034_referral_coupons.sql`.
+
+Commission is only calculated and shown; paying the referrer is done by you outside the app.
+
+## Part 42 — In-app Help
+
+A **Help** link in the sidebar (Account group) opens `/help`: an eight-step quick guide from connecting a sending account to backups, each step linking to the right page. The text lives in `HelpController::STEPS` and is translated into all 11 languages (`tests/lang_test.php` checks every step).
+
+## Part 43 — Visual email builder
+
+In the email editor (campaigns, templates, compose) a **Visual builder** switch lets people build an email from blocks (heading, text, image, button, divider, spacer, footer with unsubscribe link) instead of writing HTML. Blocks can be dragged (or moved with the arrow buttons), and the main colour and page background are changeable.
+
+The browser only edits the block list. The HTML is always made on the server by `app/Services/EmailBlocks.php` (table layout with inline styles, escaped text, only https/http/mailto/merge-tag links, image addresses must be http(s)), through `POST /builder/render`. The block list is stored inside the HTML as a comment, so a saved design opens again in the builder (`/builder/import`); hand-written HTML is never converted, and the builder asks before replacing it. Tests: `tests/email_blocks_test.php`, including a check that builder output scores clean in the "Check before sending" rules.
+
+Checked in a real Chromium (add, edit, up/down, drag and drop, error message for a bad address, quick submit, reopening a saved design, switching back to HTML). Not checked: touch-screen dragging (the arrow buttons are the fallback), and the Arabic right-to-left layout.
+
+## Part 44 — Setup check and Platform status translated
+
+The Setup check (Settings) and the vendor Admin → Platform status now come out in the user's language: group names, row labels and the advice text (90 texts, e.g. "Cron: sending queue", HTTPS/debug/.env warnings, "Last ran 5 min ago"). `tests/lang_test.php` checks them. Still English by design: the staff-facing "New contact message" email to the vendor's own staff, raw server/mail error text, and the server-reported value lines (PHP version, upload limits).

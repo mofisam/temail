@@ -50,7 +50,7 @@ $sel = (int) (old('plan_id', '') ?: $picked); $ed = old('edition', 'hosted'); ?>
         <div class="col-sm-6"><label class="form-label" for="email"><?= e(t('Email')) ?></label><input class="form-control" id="email" type="email" name="email" value="<?= e(old('email')) ?>" maxlength="190" required autocomplete="email"></div>
     </div>
     <div style="max-width:16rem"><label class="form-label" for="coupon"><?= e(t('Coupon code')) ?> <span class="text-body-secondary"><?= e(t('(optional)')) ?></span></label>
-        <input class="form-control" id="coupon" name="coupon" value="<?= e(old('coupon')) ?>" maxlength="40" autocomplete="off" autocapitalize="characters"></div>
+        <input class="form-control" id="coupon" name="coupon" value="<?= e(old('coupon') ?: ($refCode ?? '')) ?>" maxlength="40" autocomplete="off" autocapitalize="characters"></div>
     <button class="btn btn-primary btn-lg" type="submit"><?= e(t('Pay with Paystack')) ?></button>
     <p class="small text-body-secondary mb-0"><?= e(t('You will be taken to Paystack to pay by card, bank transfer or USSD. We never see your card details.')) ?></p>
 </form>

@@ -197,13 +197,13 @@ $stats = ['total' => 40, 'pending' => 30, 'sent' => 10, 'accepted' => 9, 'delive
 $rcpt = ['id' => 1, 'email' => 'bob@x.co', 'status' => 'delivered', 'sent_at' => $now, 'open_count' => 2, 'click_count' => 1, 'unsubscribed_at' => null, 'error_message' => null];
 render('templates list', 'templates/index', ['title' => 'T', 'templates' => [$tpl], 'q' => ''], 'layouts/app', ['Welcome &lt;i&gt;', 'Onboarding']);
 \App\Services\Lang::set('de');
-render('template form in German', 'templates/form', ['title' => 'T', 't' => null, 'starters' => [], 'chosen' => ''], 'layouts/app', ['Neue Vorlage', 'Vorlagenname', 'Vorlage speichern', 'E-Mail-Text (HTML)']);
+render('template form in German', 'templates/form', ['title' => 'T', 't' => null, 'starters' => [], 'chosen' => ''], 'layouts/app', ['Neue Vorlage', 'Vorlagenname', 'Vorlage speichern', 'E-Mail-Text (HTML)', 'Visueller Editor', 'Block hinzufügen', 'data-builder-url']);
 \App\Services\Lang::set('es');
 render('templates list in Spanish', 'templates/index', ['title' => 'T', 'templates' => [], 'q' => ''], 'layouts/app', ['Nueva plantilla', 'Crea tu primera plantilla']);
 render('compose in Spanish', 'compose/index', ['title' => 'Compose', 'smtp' => [], 'tz' => 'UTC', 'localTime' => '', 'prefill' => [], 'recent' => []], 'layouts/app', ['Enviar desde', 'Mensajes recientes', 'Primero necesitas una cuenta de envío.']);
 \App\Services\Lang::set('en');
 render('templates list (empty)', 'templates/index', ['title' => 'T', 'templates' => [], 'q' => ''], 'layouts/app', ['No templates yet']);
-render('template form (new)', 'templates/form', ['title' => 'T', 't' => null, 'starters' => \App\Services\StarterTemplates::all(), 'chosen' => ''], 'layouts/app', ['Newsletter', 'Merge']);
+render('template form (new)', 'templates/form', ['title' => 'T', 't' => null, 'starters' => \App\Services\StarterTemplates::all(), 'chosen' => ''], 'layouts/app', ['Newsletter', 'Merge', 'Visual builder', 'data-builder-list']);
 render('template form (edit)', 'templates/form', ['title' => 'T', 't' => $tpl, 'starters' => [], 'chosen' => ''], 'layouts/app', ['Edit template', 'Hello {{first_name}}']);
 render('campaigns list', 'campaigns/index', ['title' => 'C', 'campaigns' => [$camp], 'status' => '', 'total' => 1, 'page' => 1, 'pages' => 1], 'layouts/app', ['Black &lt;b&gt;Friday', '10 / 40', 'rejected the login']);
 render('campaigns list (empty)', 'campaigns/index', ['title' => 'C', 'campaigns' => [], 'status' => 'paused', 'total' => 0, 'page' => 1, 'pages' => 1], 'layouts/app', ['No campaigns with this status']);
@@ -343,11 +343,20 @@ render('security (on, codes)', 'settings/security', ['title' => 'Security', 'tab
 render('security in French', 'settings/security', ['title' => 'Security', 'tab' => 'security', 'on' => true, 'left' => 3, 'secret' => '', 'uri' => '', 'codes' => ['abcd-2345'], 'events' => [['action' => 'auth.login', 'ip_address' => '1.2.3.4', 'created_at' => gmdate('Y-m-d H:i:s')]]], 'layouts/app', ['Connexion en deux étapes', 'Enregistrez vos codes de récupération', 'Il reste 3 code(s)']);
 \App\Services\Lang::set('en');
 
+// ---- help
+render('help', 'help/index', ['title' => 'Help', 'steps' => \App\Controllers\HelpController::STEPS], 'layouts/app', ['Quick guide', 'Connect your sending account', 'Keep a backup']);
+\App\Services\Lang::set('de');
+render('de help', 'help/index', ['title' => 'Help', 'steps' => \App\Controllers\HelpController::STEPS], 'layouts/app', ['Kurzanleitung', 'Hilfe']);
+\App\Services\Lang::set('en');
+
 // ---- coupons
+\App\Services\Lang::set('de');
+render('de referral coupons', 'admin/coupons/index', ['title' => 'Coupons', 'currency' => 'NGN', 'plans' => [], 'coupons' => [['id' => 1, 'code' => 'BEN10', 'kind' => 'percent', 'value' => '10.00', 'plan_id' => null, 'plan_name' => null, 'max_uses' => null, 'uses' => 2, 'expires_at' => null, 'is_active' => 1, 'note' => null, 'referrer_name' => 'Ben', 'referrer_email' => null, 'commission_percent' => '10.00', 'revenue_minor' => 5000000]]], 'layouts/admin', ['Empfehlungscode (optional)', 'Empfehler', 'Geschuldet']);
+\App\Services\Lang::set('en');
 render('admin coupons', 'admin/coupons/index', ['title' => 'Coupons', 'currency' => 'NGN', 'plans' => $renewPlans,
-    'coupons' => [['id' => 1, 'code' => 'LAUNCH20', 'kind' => 'percent', 'value' => '20.00', 'plan_id' => null, 'plan_name' => null, 'max_uses' => 10, 'uses' => 3, 'expires_at' => '2026-12-31 23:59:59', 'is_active' => 1, 'note' => 'for <Ada>'],
-                  ['id' => 2, 'code' => 'OFF2500', 'kind' => 'fixed', 'value' => '2500.00', 'plan_id' => 1, 'plan_name' => 'Starter', 'max_uses' => null, 'uses' => 0, 'expires_at' => null, 'is_active' => 0, 'note' => null]]],
-    'layouts/app', ['LAUNCH20', '20% off', '3 of 10', '₦2,500 off', 'Disabled', 'for &lt;Ada&gt;', 'Create coupon']);
+    'coupons' => [['id' => 1, 'code' => 'LAUNCH20', 'kind' => 'percent', 'value' => '20.00', 'plan_id' => null, 'plan_name' => null, 'max_uses' => 10, 'uses' => 3, 'expires_at' => '2026-12-31 23:59:59', 'is_active' => 1, 'note' => 'for <Ada>', 'referrer_name' => 'Ben <B>', 'referrer_email' => 'b@x.co', 'commission_percent' => '10.00', 'revenue_minor' => 5000000],
+                  ['id' => 2, 'code' => 'OFF2500', 'kind' => 'fixed', 'value' => '2500.00', 'plan_id' => 1, 'plan_name' => 'Starter', 'max_uses' => null, 'uses' => 0, 'expires_at' => null, 'is_active' => 0, 'note' => null, 'referrer_name' => null, 'referrer_email' => null, 'commission_percent' => null, 'revenue_minor' => 0]]],
+    'layouts/app', ['Brought in ₦50,000', 'Owed ₦5,000 (10%)', 'Ben &lt;B&gt;', '?ref=LAUNCH20', 'Referral code (optional)', 'LAUNCH20', '20% off', '3 of 10', '₦2,500 off', 'Disabled', 'for &lt;Ada&gt;', 'Create coupon']);
 render('admin coupons (empty)', 'admin/coupons/index', ['title' => 'Coupons', 'currency' => 'NGN', 'plans' => [], 'coupons' => []], 'layouts/admin', ['No coupons yet']);
 render('receipt with coupon', 'buy/receipt', ['title' => 'R', 'wide' => true, 'p' => ['discount_minor' => 300000] + $pay, 'state' => 'paid', 'message' => '', 'token' => null, 'plan' => $plan1, 'receiptUrl' => 'x', 'renewed' => $tok], 'layouts/auth', ['You saved ₦3,000 with your coupon']);
 

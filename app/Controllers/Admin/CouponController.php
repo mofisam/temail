@@ -12,6 +12,7 @@ use App\Models\Plan;
 use App\Services\Auth;
 use App\Services\CouponRules;
 use App\Services\PaystackClient;
+use App\Services\ReferralRules;
 
 /** HOSTED EDITION ONLY. Discount codes buyers type at checkout. */
 final class CouponController extends AdminController
@@ -31,6 +32,12 @@ final class CouponController extends AdminController
             flash('danger', (string) $err);
             $this->back('admin/coupons', ['code' => Request::str('code', 40), 'value' => (string) Request::post('value', '')]);
         }
+        [$ref, $refErr] = ReferralRules::parse(Request::str('referrer_name', 120), Request::str('referrer_email', 190), (string) Request::post('commission_percent', ''));
+        if ($ref === null) {
+            flash('danger', (string) $refErr);
+            $this->back('admin/coupons', ['code' => $data['code'], 'value' => (string) Request::post('value', ''), 'referrer_name' => Request::str('referrer_name', 120), 'referrer_email' => Request::str('referrer_email', 190), 'commission_percent' => (string) Request::post('commission_percent', '')]);
+        }
+        $data += $ref;
         if (Coupon::byCode($data['code'])) {
             flash('danger', 'A coupon with that code already exists.');
             $this->back('admin/coupons', ['code' => $data['code']]);

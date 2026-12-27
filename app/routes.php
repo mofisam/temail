@@ -30,6 +30,8 @@ use App\Controllers\AuthController;
 use App\Controllers\AutoresponderController;
 use App\Controllers\BackupController;
 use App\Controllers\CalendarController;
+use App\Controllers\BuilderController;
+use App\Controllers\HelpController;
 use App\Controllers\ComposeController;
 use App\Controllers\ScheduleController;
 use App\Controllers\WebhookController;
@@ -287,6 +289,7 @@ return static function (Router $r): void {
     $r->get('/compose', [ComposeController::class, 'index'], $licensed);
     $r->post('/compose', [ComposeController::class, 'store'], $licensed);
     $r->get('/schedule', [ScheduleController::class, 'index'], $licensed);
+    $r->get('/help', [HelpController::class, 'index'], $licensed);
     $r->get('/calendar', [CalendarController::class, 'index'], $licensed);
 
     $r->get('/campaigns', [CampaignController::class, 'index'], $licensed);
@@ -300,6 +303,9 @@ return static function (Router $r): void {
     $r->post('/campaigns/{id}/pause', [CampaignController::class, 'pause'], $licensed);
     $r->post('/campaigns/{id}/resume', [CampaignController::class, 'resume'], $licensed);
     $r->post('/campaigns/{id}/cancel', [CampaignController::class, 'cancel'], $licensed);
+    $r->post('/builder/render', [BuilderController::class, 'render'], $licensed);
+    $r->post('/builder/import', [BuilderController::class, 'import'], $licensed);
+    $r->post('/content-check', [CampaignController::class, 'contentCheck'], $licensed);
     $r->post('/campaigns/{id}/test', [CampaignController::class, 'testSend'], $licensed);
     $r->post('/campaigns/{id}/delete', [CampaignController::class, 'destroy'], $licensed);
 

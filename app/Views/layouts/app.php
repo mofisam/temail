@@ -23,7 +23,7 @@ $navGroups = [
         ['Inbox', 'bi-inbox', 'inbox', true],
         ['Reports', 'bi-graph-up', 'reports', true],
     ],
-    'Account' => [['Settings', 'bi-gear', 'settings', true]],
+    'Account' => [['Settings', 'bi-gear', 'settings', true], ['Help', 'bi-question-circle', 'help', true]],
 ];
 $initial = strtoupper(substr(trim((string) ($me['name'] ?? '?')) ?: '?', 0, 1));
 ?>

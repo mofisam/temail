@@ -31,6 +31,7 @@ final class BuyController extends Controller
             'currency' => PaystackClient::currency(),
             'ready'   => PaystackClient::configured(),
             'picked'  => (int) Request::query('plan', 0),
+            'refCode' => \App\Services\ReferralRules::fromLink((string) Request::query('ref', '')),
         ], 'layouts/auth');
     }
 

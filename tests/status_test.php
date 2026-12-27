@@ -25,12 +25,12 @@ check('cron lines pass through with a readable name', $by($rows, 'Sending (send_
 $r = S::evaluate(['cron' => ['send_queue' => [Health::FAIL, 'Has never run.']]] + $good);
 check('a dead cron job is a failure', $by($r, 'Sending (send_queue)')['status'] === Health::FAIL);
 $r = S::evaluate(['overdue_scheduled' => 2] + $good);
-check('overdue campaigns warn, with the count and plural', $by($r, 'Campaigns waiting to start')['status'] === Health::WARN && str_contains($by($r, 'Campaigns waiting to start')['detail'], '2 campaigns were due'));
-check('one overdue campaign is singular', str_contains($by(S::evaluate(['overdue_scheduled' => 1] + $good), 'Campaigns waiting to start')['detail'], '1 campaign was due'));
+check('overdue campaigns warn, with the count', $by($r, 'Campaigns waiting to start')['status'] === Health::WARN && str_contains($by($r, 'Campaigns waiting to start')['detail'], '2 campaign(s) were due'));
+check('one overdue campaign shows its count', str_contains($by(S::evaluate(['overdue_scheduled' => 1] + $good), 'Campaigns waiting to start')['detail'], '1 campaign(s) were due'));
 $r = S::evaluate(['paused_with_error' => 3] + $good);
 check('paused campaigns warn', $by($r, 'Paused campaigns')['status'] === Health::WARN);
 $r = S::evaluate(['unfulfilled_paid' => 1] + $good);
-check('a paid order with nothing delivered is a failure', $by($r, 'Paid orders without a license')['status'] === Health::FAIL && str_contains($by($r, 'Paid orders without a license')['detail'], '1 paid order has'));
+check('a paid order with nothing delivered is a failure', $by($r, 'Paid orders without a license')['status'] === Health::FAIL && str_contains($by($r, 'Paid orders without a license')['detail'], '1 paid order(s) have'));
 check('no Paystack key fails, test key warns', $by(S::evaluate(['paystack_ready' => false] + $good), 'Paystack')['status'] === Health::FAIL && $by(S::evaluate(['paystack_test' => true] + $good), 'Paystack')['status'] === Health::WARN);
 check('no mail config warns and hides the URL row', $by(S::evaluate(['mail_ready' => false] + $good), 'Receipts and reminders')['status'] === Health::WARN && $by(S::evaluate(['mail_ready' => false] + $good), 'Site address in emails') === null);
 check('missing APP_URL warns when mail is on', $by(S::evaluate(['app_url' => ''] + $good), 'Site address in emails')['status'] === Health::WARN);

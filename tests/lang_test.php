@@ -175,5 +175,40 @@ foreach ($segTexts as $txt) {
     if (!isset($deCat[$txt])) { echo "FAIL: no translation for '$txt' (segments)\n"; $fail++; }
 }
 
+// content check sentences are built in ContentCheck::sentence() and checked live
+\App\Services\Lang::set('de');
+foreach (['subject_empty','subject_long','subject_caps','subject_punct','subject_fake_reply','subject_emoji','subject_spam_words','body_empty','body_image_only','body_short','body_big','body_big_soon','body_caps','body_exclaim','body_spam_words','links_many','links_shortener','links_ip','links_mismatch','links_http','body_active','body_hidden','img_no_alt','img_relative','img_data','tags_unbalanced','unsub_auto'] as $id) {
+    $vars = ['n' => 3, 'kb' => 120, 'words' => 'free', 'hosts' => 'bit.ly', 'tag' => 'script'];
+    $de = \App\Services\ContentCheck::sentence(['id' => $id, 'vars' => $vars]);
+    \App\Services\Lang::set('en');
+    $en = \App\Services\ContentCheck::sentence(['id' => $id, 'vars' => $vars]);
+    \App\Services\Lang::set('de');
+    if ($de === $en || preg_match('/:(n|kb|words|hosts|tag)\\b/', $de)) { echo "FAIL: content check '$id' not translated\n"; $fail++; }
+}
+foreach (['Looks good', 'Could be better', 'Likely to be filtered', 'Nothing to fix.'] as $txt) {
+    if (!isset($deCat[$txt])) { echo "FAIL: no translation for '$txt' (content check)\n"; $fail++; }
+}
+\App\Services\Lang::set('en');
+
+// help guide texts are held in HelpController::STEPS
+foreach (\App\Controllers\HelpController::STEPS as [$ht, $hx, , $hl]) {
+    foreach ([$ht, $hx, $hl] as $txt) {
+        if (!isset($deCat[$txt])) { echo "FAIL: no translation for '$txt' (help)\n"; $fail++; }
+    }
+}
+foreach (['Help', 'Quick guide', 'The steps below take you from a new account to your first campaign.', 'Stuck? Ask the person who gave you access, or contact the company you bought Temail from.'] as $txt) {
+    if (!isset($deCat[$txt])) { echo "FAIL: no translation for '$txt' (help)\n"; $fail++; }
+}
+
+// email builder messages come from EmailBlocks::clean()
+foreach (['The design is not valid.', 'A design can have at most 60 blocks.', 'The image address must start with https:// (or http://).', 'A link must start with https://, http://, mailto: or be a merge tag.'] as $txt) {
+    if (!isset($deCat[$txt])) { echo "FAIL: no translation for '$txt' (email builder)\n"; $fail++; }
+}
+
+// referral validation messages are passed through variables
+foreach (['Give the referrer a name.', 'The referrer email does not look right.', 'The commission must be between 0 and 50 percent.'] as $txt) {
+    if (!isset($deCat[$txt])) { echo "FAIL: no translation for '$txt' (referral)\n"; $fail++; }
+}
+
 echo $fail ? "$fail failure(s)\n" : "Languages OK (" . (count(Lang::LANGS)) . " languages, " . count($ref ?? []) . " texts each)\n";
 exit($fail ? 1 : 0);

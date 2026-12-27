@@ -90,6 +90,9 @@ CREATE TABLE coupons (
   expires_at DATETIME NULL,
   is_active  TINYINT(1) NOT NULL DEFAULT 1,
   note       VARCHAR(190) NULL,
+  referrer_name       VARCHAR(120) NULL COMMENT 'set = this is a referral code; who brought the buyer',
+  referrer_email      VARCHAR(190) NULL,
+  commission_percent  DECIMAL(5,2) NULL COMMENT 'share of money received that the referrer is owed',
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (plan_id) REFERENCES plans(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;

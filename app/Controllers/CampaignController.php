@@ -342,6 +342,33 @@ final class CampaignController extends Controller
         redirect('campaigns');
     }
 
+    /** Rule-of-thumb check of subject and body, returned as JSON for the editor's "Check before sending" button. */
+    public function contentCheck(): void
+    {
+        $r = \App\Services\ContentCheck::check(
+            (string) Request::post('subject', ''),
+            (string) Request::post('html_body', ''),
+            (string) Request::post('text_body', '')
+        );
+        $issues = [];
+        foreach ($r['issues'] as $i) {
+            $issues[] = ['severity' => $i['severity'], 'points' => $i['points'], 'text' => \App\Services\ContentCheck::sentence($i)];
+        }
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        echo json_encode([
+            'score' => $r['score'],
+            'level' => $r['level'],
+            'label' => match ($r['level']) {
+                'good'  => t('Looks good'),
+                'fair'  => t('Could be better'),
+                default => t('Likely to be filtered'),
+            },
+            'empty' => t('Nothing to fix.'),
+            'issues' => $issues,
+        ]);
+    }
+
     /** One real message to an address you choose, sent through the campaign's SMTP account. No tracking, no queue. */
     public function testSend(int $id): void
     {

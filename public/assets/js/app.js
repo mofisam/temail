@@ -115,6 +115,196 @@
                 if (frame) { frame.style.width = b.getAttribute('data-preview-width'); }
             });
         });
+
+        // "Check before sending": posts the form's subject and body, shows the advice
+        var checkBox = box.querySelector('[data-check-box]');
+        if (checkBox) {
+            var out = checkBox.querySelector('[data-check-result]');
+            var colors = { good: 'success', fair: 'warning', risky: 'danger' };
+            checkBox.querySelector('[data-check-run]').addEventListener('click', function () {
+                var form = box.closest('form');
+                if (!form) { return; }
+                var fd = new FormData(form);
+                fetch(checkBox.getAttribute('data-check-url'), { method: 'POST', body: fd, credentials: 'same-origin' })
+                    .then(function (r) { return r.json(); })
+                    .then(function (d) {
+                        var h = '<div class="alert alert-' + (colors[d.level] || 'secondary') + ' py-2 mb-2"><strong>' + esc(d.label) + '</strong> &middot; ' + d.score + '/100</div>';
+                        if (!d.issues.length) { h += '<p class="small mb-0">' + esc(d.empty) + '</p>'; }
+                        else {
+                            h += '<ul class="small ps-3 mb-0">';
+                            d.issues.forEach(function (i) { h += '<li class="mb-1">' + esc(i.text) + '</li>'; });
+                            h += '</ul>';
+                        }
+                        out.innerHTML = h;
+                    })
+                    .catch(function () { out.textContent = '!'; });
+            });
+        }
+
+        // Visual builder: blocks are edited here, the HTML is always made by the server (/builder/render)
+        var bld = box.querySelector('[data-builder]');
+        if (bld && ta) {
+            var T = {};
+            try { T = JSON.parse(box.getAttribute('data-builder-text') || '{}'); } catch (e) {}
+            var base = box.getAttribute('data-builder-url');
+            var list = bld.querySelector('[data-builder-list]');
+            var errBox = bld.querySelector('[data-builder-error]');
+            var htmlPane = box.querySelector('[data-html-pane]');
+            var htmlTip = box.querySelector('[data-html-tip]');
+            var modeBtns = box.querySelectorAll('[data-mode]');
+            var csrfInput = box.closest('form') ? box.closest('form').querySelector('input[name="_csrf"]') : null;
+            var blocks = [], theme = { accent: '#2f5bea', background: '#f3f4f6' };
+            var mode = 'html', last = '', dirty = false, bTimer = null, dragFrom = null;
+
+            function body(obj) {
+                var fd = new FormData();
+                if (csrfInput) { fd.append('_csrf', csrfInput.value); }
+                Object.keys(obj).forEach(function (k) { fd.append(k, obj[k]); });
+                return fd;
+            }
+            function post(path, obj) {
+                return fetch(base + '/' + path, { method: 'POST', body: body(obj), credentials: 'same-origin' }).then(function (r) { return r.json(); });
+            }
+            function apply(d) {
+                if (d.ok) { ta.value = d.html; last = d.html; dirty = false; errBox.textContent = ''; ta.dispatchEvent(new Event('input')); }
+                else { errBox.textContent = d.message || ''; }
+            }
+            function generate() {
+                return post('render', { blocks: JSON.stringify(blocks), theme: JSON.stringify(theme) }).then(apply).catch(function () { errBox.textContent = '!'; });
+            }
+            function later() { dirty = true; clearTimeout(bTimer); bTimer = setTimeout(generate, 300); }
+
+            // a form submitted while a change is still waiting gets the finished HTML first
+            var form = box.closest('form');
+            if (form) {
+                form.addEventListener('submit', function () {
+                    if (mode !== 'builder' || !dirty) { return; }
+                    clearTimeout(bTimer);
+                    var x = new XMLHttpRequest();
+                    x.open('POST', base + '/render', false);
+                    x.send(body({ blocks: JSON.stringify(blocks), theme: JSON.stringify(theme) }));
+                    try { var d = JSON.parse(x.responseText); if (d.ok) { ta.value = d.html; dirty = false; } } catch (e) {}
+                }, true);
+            }
+
+            function el(tag, cls, text) {
+                var n = document.createElement(tag);
+                if (cls) { n.className = cls; }
+                if (text !== undefined) { n.textContent = text; }
+                return n;
+            }
+            function field(label, input) {
+                var w = el('div', 'mb-2');
+                var l = el('label', 'form-label small mb-0', label);
+                w.appendChild(l); w.appendChild(input);
+                return w;
+            }
+            function textInput(b, key, multiline, type) {
+                var i = multiline ? el('textarea', 'form-control form-control-sm') : el('input', 'form-control form-control-sm');
+                if (multiline) { i.rows = 4; } else { i.type = type || 'text'; }
+                i.value = b[key] === undefined ? '' : b[key];
+                i.addEventListener('input', function () { b[key] = type === 'number' ? parseInt(i.value, 10) || 0 : i.value; later(); });
+                return i;
+            }
+            function alignSelect(b) {
+                var sel = el('select', 'form-select form-select-sm');
+                ['left', 'center', 'right'].forEach(function (a) {
+                    var o = el('option', '', T[a] || a); o.value = a; if ((b.align || 'left') === a) { o.selected = true; } sel.appendChild(o);
+                });
+                sel.addEventListener('change', function () { b.align = sel.value; later(); });
+                return sel;
+            }
+            function move(i, to) {
+                if (to < 0 || to >= blocks.length || i === to) { return; }
+                var b = blocks.splice(i, 1)[0];
+                blocks.splice(to, 0, b);
+                draw(); later();
+            }
+            function draw() {
+                list.innerHTML = '';
+                blocks.forEach(function (b, i) {
+                    var card = el('div', 'card card-body p-2');
+                    var head = el('div', 'd-flex align-items-center gap-1 mb-2');
+                    var grip = el('span', 'text-body-secondary px-1'); grip.style.cursor = 'grab'; grip.innerHTML = '<i class="bi bi-grip-vertical"></i>';
+                    grip.addEventListener('mousedown', function () { card.draggable = true; });
+                    grip.addEventListener('touchstart', function () { card.draggable = true; }, { passive: true });
+                    head.appendChild(grip);
+                    head.appendChild(el('strong', 'small me-auto', T[b.type] || b.type));
+                    [['up', 'bi-arrow-up', function () { move(i, i - 1); }], ['down', 'bi-arrow-down', function () { move(i, i + 1); }], ['remove', 'bi-x-lg', function () { blocks.splice(i, 1); draw(); later(); }]].forEach(function (x) {
+                        var btn = el('button', 'btn btn-sm btn-outline-secondary py-0'); btn.type = 'button';
+                        btn.title = T[x[0]] || x[0]; btn.setAttribute('aria-label', T[x[0]] || x[0]);
+                        btn.innerHTML = '<i class="bi ' + x[1] + '"></i>';
+                        btn.addEventListener('click', x[2]);
+                        head.appendChild(btn);
+                    });
+                    card.appendChild(head);
+                    if (b.type === 'heading') { card.appendChild(field(T.text, textInput(b, 'text'))); card.appendChild(field(T.align, alignSelect(b))); }
+                    else if (b.type === 'text') { card.appendChild(field(T.text, textInput(b, 'text', true))); card.appendChild(field(T.align, alignSelect(b))); }
+                    else if (b.type === 'image') { card.appendChild(field(T.src, textInput(b, 'src', false, 'url'))); card.appendChild(field(T.alt, textInput(b, 'alt'))); card.appendChild(field(T.link, textInput(b, 'link'))); }
+                    else if (b.type === 'button') {
+                        card.appendChild(field(T.label, textInput(b, 'label'))); card.appendChild(field(T.url, textInput(b, 'url')));
+                        var c = el('input', 'form-control form-control-color'); c.type = 'color'; c.value = b.color || theme.accent;
+                        c.addEventListener('input', function () { b.color = c.value; later(); });
+                        card.appendChild(field(T.color, c)); card.appendChild(field(T.align, alignSelect(b)));
+                    }
+                    else if (b.type === 'spacer') { card.appendChild(field(T.height, textInput(b, 'height', false, 'number'))); }
+                    else if (b.type === 'footer') { card.appendChild(field(T.note, textInput(b, 'text', true))); card.appendChild(field(T.unsub, textInput(b, 'label'))); }
+                    // drag and drop between cards
+                    card.addEventListener('dragstart', function (ev) { dragFrom = i; ev.dataTransfer.effectAllowed = 'move'; try { ev.dataTransfer.setData('text/plain', String(i)); } catch (e) {} });
+                    card.addEventListener('dragend', function () { card.draggable = false; dragFrom = null; list.querySelectorAll('.border-primary').forEach(function (n) { n.classList.remove('border-primary'); }); });
+                    card.addEventListener('dragover', function (ev) { if (dragFrom !== null) { ev.preventDefault(); card.classList.add('border-primary'); } });
+                    card.addEventListener('dragleave', function () { card.classList.remove('border-primary'); });
+                    card.addEventListener('drop', function (ev) { ev.preventDefault(); if (dragFrom !== null) { var f = dragFrom; dragFrom = null; move(f, i); } });
+                    list.appendChild(card);
+                });
+            }
+            var fresh = {
+                heading: function () { return { type: 'heading', text: '', align: 'left' }; },
+                text: function () { return { type: 'text', text: '', align: 'left' }; },
+                image: function () { return { type: 'image', src: '', alt: '', link: '' }; },
+                button: function () { return { type: 'button', label: '', url: '', color: '', align: 'left' }; },
+                divider: function () { return { type: 'divider' }; },
+                spacer: function () { return { type: 'spacer', height: 24 }; },
+                footer: function () { return { type: 'footer', text: '', label: T.unsubscribe || 'Unsubscribe' }; }
+            };
+            bld.querySelectorAll('[data-add]').forEach(function (btn) {
+                btn.addEventListener('click', function () { blocks.push(fresh[btn.getAttribute('data-add')]()); draw(); later(); });
+            });
+            bld.querySelectorAll('[data-theme]').forEach(function (inp) {
+                inp.addEventListener('input', function () { theme[inp.getAttribute('data-theme')] = inp.value; later(); });
+            });
+
+            function show(m) {
+                mode = m;
+                bld.hidden = m !== 'builder';
+                if (htmlPane) { htmlPane.hidden = m === 'builder'; }
+                if (htmlTip) { htmlTip.hidden = m === 'builder'; }
+                modeBtns.forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-mode') === m); });
+            }
+            function load(d) {
+                blocks = d.blocks; theme = d.theme;
+                bld.querySelector('[data-theme="accent"]').value = theme.accent;
+                bld.querySelector('[data-theme="background"]').value = theme.background;
+                draw(); show('builder'); return generate();
+            }
+            function enter() {
+                var html = ta.value;
+                post('import', { html: html }).then(function (d) {
+                    if (d.ok) {
+                        if (last !== '' && html !== last && !window.confirm(T.discard)) { return; }
+                        return load(d);
+                    }
+                    if (!window.confirm(T.replace)) { return; }
+                    return post('import', { html: '' }).then(load);
+                }).catch(function () { errBox.textContent = '!'; });
+            }
+            modeBtns.forEach(function (b) {
+                b.addEventListener('click', function () {
+                    if (b.getAttribute('data-mode') === 'builder') { if (mode !== 'builder') { enter(); } }
+                    else { show('html'); }
+                });
+            });
+        }
         render();
         // Other scripts (campaign template picker) can ask for a refresh after changing the textarea
         box.addEventListener('editor:refresh', render);

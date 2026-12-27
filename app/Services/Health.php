@@ -25,14 +25,14 @@ final class Health
     public static function cron(?string $lastFinishedUtc, int $maxAgeMinutes, int $now): array
     {
         if ($lastFinishedUtc === null || ($t = strtotime($lastFinishedUtc . ' UTC')) === false) {
-            return [self::FAIL, 'Has never run. Add it to cron (see the install checklist).'];
+            return [self::FAIL, t('Has never run. Add it to cron (see the install checklist).')];
         }
         $ago = max(0, intdiv($now - $t, 60));
-        $when = $ago < 1 ? 'just now' : ($ago < 120 ? $ago . ' min ago' : intdiv($ago, 60) . ' h ago');
+        $when = $ago < 1 ? t('just now') : ($ago < 120 ? t(':n min ago', ['n' => $ago]) : t(':n h ago', ['n' => intdiv($ago, 60)]));
         if ($ago > $maxAgeMinutes) {
-            return [self::FAIL, "Last ran {$when}, which is too long ago. Check that the cron job still exists and the PHP path is right."];
+            return [self::FAIL, t('Last ran :when, which is too long ago. Check that the cron job still exists and the PHP path is right.', ['when' => $when])];
         }
-        return [self::OK, "Last ran {$when}."];
+        return [self::OK, t('Last ran :when.', ['when' => $when])];
     }
 
     /**
@@ -50,64 +50,64 @@ final class Health
             $rows[] = ['group' => $group, 'label' => $label, 'status' => $status, 'detail' => $detail];
         };
 
-        $add('Server', 'PHP version', $e['php_id'] >= 80200 ? self::OK : self::FAIL, $e['php_version'] . ($e['php_id'] >= 80200 ? '' : ': 8.2 or newer is required.'));
-        foreach (['mysqli' => 'database', 'mbstring' => 'text handling', 'openssl' => 'encryption and secure mail connections', 'fileinfo' => 'attachment type detection', 'json' => 'data format'] as $ext => $why) {
+        $add(t('Server'), t('PHP version'), $e['php_id'] >= 80200 ? self::OK : self::FAIL, $e['php_version'] . ($e['php_id'] >= 80200 ? '' : t(': 8.2 or newer is required.')));
+        foreach (['mysqli' => t('database'), 'mbstring' => t('text handling'), 'openssl' => t('encryption and secure mail connections'), 'fileinfo' => t('attachment type detection'), 'json' => t('data format')] as $ext => $why) {
             $loaded = $e['extensions'][$ext] ?? false;
-            $add('Server', "PHP extension: {$ext}", $loaded ? self::OK : self::FAIL, $loaded ? 'Loaded.' : "Missing. Needed for {$why}; enable it in your hosting panel.");
+            $add(t('Server'), t('PHP extension: :ext', ['ext' => $ext]), $loaded ? self::OK : self::FAIL, $loaded ? t('Loaded.') : t('Missing. Needed for :why; enable it in your hosting panel.', ['why' => $why]));
         }
         foreach ($e['writable'] as $path => $ok) {
-            $add('Server', "Writable: {$path}", $ok ? self::OK : self::FAIL, $ok ? 'Yes.' : 'The web server cannot write here. Set the folder permissions to 775 (or 755 owned by the PHP user).');
+            $add(t('Server'), t('Writable: :path', ['path' => $path]), $ok ? self::OK : self::FAIL, $ok ? t('Yes.') : t('The web server cannot write here. Set the folder permissions to 775 (or 755 owned by the PHP user).'));
         }
         $m = $e['memory'];
-        $add('Server', 'PHP memory limit', $m >= 128 * 1048576 ? self::OK : self::WARN, $m === PHP_INT_MAX ? 'Unlimited.' : AttachmentRules::humanSize($m) . ($m >= 128 * 1048576 ? '' : ': 128 MB or more is better when receiving mail with attachments.'));
+        $add(t('Server'), t('PHP memory limit'), $m >= 128 * 1048576 ? self::OK : self::WARN, $m === PHP_INT_MAX ? t('Unlimited.') : AttachmentRules::humanSize($m) . ($m >= 128 * 1048576 ? '' : t(': 128 MB or more is better when receiving mail with attachments.')));
         $up = $e['upload_max'];
         $post = $e['post_max'];
         $need = AttachmentRules::MAX_FILE_BYTES;
         $okUp = $up >= $need && $post >= AttachmentRules::MAX_TOTAL_BYTES + 1048576;
-        $add('Server', 'Upload limits', $okUp ? self::OK : self::WARN,
+        $add(t('Server'), t('Upload limits'), $okUp ? self::OK : self::WARN,
             'upload_max_filesize ' . AttachmentRules::humanSize(min($up, PHP_INT_MAX)) . ', post_max_size ' . AttachmentRules::humanSize(min($post, PHP_INT_MAX))
-            . ($okUp ? '.' : '. Raise them (8M and 20M) so 5 MB attachments work.'));
+            . ($okUp ? '.' : t('. Raise them (8M and 20M) so 5 MB attachments work.')));
 
-        $add('Security', 'HTTPS', $e['https'] ? self::OK : self::FAIL, $e['https'] ? 'This page was loaded over HTTPS.' : 'You are on plain HTTP. Logins, tokens and API keys would travel unencrypted. Install an SSL certificate and use https:// only.');
-        $add('Security', 'Errors hidden from visitors', !$e['debug'] ? self::OK : self::WARN, !$e['debug'] ? 'Debug mode is off.' : 'Debug mode is on. Turn it off in config/config.php before going live.');
-        $add('Security', 'Installer locked', $e['installer_locked'] ? self::OK : self::FAIL, $e['installer_locked'] ? 'The installer cannot be run again.' : 'config/installed.lock is missing, so the installer could be run again.');
+        $add(t('Security'), t('HTTPS'), $e['https'] ? self::OK : self::FAIL, $e['https'] ? t('This page was loaded over HTTPS.') : t('You are on plain HTTP. Logins, tokens and API keys would travel unencrypted. Install an SSL certificate and use https:// only.'));
+        $add(t('Security'), t('Errors hidden from visitors'), !$e['debug'] ? self::OK : self::WARN, !$e['debug'] ? t('Debug mode is off.') : t('Debug mode is on. Turn it off in config/config.php before going live.'));
+        $add(t('Security'), t('Installer locked'), $e['installer_locked'] ? self::OK : self::FAIL, $e['installer_locked'] ? t('The installer cannot be run again.') : t('config/installed.lock is missing, so the installer could be run again.'));
 
         if (isset($e['secrets'])) {
             $sx = $e['secrets']; // from HealthController: where the passwords live
             if (!$sx['env_file']) {
-                $add('Security', 'Secrets in .env', self::WARN, 'There is no .env file, so your database password and keys are stored in config/config.php. Move them to a .env file in the project folder (see .env.example).');
+                $add(t('Security'), t('Secrets in .env'), self::WARN, t('There is no .env file, so your database password and keys are stored in config/config.php. Move them to a .env file in the project folder (see .env.example).'));
             } elseif ($sx['in_config']) {
-                $add('Security', 'Secrets in .env', self::WARN, 'A .env file exists, but config/config.php still holds a password or key. Delete those lines from config.php so there is one place to protect.');
+                $add(t('Security'), t('Secrets in .env'), self::WARN, t('A .env file exists, but config/config.php still holds a password or key. Delete those lines from config.php so there is one place to protect.'));
             } elseif ($sx['world_readable']) {
-                $add('Security', 'Secrets in .env', self::WARN, 'The .env file can be read by every user on this server. Set its permissions to 640 (or 600).');
+                $add(t('Security'), t('Secrets in .env'), self::WARN, t('The .env file can be read by every user on this server. Set its permissions to 640 (or 600).'));
             } else {
-                $add('Security', 'Secrets in .env', self::OK, 'Passwords and keys are in .env, outside the web folder.');
+                $add(t('Security'), t('Secrets in .env'), self::OK, t('Passwords and keys are in .env, outside the web folder.'));
             }
         }
 
         $base = rtrim($e['base_url'], '/');
         if ($base === '') {
-            $add('Links', 'Site address', self::FAIL, 'Not saved. Tracking and unsubscribe links need it.');
+            $add(t('Links'), t('Site address'), self::FAIL, t('Not saved. Tracking and unsubscribe links need it.'));
         } else {
             $host = strtolower((string) parse_url($base, PHP_URL_HOST));
             $matches = $host === '' || strcasecmp(preg_replace('/^www\./i', '', $host) ?? '', preg_replace('/^www\./i', '', $e['host']) ?? '') === 0;
             $isHttps = str_starts_with(strtolower($base), 'https://');
             if (!$matches) {
-                $add('Links', 'Site address', self::WARN, "Saved as {$base}, but you are visiting {$e['host']}. Links in emails will point to the saved address.");
+                $add(t('Links'), t('Site address'), self::WARN, t('Saved as :base, but you are visiting :host. Links in emails will point to the saved address.', ['base' => $base, 'host' => $e['host']]));
             } elseif (!$isHttps) {
-                $add('Links', 'Site address', self::WARN, "{$base} is not https. Links in emails (unsubscribe, tracking) should be https so mail apps do not warn.");
+                $add(t('Links'), t('Site address'), self::WARN, t(':base is not https. Links in emails (unsubscribe, tracking) should be https so mail apps do not warn.', ['base' => $base]));
             } else {
-                $add('Links', 'Site address', self::OK, $base);
+                $add(t('Links'), t('Site address'), self::OK, $base);
             }
         }
 
-        $labels = ['send_queue' => 'Cron: sending queue (every minute)', 'fetch_mail' => 'Cron: receiving mail (every 5 minutes)', 'autoresponders' => 'Cron: autoresponders (every 5 minutes)', 'license_check' => 'Cron: license check (every 6 hours)'];
+        $labels = ['send_queue' => t('Cron: sending queue (every minute)'), 'fetch_mail' => t('Cron: receiving mail (every 5 minutes)'), 'autoresponders' => t('Cron: autoresponders (every 5 minutes)'), 'license_check' => t('Cron: license check (every 6 hours)')];
         foreach ($labels as $job => $label) {
             if ($job === 'license_check' && !isset($e['cron'][$job])) {
                 continue; // only the self-hosted edition has this job
             }
-            [$st, $detail] = $e['cron'][$job] ?? [self::FAIL, 'No information.'];
-            $add('Cron jobs', $label, $st, $detail);
+            [$st, $detail] = $e['cron'][$job] ?? [self::FAIL, t('No information.')];
+            $add(t('Cron jobs'), $label, $st, $detail);
         }
         return $rows;
     }

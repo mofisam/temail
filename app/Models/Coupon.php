@@ -24,7 +24,8 @@ final class Coupon extends Model
     public static function withUses(): array
     {
         return Database::conn()->all(
-            "SELECT c.*, p.name AS plan_name, (SELECT COUNT(*) FROM payments y WHERE y.coupon_id = c.id AND y.status = 'paid') AS uses
+            "SELECT c.*, p.name AS plan_name, (SELECT COUNT(*) FROM payments y WHERE y.coupon_id = c.id AND y.status = 'paid') AS uses,
+                    (SELECT COALESCE(SUM(y.amount_minor), 0) FROM payments y WHERE y.coupon_id = c.id AND y.status = 'paid') AS revenue_minor
              FROM coupons c LEFT JOIN plans p ON p.id = c.plan_id ORDER BY c.id DESC"
         );
     }
