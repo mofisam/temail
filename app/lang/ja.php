@@ -1828,4 +1828,7 @@ return [
     'just now' => 'たった今',
     'text handling' => 'テキスト処理',
     'Server' => 'サーバー',
+    'Up to :n subscribed contact(s)' => '最大 :n 件の購読中の連絡先',
+    'Summary' => '概要',
+    'Recipients' => '宛先',
 ];

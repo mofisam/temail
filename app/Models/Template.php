@@ -17,12 +17,12 @@ final class Template extends Model
     public static function forAccount(int $accountId, string $search = ''): array
     {
         if ($search === '') {
-            return static::db()->all('SELECT id, name, subject, category, updated_at FROM templates WHERE user_id = ? ORDER BY updated_at DESC, id DESC LIMIT 500', [$accountId]);
+            return static::db()->all('SELECT id, name, subject, category, updated_at, html_body FROM templates WHERE user_id = ? ORDER BY updated_at DESC, id DESC LIMIT 120', [$accountId]);
         }
         $like = '%' . addcslashes($search, '%_\\') . '%';
         return static::db()->all(
-            'SELECT id, name, subject, category, updated_at FROM templates WHERE user_id = ? AND (name LIKE ? OR subject LIKE ? OR category LIKE ?)
-              ORDER BY updated_at DESC, id DESC LIMIT 500',
+            'SELECT id, name, subject, category, updated_at, html_body FROM templates WHERE user_id = ? AND (name LIKE ? OR subject LIKE ? OR category LIKE ?)
+              ORDER BY updated_at DESC, id DESC LIMIT 120',
             [$accountId, $like, $like, $like]
         );
     }

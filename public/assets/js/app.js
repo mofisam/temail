@@ -329,6 +329,44 @@
     });
 
     // Campaign form: schedule mode shows/hides the date picker
+
+    // Campaign form: live summary, button label by delivery mode, step highlight
+    document.querySelectorAll('form[data-cp-form]').forEach(function (f) {
+        var q = function (n) { return f.querySelector('[data-sum="' + n + '"]'); };
+        var subj = f.querySelector('#subject');
+        var smtp = f.querySelector('#smtp_account_id');
+        var when = f.querySelector('#scheduled_local');
+        function update() {
+            var n = 0, names = [];
+            f.querySelectorAll('input[name="groups[]"]').forEach(function (i) {
+                if (i.checked) { n += parseInt(i.getAttribute('data-sub') || '0', 10); var l = i.closest('label'); var s = l && l.querySelector('.fw-semibold'); if (s) { names.push(s.textContent); } }
+            });
+            q('subject').textContent = subj && subj.value.trim() ? subj.value.trim() : '\u2014';
+            q('count').textContent = names.length ? (f.getAttribute('data-up-to') || ':n').replace(':n', n.toLocaleString()) : '\u2014';
+            q('groups').textContent = names.join(', ');
+            q('smtp').textContent = smtp && smtp.selectedOptions.length ? smtp.selectedOptions[0].textContent : '\u2014';
+            var m = f.querySelector('input[name="mode"]:checked');
+            var mode = m ? m.value : 'draft';
+            var label = f.getAttribute('data-mode-' + mode) || '';
+            q('when').textContent = label + (mode === 'later' && when && when.value ? ' \u00b7 ' + when.value.replace('T', ' ') : '');
+            q('button').textContent = label;
+        }
+        f.addEventListener('input', update);
+        f.addEventListener('change', update);
+        update();
+        var links = f.querySelectorAll('[data-step-link]');
+        if ('IntersectionObserver' in window && links.length) {
+            var io = new IntersectionObserver(function (entries) {
+                entries.forEach(function (en) {
+                    if (en.isIntersecting) {
+                        links.forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-step-link') === en.target.id); });
+                    }
+                });
+            }, { rootMargin: '-20% 0px -65% 0px' });
+            f.querySelectorAll('.cp-section').forEach(function (sec) { io.observe(sec); });
+        }
+    });
+
     document.querySelectorAll('[data-schedule-mode]').forEach(function (grp) {
         var target = document.querySelector(grp.getAttribute('data-schedule-mode'));
         function sync() {

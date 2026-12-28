@@ -1828,4 +1828,7 @@ return [
     'just now' => 'sasa hivi',
     'text handling' => 'ushughulikiaji wa maandishi',
     'Server' => 'Seva',
+    'Up to :n subscribed contact(s)' => 'Hadi wawasiliani :n waliojiandikisha',
+    'Summary' => 'Muhtasari',
+    'Recipients' => 'Wapokeaji',
 ];

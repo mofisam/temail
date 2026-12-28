@@ -22,7 +22,10 @@
 <div class="row g-3">
 <?php foreach ($templates as $t): ?>
     <div class="col-md-6 col-xl-4">
-        <div class="card h-100">
+        <div class="card h-100 tp-card">
+            <?php if (!empty($t['html_body'])): ?>
+                <a class="tp-thumb" href="<?= e(url('templates/' . (int) $t['id'] . '/edit')) ?>" tabindex="-1" aria-hidden="true"><iframe sandbox="" loading="lazy" tabindex="-1" title="" srcdoc="<?= e('<base target="_blank"><style>body{margin:0}</style>' . $t['html_body']) ?>"></iframe></a>
+            <?php endif; ?>
             <div class="card-body">
                 <h2 class="h6 mb-1"><a class="text-decoration-none" href="<?= e(url('templates/' . (int) $t['id'] . '/edit')) ?>"><?= e($t['name']) ?></a></h2>
                 <?php if ($t['category']): ?><span class="badge text-bg-light border mb-1"><?= e($t['category']) ?></span><?php endif; ?>

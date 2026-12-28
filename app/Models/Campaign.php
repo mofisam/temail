@@ -23,6 +23,16 @@ final class Campaign extends Model
             : (int) static::db()->value('SELECT COUNT(*) FROM campaigns WHERE user_id = ? AND automation_step_id IS NULL AND kind = \'bulk\'', [$accountId]);
     }
 
+    /** @return array<string,int> how many bulk campaigns are in each status */
+    public static function statusCounts(int $accountId): array
+    {
+        $out = [];
+        foreach (static::db()->all('SELECT status, COUNT(*) AS n FROM campaigns WHERE user_id = ? AND automation_step_id IS NULL AND kind = \'bulk\' GROUP BY status', [$accountId]) as $r) {
+            $out[(string) $r['status']] = (int) $r['n'];
+        }
+        return $out;
+    }
+
     /** List rows (no bodies) with how many recipients are finished. */
     public static function listFor(int $accountId, string $status, int $page, int $perPage): array
     {

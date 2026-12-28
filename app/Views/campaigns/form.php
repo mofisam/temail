@@ -22,9 +22,17 @@ $textValue = $v('text_body');
     <div class="alert alert-warning"><?= th('You have no groups yet. :link and add contacts first.', ['link' => '<a class="alert-link" href="' . e(url('groups')) . '">' . e(t('Create a group')) . '</a>']) ?></div>
 <?php endif; ?>
 
-<form method="post" action="<?= e(url($editing ? 'campaigns/' . (int) $c['id'] : 'campaigns')) ?>" enctype="multipart/form-data">
+<form method="post" action="<?= e(url($editing ? 'campaigns/' . (int) $c['id'] : 'campaigns')) ?>" enctype="multipart/form-data" data-cp-form
+      data-up-to="<?= e(t('Up to :n subscribed contact(s)', ['n' => ':n'])) ?>"
+      data-mode-draft="<?= e(t('Save as draft')) ?>" data-mode-now="<?= e(t('Send as soon as possible')) ?>" data-mode-later="<?= e(t('Schedule for later')) ?>">
     <?= csrf_field() ?>
-    <div class="card mb-3"><div class="card-header fw-semibold"><?= e(t('1. Message')) ?></div><div class="card-body row g-3">
+    <nav class="cp-steps" aria-label="<?= e(t('Campaign')) ?>">
+        <?php foreach (['cp-message' => '1. Message', 'cp-who' => '2. Who receives it', 'cp-send' => '3. Sending', 'cp-when' => '4. When'] as $anchor => $lbl): ?>
+            <a href="#<?= $anchor ?>" data-step-link="<?= $anchor ?>"><span class="no"><?= e(substr($lbl, 0, 1)) ?></span><?= e(trim(substr(t($lbl), 2))) ?></a>
+        <?php endforeach; ?>
+    </nav>
+    <div class="row g-3 align-items-start"><div class="col-xl-8">
+    <div class="card cp-section mb-3" id="cp-message"><div class="card-header"><span class="cp-step-no">1</span><?= e(trim(substr(t('1. Message'), 2))) ?></div><div class="card-body row g-3">
         <div class="col-md-6"><label class="form-label" for="name"><?= e(t('Campaign name')) ?> <span class="text-body-secondary small"><?= e(t('(only you see this)')) ?></span></label>
             <input class="form-control" id="name" name="name" value="<?= $v('name') ?>" required maxlength="150"></div>
         <div class="col-md-6"><label class="form-label" for="template_id"><?= e(t('Start from a template')) ?></label>
@@ -63,13 +71,13 @@ $textValue = $v('text_body');
         </div>
     </div></div>
 
-    <div class="card mb-3"><div class="card-header fw-semibold"><?= e(t('2. Who receives it')) ?></div><div class="card-body">
+    <div class="card cp-section mb-3" id="cp-who"><div class="card-header"><span class="cp-step-no">2</span><?= e(trim(substr(t('2. Who receives it'), 2))) ?></div><div class="card-body">
         <?php if ($groups): ?>
-        <div class="row g-2">
+        <div class="row g-2 cp-groups">
             <?php foreach ($groups as $g): ?>
                 <div class="col-md-6 col-xl-4">
                     <label class="border rounded p-2 d-flex gap-2 align-items-start w-100">
-                        <input class="form-check-input mt-1" type="checkbox" name="groups[]" value="<?= (int) $g['id'] ?>" <?= in_array((int) $g['id'], $selected, true) ? 'checked' : '' ?>>
+                        <input class="form-check-input mt-1" type="checkbox" name="groups[]" value="<?= (int) $g['id'] ?>" data-sub="<?= (int) $g['subscribed'] ?>" <?= in_array((int) $g['id'], $selected, true) ? 'checked' : '' ?>>
                         <span><span class="fw-semibold"><?= e($g['name']) ?></span><br><span class="small text-body-secondary"><?= e(t(':sub subscribed of :total', ['sub' => number_format((int) $g['subscribed']), 'total' => number_format((int) $g['total'])])) ?></span></span>
                     </label>
                 </div>
@@ -87,7 +95,7 @@ $textValue = $v('text_body');
         <?php else: ?><span class="text-body-secondary"><?= e(t('No groups available.')) ?></span><?php endif; ?>
     </div></div>
 
-    <div class="card mb-3"><div class="card-header fw-semibold"><?= e(t('3. Sending')) ?></div><div class="card-body row g-3">
+    <div class="card cp-section mb-3" id="cp-send"><div class="card-header"><span class="cp-step-no">3</span><?= e(trim(substr(t('3. Sending'), 2))) ?></div><div class="card-body row g-3">
         <div class="col-md-6"><label class="form-label" for="smtp_account_id"><?= e(t('Send through')) ?></label>
             <select class="form-select" id="smtp_account_id" name="smtp_account_id" required>
                 <?php foreach ($smtp as $a): ?>
@@ -104,11 +112,11 @@ $textValue = $v('text_body');
         </div>
     </div></div>
 
-    <div class="card mb-3"><div class="card-header fw-semibold"><?= e(t('4. When')) ?></div><div class="card-body">
-        <div class="d-flex flex-wrap gap-3 mb-3" data-schedule-mode="#when-later">
-            <div class="form-check"><input class="form-check-input" type="radio" name="mode" id="m-draft" value="draft" <?= $mode === 'draft' ? 'checked' : '' ?>><label class="form-check-label" for="m-draft"><?= e(t('Save as draft')) ?></label></div>
-            <div class="form-check"><input class="form-check-input" type="radio" name="mode" id="m-now" value="now" <?= $mode === 'now' ? 'checked' : '' ?>><label class="form-check-label" for="m-now"><?= e(t('Send as soon as possible')) ?></label></div>
-            <div class="form-check"><input class="form-check-input" type="radio" name="mode" id="m-later" value="later" <?= $mode === 'later' ? 'checked' : '' ?>><label class="form-check-label" for="m-later"><?= e(t('Schedule for later')) ?></label></div>
+    <div class="card cp-section mb-3" id="cp-when"><div class="card-header"><span class="cp-step-no">4</span><?= e(trim(substr(t('4. When'), 2))) ?></div><div class="card-body">
+        <div class="cp-modes mb-3" data-schedule-mode="#when-later">
+            <label class="cp-mode" for="m-draft"><input class="form-check-input mt-1" type="radio" name="mode" id="m-draft" value="draft" <?= $mode === 'draft' ? 'checked' : '' ?>><span class="fw-semibold"><i class="bi bi-file-earmark"></i> <?= e(t('Save as draft')) ?></span></label>
+            <label class="cp-mode" for="m-now"><input class="form-check-input mt-1" type="radio" name="mode" id="m-now" value="now" <?= $mode === 'now' ? 'checked' : '' ?>><span class="fw-semibold"><i class="bi bi-lightning-charge"></i> <?= e(t('Send as soon as possible')) ?></span></label>
+            <label class="cp-mode" for="m-later"><input class="form-check-input mt-1" type="radio" name="mode" id="m-later" value="later" <?= $mode === 'later' ? 'checked' : '' ?>><span class="fw-semibold"><i class="bi bi-calendar-event"></i> <?= e(t('Schedule for later')) ?></span></label>
         </div>
         <div id="when-later" class="row g-3">
             <div class="col-md-4"><label class="form-label" for="scheduled_local"><?= e(t('Date and time')) ?> <span class="text-body-secondary small">(<?= e($tz) ?>)</span></label>
@@ -125,8 +133,18 @@ $textValue = $v('text_body');
         </div>
     </div></div>
 
-    <div class="d-flex gap-2">
-        <button class="btn btn-primary" type="submit"><?= e(t('Save')) ?></button>
+    <div class="cp-actionbar d-flex gap-2">
+        <button class="btn btn-primary" type="submit" data-sum="button"><?= e(t('Save')) ?></button>
         <a class="btn btn-outline-secondary" href="<?= e(url($editing ? 'campaigns/' . (int) $c['id'] : 'campaigns')) ?>"><?= e(t('Cancel')) ?></a>
+    </div>
+    </div>
+    <div class="col-xl-4"><aside class="card cp-aside" aria-live="polite"><div class="card-header"><?= e(t('Summary')) ?></div><div class="card-body">
+        <dl>
+            <dt><?= e(t('Subject line')) ?></dt><dd data-sum="subject">—</dd>
+            <dt><?= e(t('Recipients')) ?></dt><dd><span class="big" data-sum="count">—</span><div class="small text-body-secondary" data-sum="groups"></div></dd>
+            <dt><?= e(t('Send through')) ?></dt><dd data-sum="smtp">—</dd>
+            <dt><?= e(t('When')) ?></dt><dd data-sum="when">—</dd>
+        </dl>
+    </div></aside></div>
     </div>
 </form>

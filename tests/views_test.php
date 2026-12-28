@@ -195,7 +195,7 @@ $camp = ['id' => 11, 'user_id' => 5, 'name' => 'Black <b>Friday', 'subject' => '
     'last_error' => 'Sending account rejected the login', 'finished' => 10, 'opened' => 4];
 $stats = ['total' => 40, 'pending' => 30, 'sent' => 10, 'accepted' => 9, 'delivered' => 4, 'bounced' => 1, 'failed' => 0, 'skipped' => 0, 'opened' => 4, 'clicked' => 2, 'unsubscribed' => 1];
 $rcpt = ['id' => 1, 'email' => 'bob@x.co', 'status' => 'delivered', 'sent_at' => $now, 'open_count' => 2, 'click_count' => 1, 'unsubscribed_at' => null, 'error_message' => null];
-render('templates list', 'templates/index', ['title' => 'T', 'templates' => [$tpl], 'q' => ''], 'layouts/app', ['Welcome &lt;i&gt;', 'Onboarding']);
+render('templates list', 'templates/index', ['title' => 'T', 'templates' => [$tpl], 'q' => ''], 'layouts/app', ['Welcome &lt;i&gt;', 'Onboarding', 'sandbox=""']);
 \App\Services\Lang::set('de');
 render('template form in German', 'templates/form', ['title' => 'T', 't' => null, 'starters' => [], 'chosen' => ''], 'layouts/app', ['Neue Vorlage', 'Vorlagenname', 'Vorlage speichern', 'E-Mail-Text (HTML)', 'Visueller Editor', 'Block hinzufügen', 'data-builder-url']);
 \App\Services\Lang::set('es');
@@ -211,7 +211,7 @@ render('campaign form (new)', 'campaigns/form', ['title' => 'C', 'c' => null, 'g
     'localTime' => '', 'untilDate' => '', 'attachments' => [], 'copyFrom' => 0], 'layouts/app', ['Schedule for later', 'data-template-picker', 'VIP &lt;b&gt;', 'multipart/form-data']);
 \App\Services\Lang::set('de');
 render('campaign form in German', 'campaigns/form', ['title' => 'C', 'c' => null, 'groups' => [$group], 'smtp' => [$smtp], 'templates' => [$tpl], 'selected' => [], 'tz' => 'Africa/Lagos',
-    'localTime' => '', 'untilDate' => '', 'attachments' => [], 'copyFrom' => 0], 'layouts/app', ['Für später planen', '1. Nachricht', 'Wer erhält sie', 'Abbrechen']);
+    'localTime' => '', 'untilDate' => '', 'attachments' => [], 'copyFrom' => 0], 'layouts/app', ['Für später planen', 'Nachricht', 'Wer erhält sie', 'Abbrechen']);
 \App\Services\Lang::set('en');
 render('campaign form (copy, with files)', 'campaigns/form', ['title' => 'C', 'c' => null, 'groups' => [$group], 'smtp' => [$smtp], 'templates' => [], 'selected' => [], 'tz' => 'Africa/Lagos', 'localTime' => '', 'untilDate' => '', 'attachments' => [['id' => 9, 'original_name' => 'Plan <1>.pdf', 'stored_name' => str_repeat('a', 32), 'mime_type' => 'application/pdf', 'size_bytes' => 204800]], 'copyFrom' => 4], 'layouts/app', ['Plan &lt;1&gt;.pdf', '200 KB', 'copy_attachments_from']);
 render('campaign form (edit)', 'campaigns/form', ['title' => 'C', 'c' => ['status' => 'scheduled'] + $camp, 'groups' => [$group], 'smtp' => [$smtp], 'templates' => [], 'selected' => [3], 'tz' => 'Africa/Lagos',

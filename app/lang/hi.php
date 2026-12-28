@@ -1828,4 +1828,7 @@ return [
     'just now' => 'अभी-अभी',
     'text handling' => 'टेक्स्ट प्रबंधन',
     'Server' => 'सर्वर',
+    'Up to :n subscribed contact(s)' => 'अधिकतम :n सब्सक्राइब किए संपर्क',
+    'Summary' => 'सारांश',
+    'Recipients' => 'प्राप्तकर्ता',
 ];

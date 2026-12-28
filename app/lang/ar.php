@@ -1828,4 +1828,7 @@ return [
     'just now' => 'الآن',
     'text handling' => 'معالجة النصوص',
     'Server' => 'الخادم',
+    'Up to :n subscribed contact(s)' => 'حتى :n جهة اتصال مشتركة',
+    'Summary' => 'الملخص',
+    'Recipients' => 'المستلمون',
 ];

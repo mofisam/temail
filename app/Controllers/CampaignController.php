@@ -49,6 +49,7 @@ final class CampaignController extends Controller
             'campaigns' => Campaign::listFor($aid, $status, $page, self::PER_PAGE),
             'status'    => $status,
             'total'     => $total,
+            'counts'    => Campaign::statusCounts($aid),
             'page'      => $page,
             'pages'     => $pages,
         ]);

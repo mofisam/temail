@@ -477,3 +477,19 @@ Checked in a real Chromium (add, edit, up/down, drag and drop, error message for
 ## Part 44 — Setup check and Platform status translated
 
 The Setup check (Settings) and the vendor Admin → Platform status now come out in the user's language: group names, row labels and the advice text (90 texts, e.g. "Cron: sending queue", HTTPS/debug/.env warnings, "Last ran 5 min ago"). `tests/lang_test.php` checks them. Still English by design: the staff-facing "New contact message" email to the vendor's own staff, raw server/mail error text, and the server-reported value lines (PHP version, upload limits).
+
+## Part 45 — Campaigns redesign
+
+- **List** (`campaigns/index.php`): status chips with live counts (hidden when empty), and each campaign as a card with a colour rail by status, subject, when, repeat, progress (sent / total with a bar) and open rate; the whole card is clickable. New `Campaign::statusCounts()`.
+- **Form** (`campaigns/form.php`): a step bar (Message, Who receives it, Sending, When) that highlights as you scroll, numbered sections, group choices that light up when ticked, delivery mode as three option cards, a sticky Save bar, and a **Summary** panel that updates live (subject, up to N subscribed contacts, sending account, when). The Save button names the chosen action (Save as draft / Send as soon as possible / Schedule for later). Field names are unchanged.
+- **Report** (`campaigns/show.php`): four large figures (Sent, Opened, Clicked, Bounced with rates) and a quieter line for Delivered, Failed, Unsubscribed, Skipped.
+
+Styles are the `.cp-*` block at the end of `public/assets/css/app.css` and follow the Lagoon/Harbour colours and dark mode. The summary and step bar were tested in Chromium; the final look with Bootstrap itself was not seen (the CDN is not reachable from the build machine), so please check the pages in your browser, in light and dark mode and on a phone.
+
+## Part 46 — Template thumbnails
+
+The Templates page shows a live miniature of every email on its card (a sandboxed, script-free iframe scaled to half size, loaded lazily). The list now loads the HTML of up to 120 templates (search results too) instead of 500 titles.
+
+## Part 47 — Real-server smoke test
+
+`php tools/sql_smoke.php` runs the database-heavy code against a real MySQL/MariaDB server in a throw-away database: loads `schema.sql`, replays every migration, inserts sample rows, then runs the campaign list/count queries, all 13 segment types (including the JSON custom-field filter), analytics and suppression handling, and prints `ok`/`FAIL` per step. `docs/REAL_MYSQL_TEST.md` is a 20-minute checklist (smoke test, install, click-through, cron, Paystack, backup). The script itself could only be syntax-checked here, because the build machine has no MySQL server.

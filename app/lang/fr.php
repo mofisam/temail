@@ -1828,4 +1828,7 @@ return [
     'just now' => 'à l’instant',
     'text handling' => 'la gestion du texte',
     'Server' => 'Serveur',
+    'Up to :n subscribed contact(s)' => 'Jusqu’à :n contact(s) abonnés',
+    'Summary' => 'Récapitulatif',
+    'Recipients' => 'Destinataires',
 ];

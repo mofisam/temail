@@ -1828,4 +1828,7 @@ return [
     'just now' => 'только что',
     'text handling' => 'обработки текста',
     'Server' => 'Сервер',
+    'Up to :n subscribed contact(s)' => 'До :n подписанных контактов',
+    'Summary' => 'Сводка',
+    'Recipients' => 'Получатели',
 ];

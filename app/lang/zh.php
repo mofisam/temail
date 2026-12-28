@@ -1828,4 +1828,7 @@ return [
     'just now' => '刚刚',
     'text handling' => '文本处理',
     'Server' => '服务器',
+    'Up to :n subscribed contact(s)' => '最多 :n 位已订阅的联系人',
+    'Summary' => '摘要',
+    'Recipients' => '收件人',
 ];

@@ -55,19 +55,25 @@ $filters = ['' => t('All'), 'pending' => t('Pending'), 'sent' => t('Sent'), 'del
 <?php if ($total > 0): ?>
 <div class="card mb-3"><div class="card-body">
     <div class="d-flex justify-content-between small mb-1"><span><?= e(t(':done of :total processed', ['done' => number_format($done), 'total' => number_format($total)])) ?></span><span><?= $pct ?>%</span></div>
-    <div class="progress mb-3" style="height:8px"><div class="progress-bar <?= $status === 'sending' ? 'progress-bar-striped progress-bar-animated' : '' ?>" style="width:<?= $pct ?>%"></div></div>
-    <div class="row g-3 text-center">
+    <div class="progress mb-3" style="height:8px" role="progressbar" aria-valuenow="<?= $pct ?>" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar <?= $status === 'sending' ? 'progress-bar-striped progress-bar-animated' : '' ?>" style="width:<?= $pct ?>%"></div></div>
+    <div class="cp-kpis">
         <?php foreach ([
             ['Sent', $stats['sent'], 'Accepted by the mail server', ''],
-            ['Delivered', $stats['delivered'], 'Sent and later opened or clicked (confirmed)', $rate($stats['delivered'], $stats['sent'])],
             ['Opened', $stats['opened'], 'Unique recipients', $rate($stats['opened'], $stats['sent'])],
             ['Clicked', $stats['clicked'], 'Unique recipients', $rate($stats['clicked'], $stats['sent'])],
             ['Bounced', $stats['bounced'], 'Rejected by the recipient server', $rate($stats['bounced'], $stats['sent'])],
+        ] as [$label, $n, $hint, $pc]): ?>
+            <div class="cp-kpi" title="<?= e(t($hint)) ?>"><div class="v"><?= number_format((int) $n) ?><?php if ($pc !== ''): ?><span class="pc"><?= e($pc) ?></span><?php endif; ?></div><div class="l"><?= e(t($label)) ?></div></div>
+        <?php endforeach; ?>
+    </div>
+    <div class="cp-mini mt-3">
+        <?php foreach ([
+            ['Delivered', $stats['delivered'], 'Sent and later opened or clicked (confirmed)', $rate($stats['delivered'], $stats['sent'])],
             ['Failed', $stats['failed'], 'Could not be sent', ''],
             ['Unsubscribed', $stats['unsubscribed'], '', $rate($stats['unsubscribed'], $stats['sent'])],
             ['Skipped', $stats['skipped'], 'Suppressed or cancelled', ''],
         ] as [$label, $n, $hint, $pc]): ?>
-            <div class="col-6 col-md-3"><div class="stat" title="<?= e($hint !== '' ? t($hint) : '') ?>"><div class="stat-n"><?= number_format((int) $n) ?></div><div class="stat-l"><?= e(t($label)) ?><?= $pc !== '' ? ' · ' . e($pc) : '' ?></div></div></div>
+            <span title="<?= e($hint !== '' ? t($hint) : '') ?>"><?= e(t($label)) ?> <b><?= number_format((int) $n) ?></b><?= $pc !== '' ? ' · ' . e($pc) : '' ?></span>
         <?php endforeach; ?>
     </div>
     <div class="form-text mt-2"><?= e(t('"Sent" means the receiving mail server accepted the message. Open and click tracking is what confirms a person\'s inbox got it; some mail apps block tracking images, so real opens can be higher.')) ?></div>
