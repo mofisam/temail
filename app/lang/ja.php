@@ -1859,4 +1859,6 @@ return [
     'Sending speed' => '送信速度',
     'Change' => '変更',
     ':batch emails per run, :delay s pause between emails' => '1回の実行で :batch 通、メール間は :delay 秒待機',
+    'Edit details' => '詳細を編集',
+    'No subject yet' => '件名はまだありません',
 ];

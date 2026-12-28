@@ -1859,4 +1859,6 @@ return [
     'Sending speed' => 'भेजने की गति',
     'Change' => 'बदलें',
     ':batch emails per run, :delay s pause between emails' => 'प्रति रन :batch ईमेल, ईमेल के बीच :delay सेकंड का विराम',
+    'Edit details' => 'विवरण संपादित करें',
+    'No subject yet' => 'अभी कोई विषय नहीं',
 ];

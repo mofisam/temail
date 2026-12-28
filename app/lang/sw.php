@@ -1859,4 +1859,6 @@ return [
     'Sending speed' => 'Kasi ya kutuma',
     'Change' => 'Badilisha',
     ':batch emails per run, :delay s pause between emails' => 'Barua pepe :batch kwa kila mzunguko, mapumziko ya sekunde :delay kati ya barua pepe',
+    'Edit details' => 'Hariri maelezo',
+    'No subject yet' => 'Bado hakuna mada',
 ];

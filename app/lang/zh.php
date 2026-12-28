@@ -1859,4 +1859,6 @@ return [
     'Sending speed' => '发送速度',
     'Change' => '更改',
     ':batch emails per run, :delay s pause between emails' => '每次运行 :batch 封邮件，每封之间暂停 :delay 秒',
+    'Edit details' => '编辑详情',
+    'No subject yet' => '尚无主题',
 ];

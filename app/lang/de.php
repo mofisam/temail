@@ -1859,4 +1859,6 @@ return [
     'Sending speed' => 'Sendegeschwindigkeit',
     'Change' => 'Ändern',
     ':batch emails per run, :delay s pause between emails' => ':batch E-Mails pro Durchlauf, :delay s Pause zwischen den E-Mails',
+    'Edit details' => 'Details bearbeiten',
+    'No subject yet' => 'Noch keine Betreffzeile',
 ];

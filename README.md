@@ -502,3 +502,6 @@ The Templates page shows a live miniature of every email on its card (a sandboxe
 - **Campaign form.** A/B subject, attachments and sending speed now live in pop-up windows, with a badge/summary on the page. Field names did not change.
 - Files: `public/assets/js/builder.js`, `.vb-*` CSS in `app.css`, `app/Services/EmailBlocks.php`, `app/Views/partials/editor.php`. Translations: 28 new texts in 11 languages (1858 per language).
 - Verified in headless Chromium: open, select, edit text/spacing/size, undo/redo, add/duplicate/delete/move, palette drag, mobile width, error on a bad link, Done, reopen. Not verified: Bootstrap look (CDN blocked in the sandbox), touch dragging, Arabic RTL layout, the real Bootstrap pop-ups.
+
+### Part 48b: campaign form layout
+The campaign form no longer has a summary side panel or numbered steps. Name, template and subject are grouped behind an **Edit details** button (the page shows the name and subject as one line). **Who receives it**, **Sending** and **When** are three compact rows, each with a one-line summary and a **Change** button that opens a pop-up. A field that fails validation inside a hidden panel or pop-up opens it automatically. The Save bar stays at the bottom.

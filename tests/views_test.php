@@ -211,7 +211,7 @@ render('campaign form (new)', 'campaigns/form', ['title' => 'C', 'c' => null, 'g
     'localTime' => '', 'untilDate' => '', 'attachments' => [], 'copyFrom' => 0], 'layouts/app', ['Schedule for later', 'data-template-picker', 'VIP &lt;b&gt;', 'multipart/form-data']);
 \App\Services\Lang::set('de');
 render('campaign form in German', 'campaigns/form', ['title' => 'C', 'c' => null, 'groups' => [$group], 'smtp' => [$smtp], 'templates' => [$tpl], 'selected' => [], 'tz' => 'Africa/Lagos',
-    'localTime' => '', 'untilDate' => '', 'attachments' => [], 'copyFrom' => 0], 'layouts/app', ['Für später planen', 'Nachricht', 'Wer erhält sie', 'Abbrechen', 'A/B-Test der Betreffzeile', 'Sendegeschwindigkeit', 'cp-modal-files', 'name="subject_b"']);
+    'localTime' => '', 'untilDate' => '', 'attachments' => [], 'copyFrom' => 0], 'layouts/app', ['Für später planen', 'Nachricht', 'Wer erhält sie', 'Abbrechen', 'A/B-Test der Betreffzeile', 'Sendegeschwindigkeit', 'cp-modal-files', 'cp-modal-who', 'Details bearbeiten', 'name="subject_b"']);
 \App\Services\Lang::set('en');
 render('campaign form (copy, with files)', 'campaigns/form', ['title' => 'C', 'c' => null, 'groups' => [$group], 'smtp' => [$smtp], 'templates' => [], 'selected' => [], 'tz' => 'Africa/Lagos', 'localTime' => '', 'untilDate' => '', 'attachments' => [['id' => 9, 'original_name' => 'Plan <1>.pdf', 'stored_name' => str_repeat('a', 32), 'mime_type' => 'application/pdf', 'size_bytes' => 204800]], 'copyFrom' => 4], 'layouts/app', ['Plan &lt;1&gt;.pdf', '200 KB', 'copy_attachments_from']);
 render('campaign form (edit)', 'campaigns/form', ['title' => 'C', 'c' => ['status' => 'scheduled'] + $camp, 'groups' => [$group], 'smtp' => [$smtp], 'templates' => [], 'selected' => [3], 'tz' => 'Africa/Lagos',

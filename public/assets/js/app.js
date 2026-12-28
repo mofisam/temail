@@ -168,6 +168,20 @@
 
     // Campaign form: live summary, button label by delivery mode, step highlight
     document.querySelectorAll('form[data-cp-form]').forEach(function (f) {
+        // [data-toggle] shows or hides a panel; a field that fails validation inside a hidden panel or pop-up opens it
+        f.querySelectorAll('[data-toggle]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                var p = document.querySelector(b.getAttribute('data-toggle'));
+                if (!p) { return; }
+                p.hidden = !p.hidden;
+                b.setAttribute('aria-expanded', p.hidden ? 'false' : 'true');
+            });
+        });
+        f.addEventListener('invalid', function (ev) {
+            var n = ev.target, panel = n.closest('[data-collapsible]'), m = n.closest('.modal');
+            if (panel && panel.hidden) { panel.hidden = false; var tb = f.querySelector('[data-toggle="#' + panel.id + '"]'); if (tb) { tb.setAttribute('aria-expanded', 'true'); } }
+            if (m && !m.classList.contains('show') && window.bootstrap) { window.bootstrap.Modal.getOrCreateInstance(m).show(); }
+        }, true);
         // options that live in pop-up windows keep a small badge / summary on the page
         var abIn = f.querySelector('[name="subject_b"]'), abBadge = f.querySelector('[data-ab-badge]');
         if (abIn && abBadge) { abIn.addEventListener('input', function () { abBadge.hidden = abIn.value.trim() === ''; }); }
@@ -192,7 +206,9 @@
             f.querySelectorAll('input[name="groups[]"]').forEach(function (i) {
                 if (i.checked) { n += parseInt(i.getAttribute('data-sub') || '0', 10); var l = i.closest('label'); var s = l && l.querySelector('.fw-semibold'); if (s) { names.push(s.textContent); } }
             });
-            q('subject').textContent = subj && subj.value.trim() ? subj.value.trim() : '\u2014';
+            var nm = f.querySelector('#name');
+            q('name').textContent = nm && nm.value.trim() ? nm.value.trim() : '\u2014';
+            q('subject').textContent = subj && subj.value.trim() ? subj.value.trim() : (f.getAttribute('data-no-subject') || '\u2014');
             q('count').textContent = names.length ? (f.getAttribute('data-up-to') || ':n').replace(':n', n.toLocaleString()) : '\u2014';
             q('groups').textContent = names.join(', ');
             q('smtp').textContent = smtp && smtp.selectedOptions.length ? smtp.selectedOptions[0].textContent : '\u2014';
@@ -205,17 +221,6 @@
         f.addEventListener('input', update);
         f.addEventListener('change', update);
         update();
-        var links = f.querySelectorAll('[data-step-link]');
-        if ('IntersectionObserver' in window && links.length) {
-            var io = new IntersectionObserver(function (entries) {
-                entries.forEach(function (en) {
-                    if (en.isIntersecting) {
-                        links.forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-step-link') === en.target.id); });
-                    }
-                });
-            }, { rootMargin: '-20% 0px -65% 0px' });
-            f.querySelectorAll('.cp-section').forEach(function (sec) { io.observe(sec); });
-        }
     });
 
     document.querySelectorAll('[data-schedule-mode]').forEach(function (grp) {

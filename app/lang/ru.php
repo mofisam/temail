@@ -1859,4 +1859,6 @@ return [
     'Sending speed' => 'Скорость отправки',
     'Change' => 'Изменить',
     ':batch emails per run, :delay s pause between emails' => ':batch писем за запуск, пауза :delay с между письмами',
+    'Edit details' => 'Изменить сведения',
+    'No subject yet' => 'Тема пока не задана',
 ];
