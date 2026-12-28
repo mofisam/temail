@@ -46,28 +46,10 @@ $textValue = $v('text_body');
             <div class="form-text"><?= e(t('Copies the template into this campaign. Later edits to the template do not change it.')) ?></div></div>
         <div class="col-12"><label class="form-label" for="subject"><?= e(t('Subject line')) ?></label>
             <input class="form-control" id="subject" name="subject" value="<?= $v('subject') ?>" required maxlength="255"></div>
-        <div class="col-12"><label class="form-label" for="subject_b"><?= e(t('Subject B')) ?> <span class="text-body-secondary small"><?= e(t('(optional: A/B test)')) ?></span></label>
-            <input class="form-control" id="subject_b" name="subject_b" value="<?= $v('subject_b') ?>" maxlength="255">
-            <div class="form-text"><?= e(t('Fill this in to test two subject lines. Half your contacts, chosen at random, get the first subject and half get this one. The campaign page then shows which got more opens.')) ?></div></div>
         <div class="col-12"><?php require __DIR__ . '/../partials/editor.php'; ?></div>
-        <div class="col-12">
-            <label class="form-label" for="attachments"><i class="bi bi-paperclip"></i> <?= e(t('Attachments')) ?> <span class="text-body-secondary small"><?= e(t('(optional, the same files go to everyone)')) ?></span></label>
-            <?php foreach ($attachments as $a): ?>
-                <div class="form-check small">
-                    <?php if ($editing): ?>
-                        <input class="form-check-input" type="checkbox" name="remove_attachments[]" value="<?= (int) $a['id'] ?>" id="rm<?= (int) $a['id'] ?>">
-                        <label class="form-check-label" for="rm<?= (int) $a['id'] ?>"><?= e($a['original_name']) ?> (<?= e(\App\Services\AttachmentRules::humanSize((int) $a['size_bytes'])) ?>) <span class="text-body-secondary"><?= e(t('tick to remove')) ?></span></label>
-                    <?php else: ?>
-                        <?= e($a['original_name']) ?> (<?= e(\App\Services\AttachmentRules::humanSize((int) $a['size_bytes'])) ?>)
-                    <?php endif; ?>
-                </div>
-            <?php endforeach; ?>
-            <?php if (!$editing && $copyFrom > 0 && $attachments): ?>
-                <div class="form-check small mb-2"><input class="form-check-input" type="checkbox" name="copy_attachments_from" value="<?= (int) $copyFrom ?>" id="copyatt" checked>
-                    <label class="form-check-label" for="copyatt"><?= e(t('Copy the files above from the original campaign')) ?></label></div>
-            <?php endif; ?>
-            <input class="form-control mt-1" type="file" id="attachments" name="attachments[]" multiple>
-            <div class="form-text"><?= e(t('Up to :files files, :each each, :total in total. Attachments make every email bigger and can hurt delivery to large lists; for big files, put a download link in the message instead.', ['files' => \App\Services\AttachmentRules::MAX_FILES, 'each' => \App\Services\AttachmentRules::humanSize(\App\Services\AttachmentRules::MAX_FILE_BYTES), 'total' => \App\Services\AttachmentRules::humanSize(\App\Services\AttachmentRules::MAX_TOTAL_BYTES)])) ?></div>
+        <div class="col-12 d-flex flex-wrap gap-2" data-cp-chips>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#cp-modal-ab"><i class="bi bi-shuffle"></i> <?= e(t('A/B subject test')) ?> <span class="badge text-bg-primary" data-ab-badge <?= $v('subject_b') === '' ? 'hidden' : '' ?>><i class="bi bi-check-lg"></i></span></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#cp-modal-files"><i class="bi bi-paperclip"></i> <?= e(t('Attachments')) ?> <span class="badge text-bg-primary" data-file-badge data-existing="<?= count($attachments) ?>" <?= $attachments ? '' : 'hidden' ?>><?= count($attachments) ?></span></button>
         </div>
     </div></div>
 
@@ -102,10 +84,9 @@ $textValue = $v('text_body');
                     <option value="<?= (int) $a['id'] ?>" <?= $smtpSel === (int) $a['id'] ? 'selected' : '' ?>><?= e($a['label']) ?> — <?= e($a['from_email']) ?></option>
                 <?php endforeach; ?>
             </select></div>
-        <div class="col-md-3"><label class="form-label" for="batch_size"><?= e(t('Emails per cron run')) ?></label>
-            <input class="form-control" type="number" id="batch_size" name="batch_size" min="1" max="500" value="<?= $v('batch_size', '50') ?>" required></div>
-        <div class="col-md-3"><label class="form-label" for="delay_seconds"><?= e(t('Pause between emails (s)')) ?></label>
-            <input class="form-control" type="number" id="delay_seconds" name="delay_seconds" min="0" max="60" value="<?= $v('delay_seconds', '1') ?>" required></div>
+        <div class="col-md-6"><label class="form-label"><?= e(t('Sending speed')) ?></label>
+            <div class="d-flex align-items-center gap-2"><span class="small text-body-secondary" data-speed-summary data-fmt="<?= e(t(':batch emails per run, :delay s pause between emails')) ?>"></span>
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" data-bs-toggle="modal" data-bs-target="#cp-modal-speed"><i class="bi bi-speedometer2"></i> <?= e(t('Change')) ?></button></div></div>
         <div class="col-12 d-flex flex-wrap gap-4">
             <div class="form-check"><input class="form-check-input" type="checkbox" id="track_opens" name="track_opens" value="1" <?= $trackO ? 'checked' : '' ?>><label class="form-check-label" for="track_opens"><?= e(t('Track opens')) ?></label></div>
             <div class="form-check"><input class="form-check-input" type="checkbox" id="track_clicks" name="track_clicks" value="1" <?= $trackC ? 'checked' : '' ?>><label class="form-check-label" for="track_clicks"><?= e(t('Track link clicks')) ?></label></div>
@@ -147,4 +128,46 @@ $textValue = $v('text_body');
         </dl>
     </div></aside></div>
     </div>
+    <div class="modal fade" id="cp-modal-ab" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <div class="modal-header"><h2 class="modal-title h5"><?= e(t('A/B subject test')) ?></h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= e(t('Close')) ?>"></button></div>
+        <div class="modal-body"><label class="form-label" for="subject_b"><?= e(t('Subject B')) ?> <span class="text-body-secondary small"><?= e(t('(optional: A/B test)')) ?></span></label>
+            <input class="form-control" id="subject_b" name="subject_b" value="<?= $v('subject_b') ?>" maxlength="255">
+            <div class="form-text"><?= e(t('Fill this in to test two subject lines. Half your contacts, chosen at random, get the first subject and half get this one. The campaign page then shows which got more opens.')) ?></div></div>
+        <div class="modal-footer"><button type="button" class="btn btn-primary" data-bs-dismiss="modal"><?= e(t('Done')) ?></button></div>
+    </div></div></div>
+
+    <div class="modal fade" id="cp-modal-files" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <div class="modal-header"><h2 class="modal-title h5"><i class="bi bi-paperclip"></i> <?= e(t('Attachments')) ?></h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= e(t('Close')) ?>"></button></div>
+        <div class="modal-body">
+            <label class="form-label" for="attachments"><?= e(t('Attachments')) ?> <span class="text-body-secondary small"><?= e(t('(optional, the same files go to everyone)')) ?></span></label>
+            <?php foreach ($attachments as $a): ?>
+                <div class="form-check small">
+                    <?php if ($editing): ?>
+                        <input class="form-check-input" type="checkbox" name="remove_attachments[]" value="<?= (int) $a['id'] ?>" id="rm<?= (int) $a['id'] ?>">
+                        <label class="form-check-label" for="rm<?= (int) $a['id'] ?>"><?= e($a['original_name']) ?> (<?= e(\App\Services\AttachmentRules::humanSize((int) $a['size_bytes'])) ?>) <span class="text-body-secondary"><?= e(t('tick to remove')) ?></span></label>
+                    <?php else: ?>
+                        <?= e($a['original_name']) ?> (<?= e(\App\Services\AttachmentRules::humanSize((int) $a['size_bytes'])) ?>)
+                    <?php endif; ?>
+                </div>
+            <?php endforeach; ?>
+            <?php if (!$editing && $copyFrom > 0 && $attachments): ?>
+                <div class="form-check small mb-2"><input class="form-check-input" type="checkbox" name="copy_attachments_from" value="<?= (int) $copyFrom ?>" id="copyatt" checked>
+                    <label class="form-check-label" for="copyatt"><?= e(t('Copy the files above from the original campaign')) ?></label></div>
+            <?php endif; ?>
+            <input class="form-control mt-1" type="file" id="attachments" name="attachments[]" multiple>
+            <div class="form-text"><?= e(t('Up to :files files, :each each, :total in total. Attachments make every email bigger and can hurt delivery to large lists; for big files, put a download link in the message instead.', ['files' => \App\Services\AttachmentRules::MAX_FILES, 'each' => \App\Services\AttachmentRules::humanSize(\App\Services\AttachmentRules::MAX_FILE_BYTES), 'total' => \App\Services\AttachmentRules::humanSize(\App\Services\AttachmentRules::MAX_TOTAL_BYTES)])) ?></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-primary" data-bs-dismiss="modal"><?= e(t('Done')) ?></button></div>
+    </div></div></div>
+
+    <div class="modal fade" id="cp-modal-speed" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <div class="modal-header"><h2 class="modal-title h5"><?= e(t('Sending speed')) ?></h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= e(t('Close')) ?>"></button></div>
+        <div class="modal-body row g-3">
+        <div class="col-6"><label class="form-label" for="batch_size"><?= e(t('Emails per cron run')) ?></label>
+            <input class="form-control" type="number" id="batch_size" name="batch_size" min="1" max="500" value="<?= $v('batch_size', '50') ?>" required></div>
+        <div class="col-6"><label class="form-label" for="delay_seconds"><?= e(t('Pause between emails (s)')) ?></label>
+            <input class="form-control" type="number" id="delay_seconds" name="delay_seconds" min="0" max="60" value="<?= $v('delay_seconds', '1') ?>" required></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-primary" data-bs-dismiss="modal"><?= e(t('Done')) ?></button></div>
+    </div></div></div>
 </form>

@@ -10,7 +10,7 @@ use App\Services\EmailBlocks;
 /** JSON helpers for the visual email builder in the editor. The HTML is always made here, never in the browser. */
 final class BuilderController extends Controller
 {
-    /** blocks (JSON) + theme (JSON) in, finished email HTML out. */
+    /** blocks (JSON) + theme (JSON) in: the finished email HTML, the clickable preview for the builder, and the cleaned blocks. */
     public function render(): void
     {
         $blocks = json_decode((string) Request::post('blocks', ''), true);
@@ -22,7 +22,7 @@ final class BuilderController extends Controller
             echo json_encode(['ok' => false, 'message' => t($err)]);
             return;
         }
-        echo json_encode(['ok' => true, 'html' => EmailBlocks::render($clean, $t)], JSON_UNESCAPED_UNICODE);
+        echo json_encode(['ok' => true, 'html' => EmailBlocks::render($clean, $t), 'preview' => EmailBlocks::render($clean, $t, true), 'blocks' => $clean], JSON_UNESCAPED_UNICODE);
     }
 
     /** html in, blocks out. Empty HTML gives a starter design; HTML not made by the builder is reported as "foreign". */

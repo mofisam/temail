@@ -27,12 +27,32 @@ check('a button without a link is left out', !str_contains($html, 'Read more'));
 check('valid design cleans without error', $err === null && $t['accent'] === '#112233' && $t['background'] === E::DEFAULT_THEME['background'], (string) $err);
 $html = E::render($b, $t);
 check('user text is escaped', str_contains($html, '&lt;b&gt;Hi&lt;/b&gt; &amp; &quot;you&quot;') && !str_contains($html, '<script>') && str_contains($html, '&lt;script&gt;'));
-check('paragraphs and line breaks', substr_count($html, '<p style="margin:0 0 16px;text-align:right;">') === 2 && str_contains($html, 'Line one<br>'));
+check('paragraphs and line breaks', substr_count($html, 'text-align:right;">') === 2 && str_contains($html, 'Line one<br>') && str_contains($html, 'margin:0 0 12px;font-size:16px'));
 check('image has https src, escaped alt, link and a width', str_contains($html, 'src="https://x.com/a.png"') && str_contains($html, 'alt="A &quot;logo&quot;"') && str_contains($html, '<a href="https://x.com"><img') && str_contains($html, 'width="536"'));
 check('button colour is used, with readable text on yellow', str_contains($html, 'background:#ffff00;color:#111111') && str_contains($html, 'href="https://x.com/go?a=1&amp;b=2"'));
 check('spacer height is capped at 120', str_contains($html, 'height:120px') && $b[5]['height'] === 120);
 check('footer note and label', str_contains($html, 'Our address<br>') && str_contains($html, '>Stop emails</a>'));
 check('contrast text', E::contrastText('#000000') === '#ffffff' && E::contrastText('#ffffff') === '#111111' && E::contrastText('#2f5bea') === '#ffffff');
+
+// spacing, background and style options
+[$b2, $t2, $e2] = E::clean([
+    ['type' => 'heading', 'text' => 'Hi', 'pt' => 40, 'pr' => 12, 'pb' => 500, 'pl' => -5, 'bg' => '#FFEEDD', 'size' => 99, 'color' => '#ff0000'],
+    ['type' => 'text', 'text' => 'Body', 'size' => 3, 'color' => 'red'],
+    ['type' => 'image', 'src' => 'https://x.com/a.png', 'width' => 50, 'radius' => 12, 'align' => 'center'],
+    ['type' => 'button', 'label' => 'Go', 'url' => 'https://x.com', 'full' => true, 'radius' => 99],
+    ['type' => 'divider', 'color' => '#00ff00'],
+]);
+check('spacing is clamped to 0-96 px and bad values use the default', $e2 === null && $b2[0]['pt'] === 40 && $b2[0]['pr'] === 12 && $b2[0]['pb'] === 96 && $b2[0]['pl'] === 0);
+check('sizes are clamped, bad colours dropped', $b2[0]['size'] === 56 && $b2[0]['color'] === '#ff0000' && $b2[1]['size'] === 11 && $b2[1]['color'] === '' && $b2[0]['bg'] === '#ffeedd' && $b2[3]['radius'] === 40);
+$h2 = E::render($b2, $t2);
+check('each block sits in its own table cell with its padding and background', str_contains($h2, 'background:#ffeedd;padding:40px 12px 96px 0px;') && substr_count($h2, '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="') === 5);
+check('heading size and colour, image width and corners, full-width button, divider colour', str_contains($h2, 'font-size:56px') && str_contains($h2, 'color:#ff0000') && str_contains($h2, 'width:50%') && str_contains($h2, 'border-radius:12px') && str_contains($h2, 'display:block;text-align:center;background') && str_contains($h2, 'border-top:1px solid #00ff00'));
+check('the saved HTML has no editor tags', !str_contains($h2, 'data-bid'));
+$pv = E::render($b2, $t2, true);
+check('the builder preview tags every block with its position', substr_count($pv, 'data-bid="') === 5 && str_contains($pv, 'data-bid="4"'));
+$empty = E::clean([['type' => 'image', 'src' => ''], ['type' => 'button', 'label' => '', 'url' => '']])[0];
+check('empty blocks vanish from the email but stay clickable in the preview', !str_contains(E::render($empty, E::DEFAULT_THEME), 'padding:0px 0px 16px 0px') && substr_count(E::render($empty, E::DEFAULT_THEME, true), 'data-bid') === 2);
+check('old designs without spacing fields still open with the old look', E::clean([['type' => 'footer', 'text' => '', 'label' => 'U']])[0][0]['pt'] === 24 && E::clean([['type' => 'divider']])[0][0]['pt'] === 12);
 
 // round trip
 $back = E::extract($html);

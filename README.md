@@ -493,3 +493,12 @@ The Templates page shows a live miniature of every email on its card (a sandboxe
 ## Part 47 — Real-server smoke test
 
 `php tools/sql_smoke.php` runs the database-heavy code against a real MySQL/MariaDB server in a throw-away database: loads `schema.sql`, replays every migration, inserts sample rows, then runs the campaign list/count queries, all 13 segment types (including the JSON custom-field filter), analytics and suppression handling, and prints `ok`/`FAIL` per step. `docs/REAL_MYSQL_TEST.md` is a 20-minute checklist (smoke test, install, click-through, cron, Paystack, backup). The script itself could only be syntax-checked here, because the build machine has no MySQL server.
+
+## Part 48: Visual builder, Elementor style, and roomier campaign form
+
+- **Full-screen builder.** "Open visual builder" (campaign and template forms) opens an editor that covers the page: the live email in the middle, a left panel with three tabs (Blocks, Settings for the selected block, Design). Click a block in the email to edit it; a small toolbar floats on it (up, down, duplicate, delete). Blocks can be dragged from the palette into the email and re-ordered by dragging inside it. Undo/redo (50 steps, Ctrl+Z / Ctrl+Y), desktop/mobile preview, Esc or Done to close.
+- **Spacing per block.** Every block has its own top, right, bottom and left spacing (0–96 px, with a "link all sides" switch) and background colour. Headings and text get size and colour; images get width and rounded corners; buttons get corner radius and full width; footers get size.
+- **Same safe design.** The browser only edits a list of blocks. `EmailBlocks` on the server (`/builder/render`) makes the HTML, so the saved email never contains editor tags (`data-bid` is only in the preview). Designs made with the older builder still open (missing fields get the old look).
+- **Campaign form.** A/B subject, attachments and sending speed now live in pop-up windows, with a badge/summary on the page. Field names did not change.
+- Files: `public/assets/js/builder.js`, `.vb-*` CSS in `app.css`, `app/Services/EmailBlocks.php`, `app/Views/partials/editor.php`. Translations: 28 new texts in 11 languages (1858 per language).
+- Verified in headless Chromium: open, select, edit text/spacing/size, undo/redo, add/duplicate/delete/move, palette drag, mobile width, error on a bad link, Done, reopen. Not verified: Bootstrap look (CDN blocked in the sandbox), touch dragging, Arabic RTL layout, the real Bootstrap pop-ups.

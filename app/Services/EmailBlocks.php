@@ -14,6 +14,12 @@ final class EmailBlocks
     public const TYPES = ['heading', 'text', 'image', 'button', 'divider', 'spacer', 'footer'];
     private const MARK = '<!--tm-blocks:';
 
+    /** top, right, bottom, left (px) a new block starts with */
+    public const DEFAULT_PAD = [
+        'heading' => [0, 0, 16, 0], 'text' => [0, 0, 16, 0], 'image' => [0, 0, 16, 0], 'button' => [0, 0, 16, 0],
+        'divider' => [12, 0, 12, 0], 'spacer' => [0, 0, 0, 0], 'footer' => [24, 0, 0, 0],
+    ];
+
     public const DEFAULT_THEME = ['accent' => '#2f5bea', 'background' => '#f3f4f6'];
 
     /**
@@ -43,37 +49,41 @@ final class EmailBlocks
             if (!is_array($b) || !isset($b['type']) || !in_array($b['type'], self::TYPES, true)) {
                 return [[], $t, 'The design is not valid.'];
             }
+            $type = (string) $b['type'];
             $s = static fn(string $k, int $max): string => isset($b[$k]) && is_string($b[$k]) ? mb_substr(trim($b[$k]), 0, $max) : '';
+            $int = static fn(string $k, int $min, int $max, int $def): int => isset($b[$k]) && is_numeric($b[$k]) ? max($min, min($max, (int) $b[$k])) : $def;
+            $hex = static fn(string $k): string => isset($b[$k]) && is_string($b[$k]) && preg_match('/^#[0-9a-fA-F]{6}$/', $b[$k]) ? strtolower($b[$k]) : '';
             $align = isset($b['align']) && in_array($b['align'], ['left', 'center', 'right'], true) ? $b['align'] : 'left';
-            switch ($b['type']) {
+            [$dt, $dr, $db, $dl] = self::DEFAULT_PAD[$type];
+            // every block can have its own spacing (px) and background
+            $common = ['pt' => $int('pt', 0, 96, $dt), 'pr' => $int('pr', 0, 96, $dr), 'pb' => $int('pb', 0, 96, $db), 'pl' => $int('pl', 0, 96, $dl), 'bg' => $hex('bg')];
+            switch ($type) {
                 case 'heading':
-                    $out[] = ['type' => 'heading', 'text' => $s('text', 200), 'align' => $align];
+                    $out[] = ['type' => 'heading', 'text' => $s('text', 200), 'align' => $align, 'size' => $int('size', 14, 56, 26), 'color' => $hex('color')] + $common;
                     break;
                 case 'text':
-                    $out[] = ['type' => 'text', 'text' => mb_substr(str_replace("\r", '', (string) ($b['text'] ?? '')), 0, 5000), 'align' => $align];
+                    $out[] = ['type' => 'text', 'text' => mb_substr(str_replace("\r", '', (string) ($b['text'] ?? '')), 0, 5000), 'align' => $align, 'size' => $int('size', 11, 28, 16), 'color' => $hex('color')] + $common;
                     break;
                 case 'image':
                     $src = $s('src', 500);
                     $link = $s('link', 500);
                     if ($src !== '' && !self::urlOk($src, false)) { return [[], $t, 'The image address must start with https:// (or http://).']; }
                     if ($link !== '' && !self::urlOk($link, true)) { return [[], $t, 'A link must start with https://, http://, mailto: or be a merge tag.']; }
-                    $out[] = ['type' => 'image', 'src' => $src, 'alt' => $s('alt', 200), 'link' => $link];
+                    $out[] = ['type' => 'image', 'src' => $src, 'alt' => $s('alt', 200), 'link' => $link, 'width' => $int('width', 10, 100, 100), 'radius' => $int('radius', 0, 40, 0), 'align' => $align] + $common;
                     break;
                 case 'button':
                     $url = $s('url', 500);
                     if ($url !== '' && !self::urlOk($url, true)) { return [[], $t, 'A link must start with https://, http://, mailto: or be a merge tag.']; }
-                    $color = isset($b['color']) && is_string($b['color']) && preg_match('/^#[0-9a-fA-F]{6}$/', $b['color']) ? strtolower($b['color']) : '';
-                    $out[] = ['type' => 'button', 'label' => $s('label', 80), 'url' => $url, 'color' => $color, 'align' => $align];
+                    $out[] = ['type' => 'button', 'label' => $s('label', 80), 'url' => $url, 'color' => $hex('color'), 'align' => $align, 'radius' => $int('radius', 0, 40, 6), 'full' => !empty($b['full'])] + $common;
                     break;
                 case 'spacer':
-                    $h = isset($b['height']) ? (int) $b['height'] : 24;
-                    $out[] = ['type' => 'spacer', 'height' => max(8, min(120, $h))];
+                    $out[] = ['type' => 'spacer', 'height' => $int('height', 8, 120, 24)] + $common;
                     break;
                 case 'footer':
-                    $out[] = ['type' => 'footer', 'text' => $s('text', 500), 'label' => $s('label', 60) ?: 'Unsubscribe'];
+                    $out[] = ['type' => 'footer', 'text' => $s('text', 500), 'label' => $s('label', 60) ?: 'Unsubscribe', 'size' => $int('size', 10, 18, 12)] + $common;
                     break;
                 default:
-                    $out[] = ['type' => 'divider'];
+                    $out[] = ['type' => 'divider', 'color' => $hex('color')] + $common;
             }
         }
         return [$out, $t, null];
@@ -108,48 +118,66 @@ final class EmailBlocks
     /**
      * @param list<array<string,mixed>> $blocks already cleaned
      * @param array{accent:string,background:string} $theme
+     * @param bool $editor true = the preview shown inside the builder (blocks are tagged so they can be clicked, empty
+     *                     blocks get a visible placeholder). Never used for the HTML that is saved or sent.
      */
-    public static function render(array $blocks, array $theme = self::DEFAULT_THEME): string
+    public static function render(array $blocks, array $theme = self::DEFAULT_THEME, bool $editor = false): string
     {
         $accent = $theme['accent'];
         $body = '';
-        foreach ($blocks as $b) {
+        foreach ($blocks as $i => $b) {
             $a = self::esc((string) ($b['align'] ?? 'left'));
+            $inner = '';
             switch ($b['type']) {
                 case 'heading':
-                    $body .= '<h1 style="margin:0 0 16px;font-size:26px;line-height:1.25;color:' . $accent . ';text-align:' . $a . ';">' . self::esc($b['text']) . "</h1>\n";
+                    $c = $b['color'] !== '' ? $b['color'] : $accent;
+                    $inner = '<h1 style="margin:0;font-size:' . (int) $b['size'] . 'px;line-height:1.25;color:' . $c . ';text-align:' . $a . ';">' . self::esc($b['text']) . '</h1>';
                     break;
                 case 'text':
-                    foreach (preg_split('/\n{2,}/', trim($b['text'])) ?: [] as $para) {
-                        if (trim($para) === '') { continue; }
-                        $body .= '<p style="margin:0 0 16px;text-align:' . $a . ';">' . nl2br(self::esc(trim($para)), false) . "</p>\n";
+                    $c = $b['color'] !== '' ? $b['color'] : '#222222';
+                    $paras = array_values(array_filter(array_map('trim', preg_split('/\n{2,}/', trim($b['text'])) ?: []), static fn($p) => $p !== ''));
+                    foreach ($paras as $k => $para) {
+                        $mb = $k === count($paras) - 1 ? 0 : max(8, (int) round($b['size'] * 0.75));
+                        $inner .= '<p style="margin:0 0 ' . $mb . 'px;font-size:' . (int) $b['size'] . 'px;line-height:1.6;color:' . $c . ';text-align:' . $a . ';">' . nl2br(self::esc($para), false) . '</p>';
                     }
                     break;
                 case 'image':
-                    if ($b['src'] === '') { break; }
-                    $img = '<img src="' . self::esc($b['src']) . '" alt="' . self::esc($b['alt']) . '" width="536" style="display:block;margin:0 auto;max-width:100%;height:auto;border:0;">';
-                    if ($b['link'] !== '') { $img = '<a href="' . self::esc($b['link']) . '">' . $img . '</a>'; }
-                    $body .= '<p style="margin:0 0 16px;text-align:center;">' . $img . "</p>\n";
+                    if ($b['src'] === '') {
+                        if ($editor) { $inner = '<div style="height:120px;background:#e5e7eb;border-radius:6px;"></div>'; }
+                        break;
+                    }
+                    $m = $a === 'left' ? '0 auto 0 0' : ($a === 'right' ? '0 0 0 auto' : '0 auto');
+                    $inner = '<img src="' . self::esc($b['src']) . '" alt="' . self::esc($b['alt']) . '" width="' . (int) round(536 * $b['width'] / 100) . '" style="display:block;margin:' . $m . ';width:' . (int) $b['width'] . '%;max-width:100%;height:auto;border:0;border-radius:' . (int) $b['radius'] . 'px;">';
+                    if ($b['link'] !== '') { $inner = '<a href="' . self::esc($b['link']) . '">' . $inner . '</a>'; }
                     break;
                 case 'button':
-                    if ($b['label'] === '' || $b['url'] === '') { break; }
+                    if ($b['label'] === '' || $b['url'] === '') {
+                        if ($editor) { $inner = '<div style="height:44px;"></div>'; }
+                        break;
+                    }
                     $bg = $b['color'] !== '' ? $b['color'] : $accent;
-                    $body .= '<p style="margin:0 0 16px;text-align:' . $a . ';"><a href="' . self::esc($b['url']) . '" style="display:inline-block;background:' . $bg . ';color:' . self::contrastText($bg) . ';text-decoration:none;font-weight:bold;padding:12px 24px;border-radius:6px;">' . self::esc($b['label']) . "</a></p>\n";
+                    $inner = '<div style="text-align:' . $a . ';"><a href="' . self::esc($b['url']) . '" style="display:' . ($b['full'] ? 'block;text-align:center' : 'inline-block') . ';background:' . $bg . ';color:' . self::contrastText($bg) . ';text-decoration:none;font-weight:bold;padding:12px 24px;border-radius:' . (int) $b['radius'] . 'px;">' . self::esc($b['label']) . '</a></div>';
                     break;
                 case 'divider':
-                    $body .= "<hr style=\"border:0;border-top:1px solid #dddddd;margin:24px 0;\">\n";
+                    $inner = '<hr style="border:0;border-top:1px solid ' . ($b['color'] !== '' ? $b['color'] : '#dddddd') . ';margin:0;">';
                     break;
                 case 'spacer':
                     $h = (int) $b['height'];
-                    $body .= '<div style="height:' . $h . 'px;line-height:' . $h . "px;\">&nbsp;</div>\n";
+                    $inner = '<div style="height:' . $h . 'px;line-height:' . $h . 'px;">&nbsp;</div>';
                     break;
                 case 'footer':
                     if ($b['text'] !== '') {
-                        $body .= '<p style="margin:24px 0 4px;font-size:12px;line-height:1.5;color:#6b7280;text-align:center;">' . nl2br(self::esc($b['text']), false) . "</p>\n";
+                        $inner .= '<p style="margin:0 0 4px;font-size:' . (int) $b['size'] . 'px;line-height:1.5;color:#6b7280;text-align:center;">' . nl2br(self::esc($b['text']), false) . '</p>';
                     }
-                    $body .= '<p style="margin:0;font-size:12px;text-align:center;"><a href="{{unsubscribe_url}}" style="color:#6b7280;">' . self::esc($b['label']) . "</a></p>\n";
+                    $inner .= '<p style="margin:0;font-size:' . (int) $b['size'] . 'px;text-align:center;"><a href="{{unsubscribe_url}}" style="color:#6b7280;">' . self::esc($b['label']) . '</a></p>';
                     break;
             }
+            if ($inner === '' && !$editor) {
+                continue;
+            }
+            $bgCss = $b['bg'] !== '' ? 'background:' . $b['bg'] . ';' : '';
+            $tag = $editor ? ' data-bid="' . (int) $i . '"' : '';
+            $body .= '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"' . $tag . '><tr><td style="' . $bgCss . 'padding:' . (int) $b['pt'] . 'px ' . (int) $b['pr'] . 'px ' . (int) $b['pb'] . 'px ' . (int) $b['pl'] . 'px;">' . $inner . "</td></tr></table>\n";
         }
         $marker = self::MARK . base64_encode((string) json_encode(['b' => $blocks, 't' => $theme], JSON_UNESCAPED_UNICODE)) . "-->\n";
         return $marker
