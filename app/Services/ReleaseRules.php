@@ -32,13 +32,13 @@ final class ReleaseRules
         }
         $has = static fn(string $n): bool => in_array($n, $names, true);
         if (!$has('app/Services/LicenseService.php') || !$has('public/index.php')) {
-            return 'This does not look like a Temail package. Build it with: php tools/build_editions.php --server=https://temail.com';
+            return 'This does not look like a TEmailBox package. Build it with: php tools/build_editions.php --server=https://temailbox.com';
         }
         $banned = ['.env', 'config/config.php', 'config/installed.lock', 'app/Services/HostedLicense.php', 'app/Services/PaystackClient.php',
             'app/Services/PaymentService.php', 'app/Services/LicenseServer.php', 'app/Controllers/BuyController.php'];
         foreach ($names as $n) {
             if (in_array($n, $banned, true) || str_starts_with($n, 'storage/releases') || str_starts_with($n, 'app/Controllers/Admin/') || (str_starts_with($n, 'storage/logs/') && !str_ends_with($n, '/') && !str_ends_with($n, '.gitkeep'))) {
-                return 'This is the wrong package: it contains ' . $n . '. Upload temail-selfhosted.zip, not the hosted one.';
+                return 'This is the wrong package: it contains ' . $n . '. Upload temailbox-selfhosted.zip, not the hosted one.';
             }
         }
         return null;
@@ -46,7 +46,7 @@ final class ReleaseRules
 
     public static function fileLabel(string $version): string
     {
-        return 'temail-' . preg_replace('/[^A-Za-z0-9.\-]/', '', $version) . '.zip';
+        return 'temailbox-' . preg_replace('/[^A-Za-z0-9.\-]/', '', $version) . '.zip';
     }
 
     public static function makeLink(int $releaseId, int $time, string $key): string
@@ -79,7 +79,7 @@ final class ReleaseRules
             return 'Download is available once the payment is confirmed.';
         }
         if (($p['edition'] ?? '') !== 'selfhosted') {
-            return 'This license runs on Temail\'s servers, so there is nothing to download.';
+            return 'This license runs on TEmailBox\'s servers, so there is nothing to download.';
         }
         if (!empty($p['renews_token_id']) || !empty($p['upgrade_token_id'])) {
             return 'Renewals and upgrades do not need a new download. Use the receipt of your first purchase.';

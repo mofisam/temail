@@ -12,4 +12,4 @@
     </li>
 <?php endforeach; ?>
 </ol></div>
-<p class="small text-body-secondary mt-3"><?= e(t('Stuck? Ask the person who gave you access, or contact the company you bought Temail from.')) ?></p>
+<p class="small text-body-secondary mt-3"><?= e(t('Stuck? Ask the person who gave you access, or contact the company you bought TEmailBox from.')) ?></p>

@@ -17,7 +17,7 @@
     <?php if (!empty($canRegister)): ?>
         <div class="card-footer text-center small">
             <?= e(t('Have a license token?')) ?> <a href="<?= e(url('register')) ?>"><?= e(t('Create your account')) ?></a><br>
-            <?= e(t('No token yet?')) ?> <a href="<?= e(url('buy')) ?>"><?= e(t('Buy Temail')) ?></a>
+            <?= e(t('No token yet?')) ?> <a href="<?= e(url('buy')) ?>"><?= e(t('Buy TEmailBox')) ?></a>
         </div>
     <?php endif; ?>
 </div>

@@ -50,7 +50,7 @@ final class BackupController extends Controller
         }
         $json = $what === 'templates';
         header('Content-Type: ' . ($json ? 'application/json' : 'text/csv') . '; charset=utf-8');
-        header('Content-Disposition: attachment; filename="temail-' . $what . '-' . $stamp . ($json ? '.json' : '.csv') . '"');
+        header('Content-Disposition: attachment; filename="temailbox-' . $what . '-' . $stamp . ($json ? '.json' : '.csv') . '"');
         header('Cache-Control: no-store');
         $out = fopen('php://output', 'wb');
         $this->write($what, $aid, $out);
@@ -88,7 +88,7 @@ final class BackupController extends Controller
 
     private function zip(int $aid, string $stamp): never
     {
-        $tmp = sys_get_temp_dir() . '/temail_bk_' . bin2hex(random_bytes(6));
+        $tmp = sys_get_temp_dir() . '/temailbox_bk_' . bin2hex(random_bytes(6));
         mkdir($tmp, 0700);
         $zipPath = $tmp . '/backup.zip';
         $zip = new \ZipArchive();
@@ -99,10 +99,10 @@ final class BackupController extends Controller
             fclose($h);
             $zip->addFile("$tmp/$file", $file);
         }
-        $zip->addFromString('README.txt', "Temail backup, " . gmdate('c') . " (UTC)\n\ncontacts.csv   Re-import with Contacts > Import.\ngroups.csv     Group names and colours.\ntemplates.json Restore with Settings > Backup > Restore templates.\ncampaigns.csv  A summary of past campaigns (the reports themselves are not included).\n");
+        $zip->addFromString('README.txt', "TEmailBox backup, " . gmdate('c') . " (UTC)\n\ncontacts.csv   Re-import with Contacts > Import.\ngroups.csv     Group names and colours.\ntemplates.json Restore with Settings > Backup > Restore templates.\ncampaigns.csv  A summary of past campaigns (the reports themselves are not included).\n");
         $zip->close();
         header('Content-Type: application/zip');
-        header('Content-Disposition: attachment; filename="temail-backup-' . $stamp . '.zip"');
+        header('Content-Disposition: attachment; filename="temailbox-backup-' . $stamp . '.zip"');
         header('Content-Length: ' . filesize($zipPath));
         header('Cache-Control: no-store');
         readfile($zipPath);
@@ -122,7 +122,7 @@ final class BackupController extends Controller
             foreach ($db->all('SELECT name, subject, html_body, text_body, category FROM templates WHERE user_id = ? AND is_system = 0 ORDER BY id', [$aid]) as $t) {
                 $items[] = $t;
             }
-            fwrite($out, json_encode(['format' => 'temail-templates', 'version' => 1, 'exported_at' => gmdate('c'), 'templates' => $items], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
+            fwrite($out, json_encode(['format' => 'temailbox-templates', 'version' => 1, 'exported_at' => gmdate('c'), 'templates' => $items], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
             return;
         }
         fwrite($out, "\xEF\xBB\xBF");

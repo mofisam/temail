@@ -40,13 +40,16 @@ $initial = strtoupper(substr(trim((string) ($me['name'] ?? '?')) ?: '?', 0, 1));
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap<?= lang_dir() === 'rtl' ? '.rtl' : '' ?>.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="icon" href="<?= e(asset('brand/favicon.svg')) ?>" type="image/svg+xml">
+    <link rel="icon" href="<?= e(asset('brand/favicon.ico')) ?>" sizes="48x48">
+    <link rel="apple-touch-icon" href="<?= e(asset('brand/apple-touch-icon.png')) ?>">
     <link href="<?= e(asset('css/app.css')) ?>" rel="stylesheet">
 </head>
 <body>
 <a class="skip-link" href="#main"><?= e(t('Skip to content')) ?></a>
 <?php
 $renderNav = function () use ($navGroups, $me, $initial): void { ?>
-    <a class="sidebar-brand" href="<?= e(url('dashboard')) ?>"><span class="logo"><i class="bi bi-envelope-paper-fill"></i></span><span class="lbl"><?= e(app_name()) ?></span></a>
+    <a class="sidebar-brand" href="<?= e(url('dashboard')) ?>"><span class="logo"><img src="<?= e(asset('brand/mark.svg')) ?>" alt="" width="30" height="30"></span><span class="lbl"><?= e(app_name()) ?></span></a>
     <nav aria-label="Main">
         <?php foreach ($navGroups as $group => $items): ?>
             <?php if ($group !== ''): ?><div class="snav-group"><span class="lbl"><?= e(t($group)) ?></span></div><?php endif; ?>
@@ -103,6 +106,7 @@ $renderNav = function () use ($navGroups, $me, $initial): void { ?>
             <?php endif; ?>
             <?php require ROOT_PATH . '/app/Views/partials/flash.php'; ?>
             <?= $content ?>
+            <?php require ROOT_PATH . '/app/Views/partials/made_by.php'; ?>
         </main>
     </div>
 </div>

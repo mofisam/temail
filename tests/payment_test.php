@@ -66,10 +66,10 @@ PaystackClient::$transport = function (string $method, string $url, ?string $jso
     }
     return ['status' => 404, 'body' => json_encode(['status' => false, 'message' => 'Transaction reference not found'])];
 };
-[$u, $err] = PaystackClient::initialize('a@b.co', 1500000, 'NGN', 'TM-1', 'https://temail.com/pay/return/k', ['plan' => 'Starter']);
+[$u, $err] = PaystackClient::initialize('a@b.co', 1500000, 'NGN', 'TM-1', 'https://temailbox.com/pay/return/k', ['plan' => 'Starter']);
 $sent = json_decode((string) $seen[0][2], true);
 check('initialize returns checkout url', $u === 'https://checkout.paystack.com/abc' && $err === null);
-check('initialize sends amount in kobo + callback', $sent['amount'] === 1500000 && $sent['callback_url'] === 'https://temail.com/pay/return/k' && $sent['currency'] === 'NGN');
+check('initialize sends amount in kobo + callback', $sent['amount'] === 1500000 && $sent['callback_url'] === 'https://temailbox.com/pay/return/k' && $sent['currency'] === 'NGN');
 [$d, $err] = PaystackClient::verify('TM-1');
 check('verify returns data', $d !== null && R::judge($pay, $d)[0] === true);
 [$d, $err] = PaystackClient::verify('TM-404');

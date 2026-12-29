@@ -78,7 +78,7 @@ final class WebhookController extends Controller
         }
         [$status, $err] = WebhookService::post((string) $h['url'], $secret, [
             'id' => 'evt_test', 'type' => 'test', 'created_at' => gmdate('c'),
-            'data' => ['message' => 'This is a test from Temail.'],
+            'data' => ['message' => 'This is a test from TEmailBox.'],
         ]);
         if (WebhookRules::success($status)) {
             flash('success', t('Your receiver answered :status. It is working.', ['status' => $status]));

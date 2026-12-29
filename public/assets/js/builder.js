@@ -1,4 +1,4 @@
-/* Temail visual builder: a full-screen editor (live email in the middle, block list and settings on the left).
+/* TEmailBox visual builder: a full-screen editor (live email in the middle, block list and settings on the left).
  * The browser only edits a list of blocks. The server (/builder/render) always makes the HTML, so nothing unsafe is built here. */
 (function () {
     'use strict';

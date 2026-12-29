@@ -13,17 +13,17 @@ On the server (needs `mysqldump` and `tar`):
 
     php tools/backup.php
 
-It writes `storage/backups/temail-<date>.tar.gz` and keeps the newest 14 (`--keep=30` to change). Use `--dir=/home/you/backups` to store it outside the web folder.
+It writes `storage/backups/temailbox-<date>.tar.gz` and keeps the newest 14 (`--keep=30` to change). Use `--dir=/home/you/backups` to store it outside the web folder.
 
 Nightly at 02:30 from cron:
 
-    30 2 * * * /usr/bin/php /path/to/temail/tools/backup.php >> /path/to/temail/storage/logs/backup.log 2>&1
+    30 2 * * * /usr/bin/php /path/to/temailbox/tools/backup.php >> /path/to/temailbox/storage/logs/backup.log 2>&1
 
 **Copy backups off the server** (another machine or cloud storage). A backup on the same disk does not survive a lost server. The archive contains secrets, so keep it private.
 
 ## Restore
 1. Install the code package on the new server and make an empty database.
-2. Unpack the backup somewhere private: `tar -xzf temail-20270101-023000.tar.gz -C /tmp/restore`
+2. Unpack the backup somewhere private: `tar -xzf temailbox-20270101-023000.tar.gz -C /tmp/restore`
 3. Import: `mysql -u USER -p DBNAME < /tmp/restore/database.sql`
 4. Copy `.env`, `config/config.php`, `config/installed.lock` into the project (update DB_* in `.env` if the new database differs) and `storage/uploads` into `storage/`.
 5. Make sure the cron jobs exist again (see README) and sign in.

@@ -47,7 +47,7 @@ check('strict never upgrades a refusal', P::applyIntegrity(['status' => 'revoked
 
 // real files on disk: build, sign, scan, tamper
 $kp = S::generateKeyPair();
-$root = sys_get_temp_dir() . '/temail_integrity_' . bin2hex(random_bytes(4));
+$root = sys_get_temp_dir() . '/temailbox_integrity_' . bin2hex(random_bytes(4));
 mkdir($root . '/app/Core', 0775, true);
 mkdir($root . '/public/assets', 0775, true);
 mkdir($root . '/storage/uploads', 0775, true);

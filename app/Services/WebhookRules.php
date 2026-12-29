@@ -31,7 +31,7 @@ final class WebhookRules
         }
         $p = parse_url($url);
         if (!$p || ($p['scheme'] ?? '') !== 'https' || empty($p['host'])) {
-            return 'Use a full https:// address, for example https://example.com/hooks/temail.';
+            return 'Use a full https:// address, for example https://example.com/hooks/temailbox.';
         }
         if (isset($p['user']) || isset($p['pass'])) {
             return 'Leave the user name and password out of the address.';

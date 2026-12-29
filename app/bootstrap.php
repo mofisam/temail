@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 if (PHP_VERSION_ID < 80200) {
     http_response_code(500);
-    exit('Temail requires PHP 8.2 or newer.');
+    exit('TEmailBox requires PHP 8.2 or newer.');
 }
 
 // PSR-4 style autoloader: App\Core\Router => app/Core/Router.php

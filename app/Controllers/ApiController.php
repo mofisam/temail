@@ -166,13 +166,13 @@ final class ApiController extends Controller
         header('Cache-Control: no-store');
         $key = ApiKeys::fromServer($_SERVER);
         if ($key === null || !ApiKeys::looksValid($key)) {
-            header('WWW-Authenticate: Bearer realm="Temail"');
+            header('WWW-Authenticate: Bearer realm="TEmailBox"');
             $this->fail(401, 'unauthorized', 'Send your API key as "Authorization: Bearer mf_...".');
         }
         $db = Database::conn();
         $row = $db->one('SELECT id, user_id, is_active FROM api_keys WHERE key_hash = ? LIMIT 1', [ApiKeys::hash($key)]);
         if (!$row || (int) $row['is_active'] !== 1) {
-            header('WWW-Authenticate: Bearer realm="Temail"');
+            header('WWW-Authenticate: Bearer realm="TEmailBox"');
             $this->fail(401, 'unauthorized', 'This API key is not valid or has been turned off.');
         }
         $owner = User::find((int) $row['user_id']);

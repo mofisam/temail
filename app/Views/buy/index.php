@@ -1,7 +1,7 @@
 <?php /** @var array $plans @var string $currency @var bool $ready @var int $picked @var array $lengths */
 $lengths = $lengths ?? [];
 $sel = (int) (old('plan_id', '') ?: $picked); $ed = old('edition', 'hosted'); ?>
-<h1 class="h4 mb-1"><?= e(t('Buy Temail')) ?></h1>
+<h1 class="h4 mb-1"><?= e(t('Buy TEmailBox')) ?></h1>
 <p class="text-body-secondary"><?= e(t('Pay securely with Paystack. Your license token appears as soon as the payment is confirmed.')) ?></p>
 <?php if (!$ready): ?>
     <div class="alert alert-warning"><?= e(t('Online payment is not switched on yet. Please contact us to buy.')) ?></div>
@@ -42,7 +42,7 @@ $sel = (int) (old('plan_id', '') ?: $picked); $ed = old('edition', 'hosted'); ?>
     </fieldset>
     <fieldset>
         <legend class="form-label"><?= e(t('Where will you run it?')) ?></legend>
-        <div class="form-check"><input class="form-check-input" type="radio" name="edition" id="ed1" value="hosted" <?= $ed !== 'selfhosted' ? 'checked' : '' ?>><label class="form-check-label" for="ed1"><?= e(t('On Temail\'s servers')) ?> <span class="text-body-secondary"><?= e(t('(nothing to install)')) ?></span></label></div>
+        <div class="form-check"><input class="form-check-input" type="radio" name="edition" id="ed1" value="hosted" <?= $ed !== 'selfhosted' ? 'checked' : '' ?>><label class="form-check-label" for="ed1"><?= e(t('On TEmailBox\'s servers')) ?> <span class="text-body-secondary"><?= e(t('(nothing to install)')) ?></span></label></div>
         <div class="form-check"><input class="form-check-input" type="radio" name="edition" id="ed2" value="selfhosted" <?= $ed === 'selfhosted' ? 'checked' : '' ?>><label class="form-check-label" for="ed2"><?= e(t('On my own domain')) ?> <span class="text-body-secondary"><?= e(t('(you install it, for example at mail.yourdomain.com; plans marked "Hosted only" are not available this way)')) ?></span></label></div>
     </fieldset>
     <div class="row g-3">

@@ -4,7 +4,7 @@ declare(strict_types=1);
 /**
  * Cron entry point. Run EVERY MINUTE:
  *
- *     * * * * * /usr/bin/php /full/path/to/temail/cron/send_queue.php >> /dev/null 2>&1
+ *     * * * * * /usr/bin/php /full/path/to/temailbox/cron/send_queue.php >> /dev/null 2>&1
  *
  * Optional argument: max seconds to spend per run (default 50), e.g.  php send_queue.php 40
  * It starts due campaigns and sends the next batch of each running campaign. Safe to overlap: only one run works at a time.
@@ -22,7 +22,7 @@ use App\Core\Database;
 use App\Services\CampaignSender;
 
 if (!Config::installed()) {
-    fwrite(STDERR, "Temail is not installed yet.\n");
+    fwrite(STDERR, "TEmailBox is not installed yet.\n");
     exit(1);
 }
 

@@ -25,7 +25,7 @@ final class AutoresponderService
     {
         $db = Database::conn();
         $sum = ['enrolled' => 0, 'queued' => 0, 'stopped' => 0, 'completed' => 0, 'locked' => false];
-        if ((int) $db->value("SELECT GET_LOCK('temail_autoresponders', 0)") !== 1) {
+        if ((int) $db->value("SELECT GET_LOCK('temailbox_autoresponders', 0)") !== 1) {
             $sum['locked'] = true;
             return $sum;
         }
@@ -34,7 +34,7 @@ final class AutoresponderService
             self::enrol($sum);
             self::queueDue($sum);
         } finally {
-            $db->value("SELECT RELEASE_LOCK('temail_autoresponders')");
+            $db->value("SELECT RELEASE_LOCK('temailbox_autoresponders')");
         }
         return $sum;
     }

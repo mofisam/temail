@@ -18,7 +18,7 @@ use App\Core\Config;
 use App\Services\Migrator;
 
 if (!Config::installed()) {
-    fwrite(STDERR, "Temail is not installed yet.\n");
+    fwrite(STDERR, "TEmailBox is not installed yet.\n");
     exit(1);
 }
 $res = Migrator::run();

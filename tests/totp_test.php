@@ -35,7 +35,7 @@ check('an older code than the last one is refused', T::verify($secret, T::code($
 
 $s = T::newSecret();
 check('new secrets are 32 base32 chars and differ', strlen($s) === 32 && preg_match('/^[A-Z2-7]+$/', $s) === 1 && $s !== T::newSecret());
-check('otpauth link carries secret and issuer', str_contains(T::uri($s, 'ada@x.co', 'Temail'), 'secret=' . $s) && str_contains(T::uri($s, 'ada@x.co', 'Temail'), 'issuer=Temail'));
+check('otpauth link carries secret and issuer', str_contains(T::uri($s, 'ada@x.co', 'TEmailBox'), 'secret=' . $s) && str_contains(T::uri($s, 'ada@x.co', 'TEmailBox'), 'issuer=TEmailBox'));
 
 $codes = T::recoveryCodes();
 check('eight unique recovery codes in xxxx-xxxx form', count($codes) === 8 && count(array_unique($codes)) === 8 && preg_match('/^[a-z0-9]{4}-[a-z0-9]{4}$/', $codes[0]) === 1);

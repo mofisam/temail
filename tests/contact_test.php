@@ -35,7 +35,7 @@ cc(C::parse(['name' => ['x']] + $good, 30, 'en')[1] !== null, 'array input does 
 cc(C::parse($good, 30, '<script>')[0]['lang'] === '', 'bad language code dropped');
 cc(C::throttled(4, 2) === null && C::throttled(5, 0) !== null && C::throttled(0, 3) !== null, 'throttle limits');
 cc(C::replyError('') !== null && C::replyError('Thanks!') === null && C::replyError(str_repeat('a', 8001)) !== null, 'reply rules');
-cc(!str_contains(C::subjectFor("x\nBcc: a"), "\n") && C::subjectFor('billing') === 'Temail: Payments and invoices', 'subject is fixed text, never visitor text');
+cc(!str_contains(C::subjectFor("x\nBcc: a"), "\n") && C::subjectFor('billing') === 'TEmailBox: Payments and invoices', 'subject is fixed text, never visitor text');
 
 // admin permission for the messages pages
 cc(StaffRules::permissionFor('GET', '/admin/messages') === 'messages' && StaffRules::permissionFor('POST', '/admin/messages/5/reply') === 'messages', 'messages need their own permission');

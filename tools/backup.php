@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 // Full backup from the command line (run it on the server, ideally from cron once a night):
 //
-//     php tools/backup.php                     writes storage/backups/temail-YYYYmmdd-HHMMSS.tar.gz
+//     php tools/backup.php                     writes storage/backups/temailbox-YYYYmmdd-HHMMSS.tar.gz
 //     php tools/backup.php --keep=14           also deletes the oldest backups, keeping the newest 14 (default 14)
 //     php tools/backup.php --dir=/home/me/bk   write somewhere else (a folder outside the web root is safest)
 //
@@ -64,7 +64,7 @@ $list = [];
 foreach (['.env', 'config/config.php', 'config/installed.lock', 'storage/uploads'] as $rel) {
     if (file_exists(ROOT_PATH . '/' . $rel)) { $list[] = $rel; }
 }
-$out = $dir . '/temail-' . date('Ymd-His') . '.tar.gz';
+$out = $dir . '/temailbox-' . date('Ymd-His') . '.tar.gz';
 $args = ['tar', '-czf', $out, '-C', $work, 'database.sql'];
 foreach ($list as $rel) { array_push($args, '-C', ROOT_PATH, $rel); }
 $proc = proc_open($args, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
@@ -78,7 +78,7 @@ if ($code !== 0 || !is_file($out)) { @unlink($out); fail('tar failed. ' . $err);
 echo 'Backup written: ' . $out . ' (' . number_format((int) round(filesize($out) / 1024)) . " KB)\n";
 
 // 3) keep only the newest backups
-$all = glob($dir . '/temail-*.tar.gz') ?: [];
+$all = glob($dir . '/temailbox-*.tar.gz') ?: [];
 sort($all);
 foreach (array_slice($all, 0, max(0, count($all) - $keep)) as $old) {
     @unlink($old);

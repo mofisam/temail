@@ -4,7 +4,7 @@
     <h1 class="h4 mb-1"><i class="bi bi-check-circle-fill text-success"></i> <?= e($up ? t('Plan upgraded') : t('License renewed')) ?></h1>
     <p class="text-body-secondary"><?= th($up ? 'Thank you, :name. Your :plan license is active with the bigger limits now and still ends on :date.' : 'Thank you, :name. Your :plan license now runs until :date.', ['name' => e($p['buyer_name']), 'plan' => '<strong>' . e($plan['name'] ?? '') . '</strong>', 'date' => '<strong>' . ($renewed && $renewed['expires_at'] ? e(human_date($renewed['expires_at'], user_tz(), 'd M Y')) : e(t('further notice'))) . '</strong>']) ?></p>
     <?php if ($p['edition'] === 'selfhosted'): ?>
-        <div class="alert alert-info small"><?= th('Nothing to enter. Your own Temail picks up the new date at its next automatic check (every few hours), or straight away: open :license there and choose :check.', ['license' => '<strong>' . e(t('License')) . '</strong>', 'check' => '<strong>' . e(t('Check license now')) . '</strong>']) ?></div>
+        <div class="alert alert-info small"><?= th('Nothing to enter. Your own TEmailBox picks up the new date at its next automatic check (every few hours), or straight away: open :license there and choose :check.', ['license' => '<strong>' . e(t('License')) . '</strong>', 'check' => '<strong>' . e(t('Check license now')) . '</strong>']) ?></div>
     <?php else: ?>
         <div class="alert alert-info small"><?= e(t('Nothing to enter. The new date is already active on your account.')) ?></div>
     <?php endif; ?>
@@ -25,9 +25,9 @@
     </div>
     <?php if ($p['edition'] === 'selfhosted'): ?>
         <div class="panel p-3 mb-3">
-            <div class="fw-semibold mb-1"><?= e(t('Download Temail')) ?></div>
-            <p class="small text-body-secondary mb-2"><?= e(t('One zip file with everything you need to run Temail on your own domain.')) ?></p>
-            <a class="btn btn-primary" href="<?= e(url('pay/download/' . $p['access_key'])) ?>"><i class="bi bi-download"></i> <?= e(t('Download Temail')) ?></a>
+            <div class="fw-semibold mb-1"><?= e(t('Download TEmailBox')) ?></div>
+            <p class="small text-body-secondary mb-2"><?= e(t('One zip file with everything you need to run TEmailBox on your own domain.')) ?></p>
+            <a class="btn btn-primary" href="<?= e(url('pay/download/' . $p['access_key'])) ?>"><i class="bi bi-download"></i> <?= e(t('Download TEmailBox')) ?></a>
         </div>
         <ol class="mb-3">
             <li><?= e(t('Unzip the file and upload its contents to your hosting (for example with your host\'s File Manager).')) ?></li>

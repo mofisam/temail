@@ -76,7 +76,7 @@ final class InstallController extends Controller
             $db->select_db($f['db_name']);
 
             if ($db->query("SHOW TABLES LIKE 'users'")->num_rows > 0) {
-                $fail('This database already contains Temail tables. Use an empty database.');
+                $fail('This database already contains TEmailBox tables. Use an empty database.');
             }
 
             $sql = (string) file_get_contents(ROOT_PATH . '/database/schema.sql');
@@ -144,7 +144,7 @@ final class InstallController extends Controller
             $secrets['PAYSTACK_SECRET_KEY'] = '';
         }
         $envFile = ROOT_PATH . '/.env';
-        if (!Env::write($envFile, $secrets, "Temail secrets. Keep this file out of the web root, out of backups you share, and out of git.\nWritten by the installer " . gmdate('c'))) {
+        if (!Env::write($envFile, $secrets, "TEmailBox secrets. Keep this file out of the web root, out of backups you share, and out of git.\nWritten by the installer " . gmdate('c'))) {
             // Cannot write next to the app: fall back to config.php so the install still works (the setup check will warn).
             $config['app_key'] = $secrets['APP_KEY'];
             $config['db'] = ['host' => $f['db_host'], 'port' => $f['db_port'], 'name' => $f['db_name'], 'user' => $f['db_user'], 'pass' => $f['db_pass']];

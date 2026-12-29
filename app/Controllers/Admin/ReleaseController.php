@@ -42,7 +42,7 @@ final class ReleaseController extends AdminController
         }
         $size = (int) $f['size'];
         if ($size < 1000 || $size > ReleaseRules::MAX_BYTES) {
-            flash('danger', 'The file size is not right for a Temail package.');
+            flash('danger', 'The file size is not right for a TEmailBox package.');
             $this->back('admin/releases', ['version' => $version, 'notes' => $notes]);
         }
         $zip = new \ZipArchive();

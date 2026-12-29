@@ -37,6 +37,7 @@ $initial = strtoupper(substr(trim((string) ($me['name'] ?? '?')) ?: '?', 0, 1));
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap<?= lang_dir() === 'rtl' ? '.rtl' : '' ?>.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="icon" href="<?= e(asset('brand/favicon.svg')) ?>" type="image/svg+xml">
     <link href="<?= e(asset('css/app.css')) ?>" rel="stylesheet">
 </head>
 <body>
@@ -91,6 +92,7 @@ $renderNav = function () use ($adminNav, $perms, $me, $initial): void { ?>
         <main class="content" id="main">
             <?php require ROOT_PATH . '/app/Views/partials/flash.php'; ?>
             <?= $content ?>
+            <?php require ROOT_PATH . '/app/Views/partials/made_by.php'; ?>
         </main>
     </div>
 </div>

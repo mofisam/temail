@@ -79,6 +79,6 @@ $smtpSel = (int) old('smtp_account_id', (string) ($smtp[0]['id'] ?? 0));
         </ul>
     <?php endif; ?>
     </div>
-    <p class="small text-body-secondary mt-3"><?= th('Messages from Compose are personal: they have no unsubscribe footer. If someone has unsubscribed or bounced before, Temail still skips them. To write to a whole group, use :link.', ['link' => '<a href="' . e(url('campaigns/create')) . '">' . e(t('a campaign')) . '</a>']) ?></p>
+    <p class="small text-body-secondary mt-3"><?= th('Messages from Compose are personal: they have no unsubscribe footer. If someone has unsubscribed or bounced before, TEmailBox still skips them. To write to a whole group, use :link.', ['link' => '<a href="' . e(url('campaigns/create')) . '">' . e(t('a campaign')) . '</a>']) ?></p>
 </div>
 </div>

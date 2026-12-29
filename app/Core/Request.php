@@ -15,7 +15,7 @@ final class Request
         return self::method() === 'POST';
     }
 
-    /** Sub-folder the app lives in, e.g. "" or "/temail". Never ends with "/". */
+    /** Sub-folder the app lives in, e.g. "" or "/temailbox". Never ends with "/". */
     public static function base(): string
     {
         static $base = null;

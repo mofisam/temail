@@ -1,12 +1,12 @@
 -- =====================================================================
---  Temail (working name) - Bulk mailing platform
+--  TEmailBox (working name) - Bulk mailing platform
 --  Stack: PHP 8.2+ / MySQL (mysqli) / MVC
 --  Charset: utf8mb4, Engine: InnoDB
 -- =====================================================================
 
-CREATE DATABASE IF NOT EXISTS temail
+CREATE DATABASE IF NOT EXISTS temailbox
   CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE temail;
+USE temailbox;
 
 SET FOREIGN_KEY_CHECKS = 0;
 
@@ -784,7 +784,7 @@ INSERT INTO plans (name, max_contacts, max_emails_month, max_smtp_accounts, max_
  ('Lifetime', 50000, 200000, 10, 20, 199.00, NULL);
 
 INSERT INTO system_settings (setting_key, setting_value) VALUES
- ('app_name', 'Temail'),
+ ('app_name', 'TEmailBox'),
  ('base_url', ''),
  ('license_mode', 'token'),
  ('registration_open', '0'),

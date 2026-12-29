@@ -286,7 +286,7 @@ final class RemoteLicense
             CURLOPT_TIMEOUT => 15, CURLOPT_CONNECTTIMEOUT => 8,
             CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
             CURLOPT_FOLLOWLOCATION => false, CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
-            CURLOPT_USERAGENT => 'Temail/' . Migrator::appVersion(),
+            CURLOPT_USERAGENT => 'TEmailBox/' . Migrator::appVersion(),
             CURLOPT_WRITEFUNCTION => static function ($c, string $chunk) use (&$body): int {
                 $body .= $chunk;
                 return strlen($body) > 65536 ? 0 : strlen($chunk); // abort oversized answers

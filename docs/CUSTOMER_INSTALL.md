@@ -1,10 +1,10 @@
-# Temail: installation guide (self-hosted)
+# TEmailBox: installation guide (self-hosted)
 
 You need: a domain with an SSL certificate (https), PHP 8.2 or newer, MySQL/MariaDB, and the ability to add cron jobs. Most shared hosting and any VPS qualify.
 
 ## 1. Upload
 1. Create an empty MySQL database and a database user for it (your hosting panel's "MySQL Databases").
-2. Upload and unzip the Temail package.
+2. Upload and unzip the TEmailBox package.
 3. Make the web address of your domain point to the **`public`** folder inside it. On shared hosting where you cannot change this, keep the files in the main folder: the included `.htaccess` forwards everything to `public`.
 4. Make the `config`, `storage/logs` and `storage/uploads` folders writable (permission 775).
 
@@ -18,11 +18,11 @@ Sign in. You will be taken to the **License** page. Paste the token you received
 In your hosting panel's "Cron jobs", add the four lines shown under **Settings → Setup check** (the path to PHP may be `/usr/bin/php` or `/usr/local/bin/php`):
 
 ```
-* * * * *    php /path/to/temail/cron/send_queue.php
-*/5 * * * *  php /path/to/temail/cron/fetch_mail.php
-*/5 * * * *  php /path/to/temail/cron/autoresponders.php
-* * * * *  php /path/to/temail/cron/webhooks.php
-0 */6 * * *  php /path/to/temail/cron/license_check.php
+* * * * *    php /path/to/temailbox/cron/send_queue.php
+*/5 * * * *  php /path/to/temailbox/cron/fetch_mail.php
+*/5 * * * *  php /path/to/temailbox/cron/autoresponders.php
+* * * * *  php /path/to/temailbox/cron/webhooks.php
+0 */6 * * *  php /path/to/temailbox/cron/license_check.php
 ```
 Without cron nothing is sent and the license cannot be re-confirmed.
 
@@ -40,7 +40,7 @@ Without cron nothing is sent and the license cannot be re-confirmed.
 
 ## Please do not edit program files
 
-Temail checks its own program files against a signed list and tells the vendor if any differ. Normal settings (`.env`, `config/config.php`, `.htaccess`, uploads) are fine to change. If you edit anything under `app/`, `public/` or `cron/`, the license may stop working. To restore, upload the original files from your download again.
+TEmailBox checks its own program files against a signed list and tells the vendor if any differ. Normal settings (`.env`, `config/config.php`, `.htaccess`, uploads) are fine to change. If you edit anything under `app/`, `public/` or `cron/`, the license may stop working. To restore, upload the original files from your download again.
 
 ## Team members and renewing
 - Add people under **Settings → Team** (invite link, role, and which SMTP accounts and mailboxes they may use). The number of seats depends on your plan.

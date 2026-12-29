@@ -32,17 +32,17 @@ check('email from "Name <a@b.co>"', N::emailFrom('Ada <ada@x.co>') === 'ada@x.co
 check('email from bare address', N::emailFrom(' ada@x.co ') === 'ada@x.co');
 check('no email found', N::emailFrom('Ada') === null && N::emailFrom(null) === null);
 
-$m = N::reminder('d14', 'Ada <b>', '2026-12-19 00:00:00', 'https://temail.com/license/renew', 'Temail', false);
-check('reminder names the date and link', str_contains($m['subject'], '19 Dec 2026') && str_contains($m['text'], 'https://temail.com/license/renew'));
+$m = N::reminder('d14', 'Ada <b>', '2026-12-19 00:00:00', 'https://temailbox.com/license/renew', 'TEmailBox', false);
+check('reminder names the date and link', str_contains($m['subject'], '19 Dec 2026') && str_contains($m['text'], 'https://temailbox.com/license/renew'));
 check('reminder html escapes the name', str_contains($m['html'], 'Ada &lt;b&gt;') && !str_contains($m['html'], 'Ada <b>'));
-$m = N::reminder('expired', 'Ada', '2026-12-01 00:00:00', 'https://temail.com/renew', 'Temail', true);
+$m = N::reminder('expired', 'Ada', '2026-12-01 00:00:00', 'https://temailbox.com/renew', 'TEmailBox', true);
 check('self-hosted wording asks for the token', str_contains($m['text'], 'paste your license token') && str_contains($m['subject'], 'expired'));
-$r = N::receipt('Ada', 'Starter', '₦15,000.00', 'TM-1', 'https://temail.com/pay/return/abc', 'new', 'Temail');
+$r = N::receipt('Ada', 'Starter', '₦15,000.00', 'TM-1', 'https://temailbox.com/pay/return/abc', 'new', 'TEmailBox');
 check('receipt has reference, amount and link', str_contains($r['text'], 'TM-1') && str_contains($r['text'], '₦15,000.00') && str_contains($r['text'], '/pay/return/abc'));
-$r = N::receipt('Ada', 'Starter', '₦15,000.00', 'TM-1', 'https://x/y', 'renewal', 'Temail');
+$r = N::receipt('Ada', 'Starter', '₦15,000.00', 'TM-1', 'https://x/y', 'renewal', 'TEmailBox');
 check('renewal receipt does not promise a token', !str_contains($r['text'], 'license token') && str_contains($r['subject'], 'renewal'));
 
-$u = N::receipt('Ada', 'Pro', '₦5,000', 'TM-2', 'https://x/y', 'upgrade', 'Temail');
+$u = N::receipt('Ada', 'Pro', '₦5,000', 'TM-2', 'https://x/y', 'upgrade', 'TEmailBox');
 check('upgrade receipt wording', str_contains($u['subject'], 'plan upgrade') && !str_contains($u['text'], 'license token'));
 
 // vendor mail with an injected transport

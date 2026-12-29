@@ -16,7 +16,7 @@ function check(string $name, bool $ok): void
     if (!$ok) { $fail++; }
 }
 $good = ['cron' => ['send_queue' => [Health::OK, 'Last ran just now.']], 'overdue_scheduled' => 0, 'paused_with_error' => 0, 'unfulfilled_paid' => 0,
-    'paystack_ready' => true, 'paystack_test' => false, 'mail_ready' => true, 'app_url' => 'https://temail.com', 'integrity_ok' => true];
+    'paystack_ready' => true, 'paystack_test' => false, 'mail_ready' => true, 'app_url' => 'https://temailbox.com', 'integrity_ok' => true];
 $by = fn(array $rows, string $label) => array_values(array_filter($rows, fn($r) => $r['label'] === $label))[0] ?? null;
 
 $rows = S::evaluate($good);

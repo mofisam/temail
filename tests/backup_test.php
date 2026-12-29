@@ -14,7 +14,7 @@ function check(string $name, bool $ok): void
     echo ($ok ? '  ok   ' : '  FAIL ') . $name . "\n";
     if (!$ok) { $fail++; }
 }
-$good = json_encode(['format' => 'temail-templates', 'version' => 1, 'templates' => [
+$good = json_encode(['format' => 'temailbox-templates', 'version' => 1, 'templates' => [
     ['name' => ' Welcome ', 'subject' => "Hi\r\nthere", 'html_body' => '<p>Hi</p>', 'text_body' => '', 'category' => 'Onboarding'],
     ['name' => 'No subject', 'subject' => '', 'html_body' => '<p>x</p>'],
     ['name' => '', 'subject' => 's', 'html_body' => '<p>x</p>'],
@@ -26,8 +26,8 @@ check('good templates are read, bad rows skipped', $e === null && count($t) === 
 check('line breaks in a subject become spaces; empty text becomes null', $t[0]['subject'] === 'Hi  there' && $t[0]['text_body'] === null && $t[1]['text_body'] === 'y' && $t[0]['category'] === 'Onboarding');
 check('not JSON is refused', B::parseTemplates('hello')[1] !== null);
 check('another kind of JSON is refused', B::parseTemplates('{"format":"other","templates":[]}')[1] !== null && B::parseTemplates('[1,2]')[1] !== null);
-check('a file with no usable templates is refused', str_contains((string) B::parseTemplates(json_encode(['format' => 'temail-templates', 'templates' => [['name' => 'x']]]))[1], 'No usable'));
-check('too many templates refused', B::parseTemplates(json_encode(['format' => 'temail-templates', 'templates' => array_fill(0, 201, ['name' => 'a', 'subject' => 'b', 'html_body' => 'c'])]))[1] !== null);
+check('a file with no usable templates is refused', str_contains((string) B::parseTemplates(json_encode(['format' => 'temailbox-templates', 'templates' => [['name' => 'x']]]))[1], 'No usable'));
+check('too many templates refused', B::parseTemplates(json_encode(['format' => 'temailbox-templates', 'templates' => array_fill(0, 201, ['name' => 'a', 'subject' => 'b', 'html_body' => 'c'])]))[1] !== null);
 check('too large a file is refused', B::parseTemplates(str_repeat('a', B::MAX_BYTES + 1))[1] !== null);
 check('names stay when free, get "(restored)" when taken', B::uniqueName('Welcome', ['other']) === 'Welcome' && B::uniqueName('Welcome', ['welcome']) === 'Welcome (restored)');
 check('and a number when that is taken too', B::uniqueName('Welcome', ['welcome', 'welcome (restored)']) === 'Welcome (restored) 2');

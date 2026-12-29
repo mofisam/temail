@@ -6,7 +6,7 @@ namespace App\Services;
 /** HOSTED EDITION ONLY. Rules for the public contact page (no account needed). Pure: no database, no clock of its own. */
 final class ContactRules
 {
-    public const TOPICS = ['sales' => 'Buying Temail', 'support' => 'Help with my account', 'billing' => 'Payments and invoices', 'selfhost' => 'Self-hosting my own copy', 'other' => 'Something else'];
+    public const TOPICS = ['sales' => 'Buying TEmailBox', 'support' => 'Help with my account', 'billing' => 'Payments and invoices', 'selfhost' => 'Self-hosting my own copy', 'other' => 'Something else'];
     public const MIN_SECONDS = 3;       // a person needs longer than this to fill the form; bots do not
     public const MAX_SECONDS = 7200;
     public const PER_IP_PER_HOUR = 5;
@@ -82,6 +82,6 @@ final class ContactRules
     /** One-line, header-safe subject for mail we send about a message. */
     public static function subjectFor(string $topic): string
     {
-        return 'Temail: ' . (self::TOPICS[$topic] ?? self::TOPICS['other']);
+        return 'TEmailBox: ' . (self::TOPICS[$topic] ?? self::TOPICS['other']);
     }
 }

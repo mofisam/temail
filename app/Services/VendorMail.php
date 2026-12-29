@@ -34,7 +34,7 @@ final class VendorMail
         $from = (string) Config::get('mail.from', 'billing@localhost');
         try {
             [, $raw] = MimeMessage::build([
-                'from_email' => $from, 'from_name' => (string) Config::get('mail.from_name', 'Temail'), 'to' => $to,
+                'from_email' => $from, 'from_name' => (string) Config::get('mail.from_name', 'TEmailBox'), 'to' => $to,
                 'subject' => $mail['subject'], 'text' => $mail['text'], 'html' => $mail['html'],
                 'message_id_domain' => substr(strrchr($from, '@') ?: '@localhost', 1),
             ]);

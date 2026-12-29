@@ -137,9 +137,16 @@ function status_badge(string $status): string
     return '<span class="badge text-bg-' . $cls . '">' . e(t(ucfirst(str_replace('_', ' ', $status)))) . '</span>';
 }
 
+/** The company behind the product. */
+function company_name(): string
+{
+    return 'TechEmpery';
+}
+
 function app_name(): string
 {
-    return \App\Models\Setting::get('app_name', 'Temail');
+    $n = (string) \App\Models\Setting::get('app_name', 'TEmailBox');
+    return $n === 'Temail' || $n === 'MailForge' ? 'TEmailBox' : $n; // older installs stored the old product name
 }
 
 /** Unread inbox count for the menu badge. Cached per request; never breaks a page. */

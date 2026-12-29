@@ -30,7 +30,7 @@ foreach (['loaded' => true, 'user' => $user] as $prop => $val) {
 }
 
 // ... and a Founder for the staff screens
-$staffMe = ['id' => 1, 'name' => 'Founder One', 'email' => 'f@temail.com', 'status' => 'active', 'role_name' => 'Founder', 'is_founder' => 1, 'perms' => ['*'], 'must_change_password' => 0, 'totp_secret_enc' => 'x', 'password_hash' => 'x', 'recovery_codes_json' => '[]'];
+$staffMe = ['id' => 1, 'name' => 'Founder One', 'email' => 'f@temailbox.com', 'status' => 'active', 'role_name' => 'Founder', 'is_founder' => 1, 'perms' => ['*'], 'must_change_password' => 0, 'totp_secret_enc' => 'x', 'password_hash' => 'x', 'recovery_codes_json' => '[]'];
 $sref = new ReflectionClass(\App\Services\StaffAuth::class);
 foreach (['loaded' => true, 'staff' => $staffMe] as $prop => $val) {
     $p = $sref->getProperty($prop);
@@ -144,7 +144,7 @@ render('admin installations', 'admin/installations/index', ['title' => 'I', 'q' 
     'rows' => [['id' => 1, 'domain' => 'shop.<x>.com', 'app_version' => '1.0', 'integrity_status' => 'modified', 'integrity_detail' => '1 file(s): app/a.php', 'ip_address' => '1.2.3.4', 'last_check_at' => '2026-12-01 10:00:00', 'created_at' => '2026-11-01 10:00:00', 'is_active' => 1, 'token_id' => 2, 'token_hint' => 'ABCDE', 'token_status' => 'active', 'issued_to' => 'Ada & Co', 'expires_at' => null, 'plan_name' => 'Pro',
         'health' => ['state' => 'online', 'label' => 'Online', 'class' => 'success', 'detail' => 'ok']]]], 'layouts/app', ['shop.&lt;x&gt;.com', 'Ada &amp; Co', 'Online', 'Modified', 'Strict mode']);
 render('admin installations (empty)', 'admin/installations/index', ['title' => 'I', 'q' => '', 'state' => '', 'counts' => [], 'rows' => []], 'layouts/admin', ['No installations here yet']);
-render('updates (pending)', 'settings/updates', ['title' => 'S', 'tab' => 'updates', 'version' => '1.2.0', 'pending' => ['010_x.sql'], 'history' => [['filename' => '009_editions.sql', 'applied_at' => '2026-12-01 10:00:00']]], 'layouts/app', ['Temail 1.2.0', 'Update database (1)', '010_x.sql', '009_editions.sql']);
+render('updates (pending)', 'settings/updates', ['title' => 'S', 'tab' => 'updates', 'version' => '1.2.0', 'pending' => ['010_x.sql'], 'history' => [['filename' => '009_editions.sql', 'applied_at' => '2026-12-01 10:00:00']]], 'layouts/app', ['TEmailBox 1.2.0', 'Update database (1)', '010_x.sql', '009_editions.sql']);
 render('updates (current)', 'settings/updates', ['title' => 'S', 'tab' => 'updates', 'version' => '1.0.0', 'pending' => [], 'history' => []], 'layouts/app', ['Database is up to date']);
 \App\Services\Lang::set('fr');
 render('updates in French', 'settings/updates', ['title' => 'S', 'tab' => 'updates', 'version' => '1.0.0', 'pending' => [], 'history' => []], 'layouts/app', ['Version installée', 'La base de données est à jour']);
@@ -293,18 +293,18 @@ render('campaign report (autoresponder step: no action buttons)', 'campaigns/sho
 $plan1 = ['id' => 1, 'name' => 'Starter <b>', 'price' => '15000.00', 'max_contacts' => 1000, 'max_emails_month' => 5000, 'duration_days' => 365];
 render('buy', 'buy/index', ['title' => 'Buy', 'wide' => true, 'plans' => [$plan1], 'currency' => 'NGN', 'ready' => true, 'picked' => 1], 'layouts/auth', ['Pay with Paystack', 'Starter &lt;b&gt;', '₦15,000', 'On my own domain']);
 \App\Services\Lang::set('fr');
-render('buy in French', 'buy/index', ['title' => 'Buy', 'wide' => true, 'plans' => [$plan1], 'currency' => 'NGN', 'ready' => true, 'picked' => 1], 'layouts/auth', ['Payer avec Paystack', 'Acheter Temail', 'contacts,']);
+render('buy in French', 'buy/index', ['title' => 'Buy', 'wide' => true, 'plans' => [$plan1], 'currency' => 'NGN', 'ready' => true, 'picked' => 1], 'layouts/auth', ['Payer avec Paystack', 'Acheter TEmailBox', 'contacts,']);
 \App\Services\Lang::set('en');
 \App\Services\Lang::set('de');
 render('renew page in German', 'buy/renew_find', ['title' => 'Renew', 'token' => ''], 'layouts/auth', ['Lizenz verlängern', 'Meine Lizenz finden']);
 \App\Services\Lang::set('en');
 render('buy (not ready)', 'buy/index', ['title' => 'Buy', 'wide' => true, 'plans' => [], 'currency' => 'NGN', 'ready' => false, 'picked' => 0], 'layouts/auth', ['not switched on']);
 $pay = ['id' => 1, 'reference' => 'TM-261202-ABCDEF123456', 'buyer_name' => 'Ada <x>', 'email' => 'ada@x.co', 'edition' => 'selfhosted', 'plan_id' => 1, 'access_key' => str_repeat('a', 32), 'discount_minor' => 0, 'currency' => 'NGN', 'amount_minor' => 1500000, 'upgrade_token_id' => null, 'renews_token_id' => null];
-render('receipt paid', 'buy/receipt', ['title' => 'R', 'wide' => true, 'p' => $pay, 'state' => 'paid', 'message' => '', 'token' => 'TM-AAAAA-BBBBB-CCCCC-DDDDD', 'plan' => $plan1, 'receiptUrl' => 'https://temail.com/pay/return/k'], 'layouts/auth', ['TM-AAAAA-BBBBB-CCCCC-DDDDD', 'Payment received', 'Ada &lt;x&gt;']);
+render('receipt paid', 'buy/receipt', ['title' => 'R', 'wide' => true, 'p' => $pay, 'state' => 'paid', 'message' => '', 'token' => 'TM-AAAAA-BBBBB-CCCCC-DDDDD', 'plan' => $plan1, 'receiptUrl' => 'https://temailbox.com/pay/return/k'], 'layouts/auth', ['TM-AAAAA-BBBBB-CCCCC-DDDDD', 'Payment received', 'Ada &lt;x&gt;']);
 render('receipt pending', 'buy/receipt', ['title' => 'R', 'wide' => true, 'p' => $pay, 'state' => 'pending', 'message' => 'Waiting', 'token' => null, 'plan' => $plan1, 'receiptUrl' => 'x'], 'layouts/auth', ['Confirming your payment']);
 render('receipt failed', 'buy/receipt', ['title' => 'R', 'wide' => true, 'p' => $pay, 'state' => 'failed', 'message' => 'No', 'token' => null, 'plan' => $plan1, 'receiptUrl' => 'x'], 'layouts/auth', ['Payment not completed', 'TM-261202-ABCDEF123456']);
 $payRow = $pay + ['plan_name' => 'Starter', 'amount_minor' => 1500000, 'currency' => 'NGN', 'status' => 'paid', 'created_at' => $now, 'token_hint' => 'DDDDD', 'token_status' => 'unused', 'refunded_at' => null, 'token_enc' => 'x', 'renews_token_id' => null, 'upgrade_token_id' => null, 'discount_minor' => 0, 'coupon_id' => null, 'emailed_at' => null];
-render('admin payments', 'admin/payments/index', ['title' => 'P', 'rows' => [$payRow], 'status' => '', 'sum' => [['currency' => 'NGN', 'total' => 1500000, 'n' => 1]], 'configured' => true, 'testMode' => true, 'webhook' => 'https://temail.com/api/paystack/webhook', 'currency' => 'NGN'], 'layouts/admin', ['Test mode', 'api/paystack/webhook', '₦15,000', 'Receipt link']);
+render('admin payments', 'admin/payments/index', ['title' => 'P', 'rows' => [$payRow], 'status' => '', 'sum' => [['currency' => 'NGN', 'total' => 1500000, 'n' => 1]], 'configured' => true, 'testMode' => true, 'webhook' => 'https://temailbox.com/api/paystack/webhook', 'currency' => 'NGN'], 'layouts/admin', ['Test mode', 'api/paystack/webhook', '₦15,000', 'Receipt link']);
 render('admin payments (refunded)', 'admin/payments/index', ['title' => 'P', 'rows' => [['status' => 'refunded', 'refunded_at' => $now] + $payRow], 'status' => 'refunded', 'sum' => [], 'configured' => true, 'testMode' => false, 'webhook' => 'x', 'currency' => 'NGN'], 'layouts/admin', ['Refunded']);
 render('admin payments (empty, not configured)', 'admin/payments/index', ['title' => 'P', 'rows' => [], 'status' => '', 'sum' => [], 'configured' => false, 'testMode' => false, 'webhook' => 'x', 'currency' => 'NGN'], 'layouts/admin', ['Paystack is not set up', 'No payments yet']);
 
@@ -400,7 +400,7 @@ render('backup (no zip)', 'settings/backup', ['title' => 'Backup', 'tab' => 'bac
 
 // ---- webhooks
 $hook = ['id' => 1, 'label' => 'CRM', 'url' => 'https://example.com/h', 'events' => 'open,unsubscribe', 'is_active' => 1, 'failures' => 2, 'last_error' => 'Connection refused', 'last_success_at' => null, 'last_status' => null];
-render('webhooks', 'settings/webhooks', ['title' => 'Settings', 'tab' => 'webhooks', 'hooks' => [$hook, ['is_active' => 0, 'last_success_at' => '2026-12-08 10:00:00'] + $hook], 'newSecret' => 'whsec_abc', 'max' => 5], 'layouts/app', ['whsec_abc', 'CRM', 'Email opened, Unsubscribed', 'Connection refused', 'Send test', 'X-Temail-Signature']);
+render('webhooks', 'settings/webhooks', ['title' => 'Settings', 'tab' => 'webhooks', 'hooks' => [$hook, ['is_active' => 0, 'last_success_at' => '2026-12-08 10:00:00'] + $hook], 'newSecret' => 'whsec_abc', 'max' => 5], 'layouts/app', ['whsec_abc', 'CRM', 'Email opened, Unsubscribed', 'Connection refused', 'Send test', 'X-TEmailBox-Signature']);
 render('webhooks (empty)', 'settings/webhooks', ['title' => 'Settings', 'tab' => 'webhooks', 'hooks' => [], 'newSecret' => null, 'max' => 5], 'layouts/app', ['No webhooks yet']);
 \App\Services\Lang::set('de');
 render('webhooks in German', 'settings/webhooks', ['title' => 'Settings', 'tab' => 'webhooks', 'hooks' => [], 'newSecret' => null, 'max' => 5], 'layouts/app', ['Webhook hinzufügen', 'Noch keine Webhooks.']);
@@ -438,13 +438,13 @@ render('buy (choose a length)', 'buy/index', ['title' => 'Buy', 'wide' => true, 
 $qs = [['key' => 'role', 'label' => 'Your <role>', 'type' => 'select', 'required' => true, 'options' => ['Owner', 'Staff']], ['key' => 'city', 'label' => 'City', 'type' => 'text', 'required' => false, 'options' => []]];
 render('form (edit, with questions)', 'forms/form', ['title' => 'F', 'f' => $form, 'id' => 8, 'key' => $form['public_key'], 'groups' => [$group], 'base' => 'https://app.example', 'defs' => $qs], 'layouts/app', ['Your &lt;role&gt;', 'fields[1][label]', 'name=&quot;x_role&quot; required', 'name=&quot;x_city&quot;', 'fields[0][key]']);
 render('public form (questions)', 'public/form', ['title' => 'x', 'f' => $form, 'error' => null, 'old' => ['x_city' => 'La"gos'], 'defs' => $qs], 'layouts/auth', ['name="x_role" required', 'La&quot;gos', '>Owner</option>', 'Your &lt;role&gt;']);
-render('receipt with download', 'buy/receipt', ['title' => 'R', 'wide' => true, 'p' => ['term_days' => 365] + $pay, 'state' => 'paid', 'message' => '', 'token' => 'TM-AAAAA-BBBBB-CCCCC-DDDDD', 'plan' => $plan1, 'receiptUrl' => 'x'], 'layouts/auth', ['Download Temail', 'pay/download/' . str_repeat('a', 32), '1 year', 'public</code> folder']);
+render('receipt with download', 'buy/receipt', ['title' => 'R', 'wide' => true, 'p' => ['term_days' => 365] + $pay, 'state' => 'paid', 'message' => '', 'token' => 'TM-AAAAA-BBBBB-CCCCC-DDDDD', 'plan' => $plan1, 'receiptUrl' => 'x'], 'layouts/auth', ['Download TEmailBox', 'pay/download/' . str_repeat('a', 32), '1 year', 'public</code> folder']);
 $rel = ['id' => 2, 'version' => '1.0.0', 'notes' => 'First <b>', 'size_bytes' => 5242880, 'sha256' => str_repeat('ab', 32), 'is_current' => 1, 'created_at' => '2026-12-17 10:00:00'];
 render('admin releases', 'admin/releases/index', ['title' => 'Releases', 'releases' => [$rel, ['id' => 1, 'version' => '0.9.0', 'is_current' => 0] + $rel], 'maxUpload' => '64M'], 'layouts/admin', ['Buyers get this', 'First &lt;b&gt;', '5.0 MB', 'Make current', 'enctype="multipart/form-data"', '7-day download link']);
-render('admin releases (empty)', 'admin/releases/index', ['title' => 'Releases', 'releases' => [], 'maxUpload' => '2M'], 'layouts/admin', ['cannot download Temail']);
+render('admin releases (empty)', 'admin/releases/index', ['title' => 'Releases', 'releases' => [], 'maxUpload' => '2M'], 'layouts/admin', ['cannot download TEmailBox']);
 
 // ---- Part 33: staff
-$srow = ['id' => 2, 'name' => 'Ife <b>', 'email' => 'ife@temail.com', 'status' => 'active', 'last_login_at' => $now, 'has_2fa' => 1, 'must_change_password' => 1, 'role_id' => 2, 'role_name' => 'Finance', 'is_founder' => 0];
+$srow = ['id' => 2, 'name' => 'Ife <b>', 'email' => 'ife@temailbox.com', 'status' => 'active', 'last_login_at' => $now, 'has_2fa' => 1, 'must_change_password' => 1, 'role_id' => 2, 'role_name' => 'Finance', 'is_founder' => 0];
 $roleRows = [['id' => 1, 'name' => 'Founder', 'permissions' => '["*"]', 'is_founder' => 1, 'members' => 1], ['id' => 2, 'name' => 'Finance', 'permissions' => '["payments","refunds"]', 'is_founder' => 0, 'members' => 1], ['id' => 3, 'name' => 'Empty', 'permissions' => '[]', 'is_founder' => 0, 'members' => 0]];
 $logRows = [['staff_name' => 'Ife <b>', 'action' => 'staff.create', 'detail' => 'x@y.co as Finance', 'created_at' => $now, 'ip_address' => '1.2.3.4']];
 render('staff sign-in', 'admin/auth/login', ['title' => 'Staff sign-in'], 'layouts/auth', ['Staff sign-in', 'action="/admin/login"', 'type="password"']);
@@ -456,7 +456,7 @@ render('admin menu follows the role', 'admin/home', ['title' => 'Overview', 'me'
 $html = View::render('admin/home', ['title' => 'Overview', 'me' => $finance, 'cards' => []], 'layouts/admin');
 if (str_contains($html, 'Staff and roles') || str_contains($html, 'License tokens') || str_contains($html, 'Releases')) { $fail++; echo "  FAIL finance menu shows pages it cannot open\n"; } else { echo "  ok   finance menu hides pages it cannot open\n"; }
 $sref->getProperty('staff')->setValue(null, $staffMe);
-render('staff page', 'admin/staff/index', ['title' => 'Staff', 'me' => $staffMe, 'staff' => [$srow, ['id' => 1, 'role_name' => 'Founder', 'is_founder' => 1, 'has_2fa' => 1, 'must_change_password' => 0, 'status' => 'active', 'last_login_at' => null, 'name' => 'Founder One', 'email' => 'f@temail.com', 'role_id' => 1]], 'roles' => $roleRows, 'perms' => \App\Services\StaffRules::PERMISSIONS, 'recent' => $logRows, 'created' => ['email' => 'ife@temail.com', 'password' => 'abcd1234-efgh5678z']],
+render('staff page', 'admin/staff/index', ['title' => 'Staff', 'me' => $staffMe, 'staff' => [$srow, ['id' => 1, 'role_name' => 'Founder', 'is_founder' => 1, 'has_2fa' => 1, 'must_change_password' => 0, 'status' => 'active', 'last_login_at' => null, 'name' => 'Founder One', 'email' => 'f@temailbox.com', 'role_id' => 1]], 'roles' => $roleRows, 'perms' => \App\Services\StaffRules::PERMISSIONS, 'recent' => $logRows, 'created' => ['email' => 'ife@temailbox.com', 'password' => 'abcd1234-efgh5678z']],
     'layouts/admin', ['Ife &lt;b&gt;', 'Must change password', 'abcd1234-efgh5678z', 'Reset password', 'Reset 2-step', 'This role is locked', 'Everything', 'name="perms[]"', 'value="refunds" id="r2_refunds" checked', 'admin/roles/3/delete', 'New role']);
 render('audit page', 'admin/audit/index', ['title' => 'Log', 'rows' => $logRows, 'staff' => [$srow], 'who' => 0], 'layouts/admin', ['staff.create', 'Ife &lt;b&gt;', '1.2.3.4']);
 render('staff security (needs 2-step)', 'admin/security/index', ['title' => 'S', 's' => ['must_change_password' => 1] + $staffMe, 'on' => false, 'left' => 0, 'secret' => '', 'uri' => '', 'codes' => null], 'layouts/admin', ['Required', 'Set up two-step sign-in', 'Choose your own now', 'admin/security/password']);

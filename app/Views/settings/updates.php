@@ -2,7 +2,7 @@
 require __DIR__ . '/_tabs.php'; $tz = user_tz(); ?>
 <div class="card mb-3"><div class="card-body">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <div><div class="text-body-secondary small"><?= e(t('Installed version')) ?></div><div class="h4 mb-0">Temail <?= e($version) ?></div></div>
+        <div><div class="text-body-secondary small"><?= e(t('Installed version')) ?></div><div class="h4 mb-0">TEmailBox <?= e($version) ?></div></div>
         <?php if ($pending): ?>
             <form method="post" action="<?= e(url('settings/updates/run')) ?>" data-confirm="<?= e(t('Update the database now? Back it up first if you have not.')) ?>"><?= csrf_field() ?>
                 <button class="btn btn-primary"><i class="bi bi-arrow-repeat"></i> <?= e(t('Update database (:n)', ['n' => count($pending)])) ?></button></form>

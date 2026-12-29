@@ -18,8 +18,8 @@ final class BackupRules
             return [[], 'That file is too large (4 MB maximum).'];
         }
         $d = json_decode($json, true);
-        if (!is_array($d) || ($d['format'] ?? '') !== 'temail-templates' || !is_array($d['templates'] ?? null)) {
-            return [[], 'This is not a Temail templates backup. Use the templates.json file from a backup download.'];
+        if (!is_array($d) || !in_array($d['format'] ?? '', ['temailbox-templates', 'temail-templates'], true) || !is_array($d['templates'] ?? null)) {
+            return [[], 'This is not a TEmailBox templates backup. Use the templates.json file from a backup download.'];
         }
         if (count($d['templates']) > self::MAX_TEMPLATES) {
             return [[], 'Too many templates in one file (' . self::MAX_TEMPLATES . ' maximum).'];

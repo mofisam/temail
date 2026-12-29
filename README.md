@@ -1,4 +1,4 @@
-# Temail (working name)
+# TEmailBox (working name)
 
 Bulk email platform: PHP 8.2+, MySQL (mysqli), Bootstrap 5, plain MVC (no framework).
 
@@ -29,7 +29,7 @@ settings (profile, SMTP sending accounts with test email, receiving mailboxes), 
 - **Sending runs from cron, every minute**, otherwise nothing is ever sent:
 
 ```
-* * * * * /usr/bin/php /full/path/to/temail/cron/send_queue.php >> /dev/null 2>&1
+* * * * * /usr/bin/php /full/path/to/temailbox/cron/send_queue.php >> /dev/null 2>&1
 ```
 
 - Throttling per campaign (emails per run, pause between emails) plus per-account hourly/daily limits and the plan's monthly limit.
@@ -43,7 +43,7 @@ settings (profile, SMTP sending accounts with test email, receiving mailboxes), 
 - **Second cron job** (receiving mail). Every 5 minutes is enough; the inbox also has a "Check mail" button:
 
 ```
-*/5 * * * * /usr/bin/php /full/path/to/temail/cron/fetch_mail.php >> /dev/null 2>&1
+*/5 * * * * /usr/bin/php /full/path/to/temailbox/cron/fetch_mail.php >> /dev/null 2>&1
 ```
 
 - Add a mailbox under **Settings → Mailboxes** (IMAP). It is read-only on the server: nothing is deleted or marked read there. The first sync imports the latest 50 messages, later syncs only new ones.
@@ -68,8 +68,8 @@ settings (profile, SMTP sending accounts with test email, receiving mailboxes), 
 - **Third cron job**, and the sender must keep running too, because the sender does the actual delivery:
 
 ```
-*/5 * * * * /usr/bin/php /full/path/to/temail/cron/autoresponders.php >> /dev/null 2>&1
-* * * * * /usr/bin/php /full/path/to/temail/cron/webhooks.php >> /dev/null 2>&1
+*/5 * * * * /usr/bin/php /full/path/to/temailbox/cron/autoresponders.php >> /dev/null 2>&1
+* * * * * /usr/bin/php /full/path/to/temailbox/cron/webhooks.php >> /dev/null 2>&1
 ```
 
 - By default only people who join **after** the autoresponder is created are included; tick "Also start it for people already in the group" when creating it to include everyone. That choice cannot be changed later.
@@ -210,7 +210,7 @@ php tools/make_license_keys.php --write      # existing installs; new installs m
 mysql ... < database/migrations/009_editions.sql   # existing installs only
 php tools/build_editions.php --server=https://your-site.com
 ```
-This writes `dist/temail-hosted.zip` and `dist/temail-selfhosted.zip`. The build **stops** if the customer package would contain vendor code or a secret. Send customers only the self-hosted zip. Rebuild it whenever you release an update.
+This writes `dist/temailbox-hosted.zip` and `dist/temailbox-selfhosted.zip`. The build **stops** if the customer package would contain vendor code or a secret. Send customers only the self-hosted zip. Rebuild it whenever you release an update.
 
 **Never lose or change the private key** (`LICENSE_PRIVATE_KEY` in `.env`; back it up). Changing it locks out every installed customer. Your site must stay reachable at the address you built in; that address is inside every customer package.
 
@@ -244,11 +244,11 @@ It stops token sharing and sharing of the files, because a copy without a valid,
 
 New visual system in `public/assets/css/app.css` (Bootstrap is still the base): Harbour sidebar with grouped navigation, slim top bar, Lagoon/Signal palette, Bricolage Grotesque + Figtree (Google Fonts), automatic dark mode from the system setting, soft status badges, settings sub-navigation, split-screen sign-in pages. The dashboard now shows a 30-day delivery flow (sent → delivered → opened → clicked), a 14-day sending chart, plan usage meters, recent and scheduled campaigns, unread replies and a setup checklist that hides itself when done. No JavaScript behaviour changed.
 
-## Part 13 – Temail name, protecting self-hosted copies, Paystack
+## Part 13 – TEmailBox name, protecting self-hosted copies, Paystack
 
-**Name.** The product is now Temail (tokens start with `TM-`; old `MF-` tokens still work).
+**Name.** The product is now TEmailBox (tokens start with `TM-`; old `MF-` tokens still work).
 
-**What a self-hosting customer can and cannot do.** They own the server, so they can read and edit anything on it. Temail is built so that this gets them very little:
+**What a self-hosting customer can and cannot do.** They own the server, so they can read and edit anything on it. TEmailBox is built so that this gets them very little:
 - *Editing the database does not unlock anything.* The license is an Ed25519-signed answer from your server, stored and re-verified on every request. Plan limits come from that signed answer, not from a table they can edit. Only your server holds the signing key; the customer package holds the public key only.
 - *Editing files is detected.* Each customer package contains `app/integrity.json`, a list of every program file (PHP, JS, CSS, SQL) with its hash, signed by you when you run `tools/build_editions.php`. On every license check the copy re-hashes its files and reports the result to your server. Admin → Installations shows **Intact / Modified / Unverified** per customer, with the changed file names. `.htaccess`, `config/config.php` and uploads are not counted, so normal server tuning is not flagged.
 - *Strict mode* (Admin → Installations): when on, a copy that reports modified files is refused its license at the next check (within hours; it also loses the 3-day grace). Leave it off until you have seen a few real reports.
@@ -258,11 +258,11 @@ New visual system in `public/assets/css/app.css` (Bootstrap is still the base): 
 **Honest limit.** Anyone who controls PHP source can remove checks, including the reporting code. No PHP-only design can stop a skilled person from doing that; it can only make it visible, inconvenient and a breach of your licence terms. To raise the bar substantially, encode the customer package with **ionCube** or **SourceGuardian** after `build_editions.php` (encode `app/` and keep `app/integrity.json` and `app/license_anchor.php` as they are); the check still works on encoded files. Also put a licence agreement in front of every sale, and prefer licensing self-hosted copies by time and domain rather than by monthly email counts, because a copy that sends through its own SMTP can reset its own usage counters.
 
 **Paystack (hosted site only).**
-1. In the `.env` file on temail.com add `PAYSTACK_SECRET_KEY="sk_live_…"` and `PAYSTACK_CURRENCY="NGN"` (use an `sk_test_` key first).
-2. In the Paystack dashboard (Settings → API Keys & Webhooks) set the webhook URL to `https://temail.com/api/paystack/webhook`. Admin → Payments shows the exact address.
+1. In the `.env` file on temailbox.com add `PAYSTACK_SECRET_KEY="sk_live_…"` and `PAYSTACK_CURRENCY="NGN"` (use an `sk_test_` key first).
+2. In the Paystack dashboard (Settings → API Keys & Webhooks) set the webhook URL to `https://temailbox.com/api/paystack/webhook`. Admin → Payments shows the exact address.
 3. Set a **price** on each plan (Admin → Plans). Plans priced 0 are not sold online.
 4. Run the update (Settings → Updates, or `php cron/migrate.php`) to create the new `payments` table.
-5. Customers go to `https://temail.com/buy`, choose a plan and either *hosted* or *my own domain*, and pay on Paystack. The token is created **only after** Paystack's API confirms the payment, with the exact amount and currency stored at checkout. It appears on the receipt page, which stays reachable through a private link. The browser return and the webhook both finish the order, and it can only be finished once.
+5. Customers go to `https://temailbox.com/buy`, choose a plan and either *hosted* or *my own domain*, and pay on Paystack. The token is created **only after** Paystack's API confirms the payment, with the exact amount and currency stored at checkout. It appears on the receipt page, which stays reachable through a private link. The browser return and the webhook both finish the order, and it can only be finished once.
 Not built: refunds (do them in Paystack, then revoke the token in Admin → Tokens), emailing the token (the receipt link is the delivery; Admin → Payments lets you find and resend it), and subscriptions (a plan with a duration is a one-off purchase; renewing is buying again).
 
 ### Where secrets live (`.env`)
@@ -298,7 +298,7 @@ Run `database/migrations/011_team_renewals.sql` when upgrading an existing insta
 ## Part 15 — receipt emails and renewal reminders (hosted/vendor site)
 - Put the vendor mailbox in `.env`: `APP_URL`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_ENCRYPTION`, `MAIL_USER`, `MAIL_PASS`, `MAIL_FROM`, `MAIL_FROM_NAME` (see `.env.example`).
 - After a Paystack payment is confirmed, the buyer gets a receipt email with their private receipt link (the license token itself is only shown on that page, never emailed in clear). Sent once per payment; if sending fails it is retried the next time the receipt page or webhook runs.
-- Add a daily cron on the vendor site: `0 8 * * * php /path/to/temail/cron/renewal_reminders.php`. Customers get one email 14 days before expiry, one at 3 days, and one after it ends (each once per expiry date; a renewal restarts the cycle). Self-hosted customers' emails link to `/renew`.
+- Add a daily cron on the vendor site: `0 8 * * * php /path/to/temailbox/cron/renewal_reminders.php`. Customers get one email 14 days before expiry, one at 3 days, and one after it ends (each once per expiry date; a renewal restarts the cycle). Self-hosted customers' emails link to `/renew`.
 - Upgrade existing installs with `database/migrations/012_notices.sql`. These files are vendor-only and are not shipped in the customer package. The SQL has not been run against a real MySQL server yet.
 
 ## Part 16 — refunds (hosted/vendor site)
@@ -353,7 +353,7 @@ Run `database/migrations/011_team_renewals.sql` when upgrading an existing insta
 
 ## Part 26 — forgot password
 - The sign-in page has **Forgot password?**. The person enters their email and always sees the same answer, whether or not the account exists. If it does, a single-use link valid for 60 minutes is emailed. Only a hash of the link is stored. Limits: 3 links an hour per account and 10 per IP, silently enforced.
-- Who sends the email: on temail.com it uses the vendor mailbox from `.env` (`MAIL_*`); on a self-hosted install it uses the account owner's own SMTP account (team members use their owner's), so a self-hosted install needs one working SMTP account, which it needs anyway. If none exists the link is not sent and the reason is written to the PHP error log.
+- Who sends the email: on temailbox.com it uses the vendor mailbox from `.env` (`MAIL_*`); on a self-hosted install it uses the account owner's own SMTP account (team members use their owner's), so a self-hosted install needs one working SMTP account, which it needs anyway. If none exists the link is not sent and the reason is written to the PHP error log.
 - Setting a new password signs the person out of every device, clears a lock-out, and does **not** switch off two-step sign-in (the authenticator code is still asked at sign-in). It is recorded in Security → Recent sign-ins.
 - Upgrade existing installs with `database/migrations/020_password_resets.sql`. The SQL and the email sending have not been run against a real MySQL/SMTP server yet.
 
@@ -366,7 +366,7 @@ Settings → Backup (owners only) lets an account download its own data: contact
 
 ## Part 29 — Webhooks
 
-Settings → Webhooks (owners only) sends email events (sent, delivered, opened, clicked, soft/hard bounce, complaint, unsubscribed) to up to 5 https addresses the owner chooses. `cron/webhooks.php` runs every minute and reads `email_events` in order, using a per-webhook cursor (`last_event_id`), so each event is sent at least once and in order; a new webhook only receives events from the moment it is created. Each request is JSON with an `X-Temail-Signature: t=…,v1=HMAC_SHA256(secret, t.body)` header; the signing secret is shown once and stored encrypted. A receiver must answer 2xx. Failures retry after 1, 5, 15 and 60 minutes, then every 3 hours, and the webhook turns itself off after 12 in a row. Addresses must be https and public (private/loopback hosts are refused, redirects are not followed). "Send test" sends a sample event immediately. Rules: `app/Services/WebhookRules.php`; sending: `WebhookService.php`; tests: `tests/webhook_test.php`, `tests/schema_test.php` (also new: it fails if `schema.sql` creates a table twice).
+Settings → Webhooks (owners only) sends email events (sent, delivered, opened, clicked, soft/hard bounce, complaint, unsubscribed) to up to 5 https addresses the owner chooses. `cron/webhooks.php` runs every minute and reads `email_events` in order, using a per-webhook cursor (`last_event_id`), so each event is sent at least once and in order; a new webhook only receives events from the moment it is created. Each request is JSON with an `X-TEmailBox-Signature: t=…,v1=HMAC_SHA256(secret, t.body)` header; the signing secret is shown once and stored encrypted. A receiver must answer 2xx. Failures retry after 1, 5, 15 and 60 minutes, then every 3 hours, and the webhook turns itself off after 12 in a row. Addresses must be https and public (private/loopback hosts are refused, redirects are not followed). "Send test" sends a sample event immediately. Rules: `app/Services/WebhookRules.php`; sending: `WebhookService.php`; tests: `tests/webhook_test.php`, `tests/schema_test.php` (also new: it fails if `schema.sql` creates a table twice).
 
 Fixed in this release: `database/schema.sql` created `password_resets` twice, which would have broken a fresh install.
 
@@ -382,7 +382,7 @@ Rules: `ComposeRules.php`, `CalendarRules.php`; tests: `tests/compose_test.php` 
 
 ## Part 31 — Clearer connection tests, and a QR code for two-step sign-in
 
-- **Connection advice.** When Settings → Sending → "Send test" or Settings → Mailboxes → "Test" fails at connecting or logging in, Temail now adds plain-language help under the error (`ConnectionAdvice.php`). Gmail's "Application-specific password required" and "535 Username and Password not accepted" show the app-password steps and the right host/port; Yahoo/AOL and Microsoft 365 get their own short notes.
+- **Connection advice.** When Settings → Sending → "Send test" or Settings → Mailboxes → "Test" fails at connecting or logging in, TEmailBox now adds plain-language help under the error (`ConnectionAdvice.php`). Gmail's "Application-specific password required" and "535 Username and Password not accepted" show the app-password steps and the right host/port; Yahoo/AOL and Microsoft 365 get their own short notes.
 - **Who really answered.** The failed test also looks at the host and port (`ServerProbe.php`): the greeting line and the certificate (name and issuer). It never logs in and sends no password. If you asked for `smtp.gmail.com` and a different server answers (a common shared-hosting redirect), the result says "That is not Google", names the real server, and advises port 587, a host-provided mail server or a sending service, and not ticking "Trust this server's certificate". If it really is Google, it says the connection is fine and the login is the problem. The result is saved with the account so it stays visible after a reload (migration `023_longer_test_results.sql` makes the columns longer).
 - **QR code for the authenticator app.** Settings → Security shows a QR code to scan (`QrCode.php`, a small encoder written in PHP, versions 1–10, levels L/M/Q/H). It is drawn on the server as an inline SVG, so the secret is never sent to a QR website. Typing the key and the "open in my authenticator app" link remain under "Cannot scan?".
 - Tests: `tests/qr_test.php` (structure, and a real decode of 44 symbols with OpenCV when python3 + cv2 exist), `tests/advice_test.php` (advice text, plus live probes against throwaway local TLS servers).
@@ -392,7 +392,7 @@ Rules: `ComposeRules.php`, `CalendarRules.php`; tests: `tests/compose_test.php` 
 - **Different price for a different length.** Admin → Plans keeps the plan's main length and price (for example 30 days) and adds "Other lengths and their prices" (for example 365 days at a lower yearly price; up to 6 extra, migration `024_plan_terms.sql`). The buy page and the renew page show a length picker with the price and the saving against the main price. The price is always taken from the server, never from the browser. The bought length is stored on the payment and the license token, so activation, renewal and refunds use it. The receipt and the admin Payments list show it. Known limit: the upgrade quote still prices the remaining days from the plan's main length.
 - **More inputs on forms.** Sign-up forms get "Extra questions" (short text or choose-one, required or not, up to 10; migration `026_signup_form_fields.sql`). They show on the hosted page and in the copy-paste embed code, and the answers are saved on the contact as custom fields. An existing contact's earlier answers are never overwritten by a stranger filling the form. The contact form's custom-fields box is now rows of name and value with "Add another field".
 - **Company name.** Owners can set a company at sign-up and in Settings → Profile (migration `025_company_name.sql`). Admin → Users has a Company column (team members show the owner's company and "Team of …", owners show their team size) and a filter box.
-- **How a buyer gets the code.** Admin → Releases (hosted edition only, migration `027_releases.sql`): build the customer package with `php tools/build_editions.php --server=https://temail.com`, then upload `temail-selfhosted.zip` with a version number. The upload is refused if it contains admin, payment or license-server code, `.env` or config. The paid receipt page of a self-hosted purchase now shows a Download button and the install steps. The download is tied to the receipt (max 20 downloads), and "Create a 7-day download link" makes a signed link for licenses you grant without payment. Files are kept in `storage/releases` (never shipped, not web-accessible). If the upload fails, raise `upload_max_filesize` and `post_max_size` in php.ini.
+- **How a buyer gets the code.** Admin → Releases (hosted edition only, migration `027_releases.sql`): build the customer package with `php tools/build_editions.php --server=https://temailbox.com`, then upload `temailbox-selfhosted.zip` with a version number. The upload is refused if it contains admin, payment or license-server code, `.env` or config. The paid receipt page of a self-hosted purchase now shows a Download button and the install steps. The download is tied to the receipt (max 20 downloads), and "Create a 7-day download link" makes a signed link for licenses you grant without payment. Files are kept in `storage/releases` (never shipped, not web-accessible). If the upload fails, raise `upload_max_filesize` and `post_max_size` in php.ini.
 - Tests: `plan_terms_test.php`, `signup_fields_test.php`, `release_test.php`, more view tests, and `schema_test.php` now also checks that every column a migration adds is in `schema.sql`.
 
 ## Part 33 — Vendor staff, roles and a separate database
@@ -415,7 +415,7 @@ Your own admins no longer live in the `users` table. They are in `staff`, with r
 
 ## Part 35 — Public contact page and interface languages
 
-- **Contact page** (`/contact`, hosted site only). Anyone can write to you without an account. It has a hidden trap field, a signed timing check, a CSRF token, and limits of 5 messages per IP per hour and 3 per email per day. Messages are kept in Admin → Messages (permission `messages`, given to the Support role by migration 031), where staff can reply by email, close or reopen them. Put `CONTACT_TO="you@temail.com"` in `.env` to also get each new message by email (needs the `MAIL_*` settings). The login, register and reset pages link to it.
+- **Contact page** (`/contact`, hosted site only). Anyone can write to you without an account. It has a hidden trap field, a signed timing check, a CSRF token, and limits of 5 messages per IP per hour and 3 per email per day. Messages are kept in Admin → Messages (permission `messages`, given to the Support role by migration 031), where staff can reply by email, close or reopen them. Put `CONTACT_TO="you@temailbox.com"` in `.env` to also get each new message by email (needs the `MAIL_*` settings). The login, register and reset pages link to it.
 - **Languages.** English, Español, Français, Português, Deutsch, العربية (right-to-left), 中文, हिन्दी, Русский, 日本語 and Kiswahili. The choice order is: the visitor's pick (cookie, and saved on their account when signed in), then the browser language, then the default. A switcher is on the sign-in pages and in the top bar of the app.
 - Text is translated by `t('English text')`; translations live in `app/lang/<code>.php` and a missing one shows English. To add a language: copy a file in `app/lang`, translate the values, and add the code to `Lang::LANGS`. `tests/lang_test.php` checks that every language has the same texts and placeholders.
 - Translated today: the menu, sign-in, register, forgot/reset password, two-step code, the contact page, public sign-up forms, the unsubscribe pages (the pages recipients see) the checkout page (`/buy`), the renew, upgrade and receipt pages, the customer dashboard (including status labels and usage warnings), the Contacts and Groups list pages, the campaign list, campaign form, single-campaign report, the templates pages, the shared email editor, Compose, the inbox pages (list, message, reply), and the contact add/edit form and CSV import, autoresponders, the schedule and the calendar (month and weekday names follow the chosen language everywhere dates are shown), the Settings tabs, Profile, the SMTP and mailbox lists, the SMTP and mailbox add/edit forms, Settings → Security, API, Webhooks, Deliverability, Backup, Setup check and Updates, and the Reports pages (overview and do-not-email list) (the check results themselves still come from the server in English). The fixed success and error messages shown after an action (saved, deleted, password changed and so on) are translated too; messages that carry a name or a number are translated with the detail filled in; the details that come from the server (for example a mail server's error text), are still English. The validation messages (for example “Enter a valid email address”) are translated too. The emails the app sends to customers and buyers (password reset, receipts, renewal reminders, team invitations and the subscription confirmation) are written in the recipient’s language: the account language for reset and reminders, the language of the screen in use for receipts, invitations and confirmations. In the vendor admin, the layout and menu, staff sign-in and code pages, the overview, Customer accounts, Payments, License tokens (list and generate form), Plans, Coupons, Releases, Messages, Activity log and the staff Security page are translated (staff pick a language with the switcher in the top bar); the other vendor admin pages (these are now translated too, apart from the row text the platform status checks produce). Vendor admin controller messages, the License page, the installer and the license activation messages and the error pages are translated as well, the vendor’s own notification emails and the replies you write in Admin → Messages are English for now and are translated the same way, page by page.
@@ -452,7 +452,7 @@ These are rules of thumb. Gmail and Outlook use many more signals, so a good sco
 
 ## Part 40 — Full backup and restore
 
-`php tools/backup.php` makes one `storage/backups/temail-<date>.tar.gz` with a `mysqldump` of the database, `.env`, `config/config.php`, `config/installed.lock` and `storage/uploads`, then keeps the newest 14 (`--keep=N`, `--dir=PATH`). The database password is passed to `mysqldump` through the environment, not the command line. `docs/BACKUP.md` has the cron line and the restore steps. On the vendor site the license private key in `.env` is the most important thing to keep a second copy of: losing it locks out every installed customer copy.
+`php tools/backup.php` makes one `storage/backups/temailbox-<date>.tar.gz` with a `mysqldump` of the database, `.env`, `config/config.php`, `config/installed.lock` and `storage/uploads`, then keeps the newest 14 (`--keep=N`, `--dir=PATH`). The database password is passed to `mysqldump` through the environment, not the command line. `docs/BACKUP.md` has the cron line and the restore steps. On the vendor site the license private key in `.env` is the most important thing to keep a second copy of: losing it locks out every installed customer copy.
 
 The script was tested with a stand-in `mysqldump`; it has not been run against a real MySQL server.
 
@@ -514,3 +514,13 @@ The campaign form no longer has a summary side panel or numbered steps. Name, te
 - New blocks: **Quote, List (bulleted or numbered), Columns (two), Social buttons, Coupon, Video (thumbnail + link), Menu (links)**. Every link and image address is checked by the server like before.
 - New tools: **Layers** list (click to select, drag to re-order), **merge-field buttons** under text fields, Ctrl+D to duplicate, and **Design** options for font, email width, email background and corner radius.
 - 24 new texts translated into 11 languages (1884 per language).
+
+## Part 50: renamed to TEmailBox (a product of TechEmpery)
+- The product is now **TEmailBox**, the vendor site is **temailbox.com**, and the company is **TechEmpery** ("A product of TechEmpery" shows in the page footers). The default app name is TEmailBox; installs that still have the old name saved show the new one.
+- Technical names changed with it: database name in `database/schema.sql` (`temailbox`), package files (`temailbox-hosted.zip`, `temailbox-selfhosted.zip`), backup files, cron lock names, the webhook header (`X-TEmailBox-Signature`), and the folder name inside the packages (`temailbox/`).
+- Old template backups (`temail-templates`) still import.
+- **Before you go live:** set `APP_URL`, `MAIL_FROM` and `CONTACT_TO` in `.env` to temailbox.com; change the Paystack webhook URL to `https://temailbox.com/api/paystack/webhook`; rebuild the packages with `php tools/build_editions.php --server=https://temailbox.com`. Customers on an older build keep working only if their licence server address still answers, so point temail.com's old address to the new one if it was ever used.
+- If you already created a database named `temail`, you do not need to rename it: the name comes from `.env`.
+
+### Part 51: logo
+Logo files are in `public/assets/brand/` (SVG, PNG, favicon). The sidebar, sign-in pages and browser tab now use them. Teal `#0f766e`, navy `#0f2a35`, amber `#f59e0b`; wordmark in Inter Bold (outlined, so no font is needed).

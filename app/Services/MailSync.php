@@ -29,7 +29,7 @@ final class MailSync
     {
         $db = Database::conn();
         $sum = ['mailboxes' => 0, 'stored' => 0, 'bounces' => 0, 'errors' => 0, 'locked' => false];
-        if ((int) $db->value("SELECT GET_LOCK('temail_fetch', 0)") !== 1) {
+        if ((int) $db->value("SELECT GET_LOCK('temailbox_fetch', 0)") !== 1) {
             $sum['locked'] = true;
             return $sum;
         }
@@ -51,7 +51,7 @@ final class MailSync
                 $sum['errors'] += $r['error'] !== null ? 1 : 0;
             }
         } finally {
-            $db->value("SELECT RELEASE_LOCK('temail_fetch')");
+            $db->value("SELECT RELEASE_LOCK('temailbox_fetch')");
         }
         return $sum;
     }

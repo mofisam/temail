@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 // Cron entry point for RECEIVING mail (inbox + bounce reports). Run every 5 minutes:
 //
-//     */5 * * * * /usr/bin/php /full/path/to/temail/cron/fetch_mail.php >> /dev/null 2>&1
+//     */5 * * * * /usr/bin/php /full/path/to/temailbox/cron/fetch_mail.php >> /dev/null 2>&1
 //
 // Optional argument: max seconds per run (default 50). Safe to overlap: only one run works at a time.
 if (PHP_SAPI !== 'cli') {
@@ -19,7 +19,7 @@ use App\Core\Database;
 use App\Services\MailSync;
 
 if (!Config::installed()) {
-    fwrite(STDERR, "Temail is not installed yet.\n");
+    fwrite(STDERR, "TEmailBox is not installed yet.\n");
     exit(1);
 }
 

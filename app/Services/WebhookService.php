@@ -79,9 +79,9 @@ final class WebhookService
         $body = json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         $headers = [
             'Content-Type: application/json',
-            'User-Agent: Temail-Webhooks/1',
-            'X-Temail-Event: ' . $payload['type'],
-            'X-Temail-Signature: ' . WebhookRules::signature($secret, $body, time()),
+            'User-Agent: TEmailBox-Webhooks/1',
+            'X-TEmailBox-Event: ' . $payload['type'],
+            'X-TEmailBox-Signature: ' . WebhookRules::signature($secret, $body, time()),
         ];
         $t = self::$transport;
         if ($t !== null) {

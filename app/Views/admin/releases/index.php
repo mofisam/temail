@@ -1,6 +1,6 @@
 <?php /** @var array $releases @var string $maxUpload */ $link = old('dl_link'); ?>
 <h1 class="h4 mb-1"><?= e(t('Releases')) ?></h1>
-<p class="text-body-secondary"><?= th('The self-hosted package your buyers download. Build it on your computer with :cmd, then upload :file here.', ['cmd' => '<code>php tools/build_editions.php --server=https://temail.com</code>', 'file' => '<code>temail-selfhosted.zip</code>']) ?></p>
+<p class="text-body-secondary"><?= th('The self-hosted package your buyers download. Build it on your computer with :cmd, then upload :file here.', ['cmd' => '<code>php tools/build_editions.php --server=https://temailbox.com</code>', 'file' => '<code>temailbox-selfhosted.zip</code>']) ?></p>
 <?php if ($link): ?>
     <div class="alert alert-success"><div class="fw-semibold mb-1"><?= e(t('Download link (works for 7 days)')) ?></div>
         <input class="form-control font-monospace" readonly onclick="this.select()" value="<?= $link ?>" aria-label="<?= e(t('Download link')) ?>">

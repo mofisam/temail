@@ -102,7 +102,7 @@ final class Env
     /** Write a .env file (mode 0640). @param array<string,string> $vals */
     public static function write(string $file, array $vals, string $header = ''): bool
     {
-        $lines = [$header !== '' ? '# ' . str_replace("\n", "\n# ", $header) : '# Temail secrets. Never commit or share this file.', ''];
+        $lines = [$header !== '' ? '# ' . str_replace("\n", "\n# ", $header) : '# TEmailBox secrets. Never commit or share this file.', ''];
         foreach ($vals as $k => $v) {
             $lines[] = $k . '="' . strtr((string) $v, ['\\' => '\\\\', '"' => '\\"', "\n" => '\\n']) . '"';
         }

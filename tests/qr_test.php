@@ -66,7 +66,7 @@ check('version information is a valid code word naming version 7', ($bits >> 12)
 
 check('same text always gives the same picture', QrCode::matrix('abc', 'Q') === QrCode::matrix('abc', 'Q') && QrCode::matrix('abc', 'Q') !== QrCode::matrix('abd', 'Q'));
 
-$uri = Totp::uri(Totp::newSecret(), 'ada.lovelace@example.com', 'Temail');
+$uri = Totp::uri(Totp::newSecret(), 'ada.lovelace@example.com', 'TEmailBox');
 $svg = QrCode::svg($uri, 200, 'M', 'a <label>');
 check('SVG is self-contained, sized, labelled (and the label is escaped)', str_starts_with($svg, '<svg ') && str_contains($svg, 'width="200"') && str_contains($svg, 'aria-label="a &lt;label&gt;"')
     && !str_contains($svg, '<script') && !str_contains($svg, 'href=') && str_contains($svg, 'fill="#fff"') && str_contains($svg, 'fill="#000"'));

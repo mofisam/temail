@@ -16,19 +16,19 @@ function check(string $name, bool $ok): void
     if (!$ok) { $fail++; }
 }
 
-$p = Env::parse("# comment\n\nDB_HOST=localhost\nDB_PASS=\"p@ss \\\"w#rd\\\" \\\\ x\"\nexport APP_DEBUG=true\nPAYSTACK_SECRET_KEY='sk_test_abc'\nDB_NAME=temail # trailing note\nBROKEN LINE\nDB_USER =root\nEMPTY=\n");
+$p = Env::parse("# comment\n\nDB_HOST=localhost\nDB_PASS=\"p@ss \\\"w#rd\\\" \\\\ x\"\nexport APP_DEBUG=true\nPAYSTACK_SECRET_KEY='sk_test_abc'\nDB_NAME=temailbox # trailing note\nBROKEN LINE\nDB_USER =root\nEMPTY=\n");
 check('plain value', $p['DB_HOST'] === 'localhost');
 check('double quotes keep # and escapes', $p['DB_PASS'] === 'p@ss "w#rd" \\ x');
 check('export prefix', $p['APP_DEBUG'] === 'true');
 check('single quotes', $p['PAYSTACK_SECRET_KEY'] === 'sk_test_abc');
-check('unquoted trailing comment stripped', $p['DB_NAME'] === 'temail');
+check('unquoted trailing comment stripped', $p['DB_NAME'] === 'temailbox');
 check('spaces around = allowed, junk lines skipped', $p['DB_USER'] === 'root' && !isset($p['BROKEN LINE']));
 
 $o = Env::overrides(['DB_PORT' => '3307', 'APP_DEBUG' => 'yes', 'PAYSTACK_SECRET_KEY' => 'sk_live_x', 'DB_HOST' => '', 'UNKNOWN' => 'z']);
 check('overrides: port int, debug bool, empty and unknown ignored', $o === ['debug' => true, 'db.port' => 3307, 'paystack.secret_key' => 'sk_live_x']);
 
 // round trip through a real file, then merged over config
-$f = sys_get_temp_dir() . '/temail_env_' . bin2hex(random_bytes(4));
+$f = sys_get_temp_dir() . '/temailbox_env_' . bin2hex(random_bytes(4));
 $vals = ['APP_KEY' => 'base64:AAAA', 'DB_PASS' => "we\"ird\\pass\nline2", 'PAYSTACK_SECRET_KEY' => 'sk_test_zzzzzzzz'];
 check('write ok', Env::write($f, $vals));
 check('file is not world-readable', (fileperms($f) & 0004) === 0);

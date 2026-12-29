@@ -41,7 +41,7 @@ final class SchemaSplit
                 $out[] = $st . ';';
             }
         }
-        return "-- Temail database schema (self-hosted edition).\n" . implode("\n\n", $out) . "\n";
+        return "-- TEmailBox database schema (self-hosted edition).\n" . implode("\n\n", $out) . "\n";
     }
 
     /** A migration as a customer gets it. Never empty: a file with nothing for them keeps a harmless statement so numbering stays the same. */

@@ -26,7 +26,7 @@ require __DIR__ . '/_tabs.php'; ?>
         <p><?= e(t('Add a second step to your sign-in. Even if someone learns your password, they cannot get in without your phone.')) ?></p>
         <form method="post" action="<?= e(url('settings/security/start')) ?>"><?= csrf_field() ?><button class="btn btn-primary"><?= e(t('Set up two-step sign-in')) ?></button></form>
     <?php else: ?>
-        <?php try { $qr = \App\Services\QrCode::svg($uri, 200, 'M', t('QR code to add Temail to your authenticator app')); } catch (\Throwable $e) { $qr = ''; } ?>
+        <?php try { $qr = \App\Services\QrCode::svg($uri, 200, 'M', t('QR code to add TEmailBox to your authenticator app')); } catch (\Throwable $e) { $qr = ''; } ?>
         <ol class="mb-3">
             <li class="mb-3"><?= e(t('Open an authenticator app (Google Authenticator, Authy, 1Password, Microsoft Authenticator) and')) ?>
                 <?= e($qr !== '' ? t('scan this code with its camera:') : t('add an account with the key below:')) ?>

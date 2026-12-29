@@ -39,7 +39,7 @@ $badge = ['ok' => ['success', t('Pass')], 'warn' => ['warning', t('Improve')], '
 <div class="card mt-3"><div class="card-body small">
     <h2 class="h6"><?= e(t('How to set it up')) ?></h2>
     <ol class="mb-2">
-        <li><?= th('Temail sends through the SMTP service you configured (your host, Gmail/Workspace, Zoho, Brevo, SES …). :bold, so get the SPF and DKIM records from its dashboard (search its help for "authenticate domain" or "DKIM").', ['bold' => '<strong>' . e(t('That service signs and authenticates the mail')) . '</strong>']) ?></li>
+        <li><?= th('TEmailBox sends through the SMTP service you configured (your host, Gmail/Workspace, Zoho, Brevo, SES …). :bold, so get the SPF and DKIM records from its dashboard (search its help for "authenticate domain" or "DKIM").', ['bold' => '<strong>' . e(t('That service signs and authenticates the mail')) . '</strong>']) ?></li>
         <li><?= th('Add them as :bold where your domain\'s DNS is managed (registrar or Cloudflare). DNS changes can take from minutes to a few hours.', ['bold' => '<strong>' . e(t('TXT records')) . '</strong>']) ?></li>
         <li><?= e(t('Send from an address on the domain you authenticated. A free address (gmail.com, yahoo.com) cannot be authenticated by you; use your own domain for bulk mail.')) ?></li>
         <li><?= th('Add a DMARC record, starting gentle: :rec', ['rec' => '<code>_dmarc</code> TXT = <code>v=DMARC1; p=none; rua=mailto:you@yourdomain.com</code>']) ?></li>
@@ -48,7 +48,7 @@ $badge = ['ok' => ['success', t('Pass')], 'warn' => ['warning', t('Improve')], '
     <ul class="mb-0">
         <li><?= e(t('Only email people who agreed to hear from you; use the sign-up forms with confirmation.')) ?></li>
         <li><?= e(t('Start small and grow: a new sending account should begin with a few hundred emails a day, then double over a couple of weeks (set the hourly and daily limits on the SMTP account).')) ?></li>
-        <li><?= e(t('Keep complaints under 0.1%. Temail already adds one-click unsubscribe and removes bounces and unsubscribes automatically; do not re-import people who left.')) ?></li>
+        <li><?= e(t('Keep complaints under 0.1%. TEmailBox already adds one-click unsubscribe and removes bounces and unsubscribes automatically; do not re-import people who left.')) ?></li>
         <li><?= e(t('Avoid all-image emails, URL shorteners and shouting subject lines. Send a test to your own Gmail and Outlook before big sends.')) ?></li>
     </ul>
 </div></div>

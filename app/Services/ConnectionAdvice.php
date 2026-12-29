@@ -55,7 +55,7 @@ final class ConnectionAdvice
         if ($appPassword || ($isGoogle && self::looksLikeLoginFailure($error))) {
             $lines[] = 'Gmail does not accept your normal Google password here. It needs an app password:';
             $lines[] = '1. Turn on 2-Step Verification for the Google account (Google Account → Security).';
-            $lines[] = '2. Open https://myaccount.google.com/apppasswords and create an app password called "Temail". Google shows 16 letters.';
+            $lines[] = '2. Open https://myaccount.google.com/apppasswords and create an app password called "TEmailBox". Google shows 16 letters.';
             $lines[] = '3. Paste those 16 letters, without spaces, as the password here. The user name is your full Gmail address.';
             $lines[] = $kind === 'imap'
                 ? 'Receiving mail: imap.gmail.com, port 993, SSL/TLS.'

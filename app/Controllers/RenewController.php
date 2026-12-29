@@ -22,7 +22,7 @@ use App\Services\PaystackClient;
  */
 final class RenewController extends Controller
 {
-    // ---------------------------------------------------------------- signed-in customer on temail.com
+    // ---------------------------------------------------------------- signed-in customer on temailbox.com
     public function account(): void
     {
         $u = $this->owner();

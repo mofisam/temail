@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 // Cron entry point for the SELF-HOSTED edition: re-confirms the license with the vendor's server. Run every 6 hours:
 //
-//     0 */6 * * * /usr/bin/php /full/path/to/temail/cron/license_check.php >> /dev/null 2>&1
+//     0 */6 * * * /usr/bin/php /full/path/to/temailbox/cron/license_check.php >> /dev/null 2>&1
 //
 // A confirmation stays valid for 3 days, so a short outage of the vendor's server or of this server's internet
 // connection does not stop anything. If the vendor revokes or suspends the license, it stops at the next check.
@@ -21,7 +21,7 @@ use App\Core\Edition;
 use App\Services\RemoteLicense;
 
 if (!Config::installed()) {
-    fwrite(STDERR, "Temail is not installed yet.\n");
+    fwrite(STDERR, "TEmailBox is not installed yet.\n");
     exit(1);
 }
 if (!Edition::selfHosted()) {

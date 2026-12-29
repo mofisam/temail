@@ -6,7 +6,7 @@ require __DIR__ . '/_tabs.php'; ?>
             <div class="alert alert-success">
                 <div class="fw-semibold mb-1"><i class="bi bi-shield-lock"></i> <?= e(t('Signing secret')) ?></div>
                 <code class="user-select-all d-block p-2 bg-body border rounded"><?= e($newSecret) ?></code>
-                <div class="small mt-2"><?= e(t('Save it on your website now. It checks that a request really came from Temail. You will not see it again.')) ?></div>
+                <div class="small mt-2"><?= e(t('Save it on your website now. It checks that a request really came from TEmailBox. You will not see it again.')) ?></div>
             </div>
         <?php endif; ?>
 
@@ -14,7 +14,7 @@ require __DIR__ . '/_tabs.php'; ?>
             <h2 class="h6"><?= e(t('Add a webhook')) ?></h2>
             <form method="post" action="<?= e(url('settings/webhooks')) ?>" class="row g-2"><?= csrf_field() ?>
                 <div class="col-sm-4"><input class="form-control" name="label" maxlength="80" value="<?= e(old('label')) ?>" placeholder="<?= e(t('Name, e.g. CRM')) ?>" required aria-label="<?= e(t('Name')) ?>"></div>
-                <div class="col-sm-8"><input class="form-control" type="url" name="url" maxlength="500" value="<?= e(old('url')) ?>" placeholder="https://example.com/hooks/temail" required aria-label="<?= e(t('Address')) ?>"></div>
+                <div class="col-sm-8"><input class="form-control" type="url" name="url" maxlength="500" value="<?= e(old('url')) ?>" placeholder="https://example.com/hooks/temailbox" required aria-label="<?= e(t('Address')) ?>"></div>
                 <div class="col-12">
                     <div class="small fw-semibold mb-1"><?= e(t('Send me')) ?></div>
                     <?php foreach (\App\Services\WebhookRules::EVENTS as $key => $label): ?>
@@ -78,7 +78,7 @@ require __DIR__ . '/_tabs.php'; ?>
   }
 }</code></pre>
             <p class="mb-1 fw-semibold"><?= e(t('Check the signature')) ?></p>
-            <p><?= th('The :header header looks like :example. Compute :hmac of :data with your signing secret, compare it with :v1, and ignore requests older than 5 minutes.', ['header' => '<code>X-Temail-Signature</code>', 'example' => '<code>t=1765191730,v1=…</code>', 'hmac' => '<code>HMAC-SHA256</code>', 'data' => '<code>t + "." + raw body</code>', 'v1' => '<code>v1</code>']) ?></p>
+            <p><?= th('The :header header looks like :example. Compute :hmac of :data with your signing secret, compare it with :v1, and ignore requests older than 5 minutes.', ['header' => '<code>X-TEmailBox-Signature</code>', 'example' => '<code>t=1765191730,v1=…</code>', 'hmac' => '<code>HMAC-SHA256</code>', 'data' => '<code>t + "." + raw body</code>', 'v1' => '<code>v1</code>']) ?></p>
             <p class="mb-0 text-body-secondary"><?= th('The same event can arrive twice, so use :id to skip repeats. Only https addresses on the public internet are allowed. Needs :cron scheduled every minute.', ['id' => '<code>id</code>', 'cron' => '<code>cron/webhooks.php</code>']) ?></p>
         </div></div>
     </div>

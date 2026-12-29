@@ -37,7 +37,7 @@ final class ServerProbe
                     fwrite($sock, "p1 STARTTLS\r\n");
                     self::untilTagged($sock, 'p1');
                 } else {
-                    fwrite($sock, "EHLO temail-probe\r\n");
+                    fwrite($sock, "EHLO temailbox-probe\r\n");
                     self::untilFinal($sock);
                     fwrite($sock, "STARTTLS\r\n");
                     self::untilFinal($sock);

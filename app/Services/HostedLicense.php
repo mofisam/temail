@@ -124,7 +124,7 @@ final class HostedLicense
             }
             if (($t['edition'] ?? 'hosted') !== 'hosted') {
                 $db->rollback();
-                return [false, t('This token is for a self-hosted installation. Enter it in your own copy of Temail, not here.')];
+                return [false, t('This token is for a self-hosted installation. Enter it in your own copy of TEmailBox, not here.')];
             }
             if ($t['status'] === 'revoked') {
                 $db->rollback();

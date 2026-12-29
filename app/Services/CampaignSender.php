@@ -32,7 +32,7 @@ final class CampaignSender
     {
         $db = Database::conn();
         $sum = ['sent' => 0, 'failed' => 0, 'bounced' => 0, 'skipped' => 0, 'started' => 0, 'completed' => 0, 'locked' => false];
-        if ((int) $db->value("SELECT GET_LOCK('temail_sender', 0)") !== 1) {
+        if ((int) $db->value("SELECT GET_LOCK('temailbox_sender', 0)") !== 1) {
             $sum['locked'] = true;
             return $sum;
         }
@@ -52,7 +52,7 @@ final class CampaignSender
                 self::processCampaign($c, $deadline, $sum);
             }
         } finally {
-            $db->value("SELECT RELEASE_LOCK('temail_sender')");
+            $db->value("SELECT RELEASE_LOCK('temailbox_sender')");
         }
         return $sum;
     }

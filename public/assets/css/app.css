@@ -1,4 +1,4 @@
-/* Temail design system — layered over Bootstrap 5.3 */
+/* TEmailBox design system — layered over Bootstrap 5.3 */
 :root, [data-bs-theme="light"] {
     --mf-lagoon: #0E6B66;
     --mf-lagoon-dark: #0A5450;
@@ -136,6 +136,8 @@ a { text-underline-offset: 2px; }
 .sidebar-brand, .sidebar-brand:hover { color: #fff; }
 .sidebar-brand { display: flex; align-items: center; gap: .6rem; padding: .25rem .6rem 1.1rem; color: #fff; text-decoration: none; font-family: var(--mf-font-head); font-weight: 600; font-size: 1.15rem; }
 .sidebar-brand .logo { width: 30px; height: 30px; border-radius: 8px; background: var(--mf-signal); color: #2A1D05; display: grid; place-items: center; font-size: 1rem; }
+.sidebar-brand .logo:has(img) { background: none; }
+.sidebar-brand .logo img { width: 100%; height: 100%; display: block; }
 .snav-group { font-size: .78rem; color: #7E959C; margin: 1.1rem .7rem .35rem; font-weight: 500; }
 .snav { display: flex; flex-direction: column; gap: 2px; }
 .snav a { display: flex; align-items: center; gap: .65rem; padding: .5rem .7rem; border-radius: 8px; color: #C9D8DC; text-decoration: none; font-weight: 500; position: relative; }

@@ -84,7 +84,7 @@ $cr = (string) file_get_contents(ROOT_PATH . '/app/Services/ContactRules.php');
 preg_match_all("/(?:return \\[null, |return )'((?:[^'\\\\]|\\\\.)+)'(?:, false\\])?;?/", $cr, $cm);
 foreach ($cm[1] as $raw) {
     $msg = str_replace("\\'", "'", $raw);
-    if (preg_match('/^[A-Z][a-z]+ /', $msg) && !str_starts_with($msg, 'Temail') && !str_starts_with($msg, 'Write') && !str_starts_with($msg, 'The reply')) { ck(isset($known[$msg]), "contact message translated: $msg"); }
+    if (preg_match('/^[A-Z][a-z]+ /', $msg) && !str_starts_with($msg, 'TEmailBox') && !str_starts_with($msg, 'Write') && !str_starts_with($msg, 'The reply')) { ck(isset($known[$msg]), "contact message translated: $msg"); }
 }
 $layout = (string) file_get_contents(ROOT_PATH . '/app/Views/layouts/app.php');
 preg_match_all("/\\['([A-Z][A-Za-z ]+)', 'bi-/", $layout, $nm);
@@ -196,7 +196,7 @@ foreach (\App\Controllers\HelpController::STEPS as [$ht, $hx, , $hl]) {
         if (!isset($deCat[$txt])) { echo "FAIL: no translation for '$txt' (help)\n"; $fail++; }
     }
 }
-foreach (['Help', 'Quick guide', 'The steps below take you from a new account to your first campaign.', 'Stuck? Ask the person who gave you access, or contact the company you bought Temail from.'] as $txt) {
+foreach (['Help', 'Quick guide', 'The steps below take you from a new account to your first campaign.', 'Stuck? Ask the person who gave you access, or contact the company you bought TEmailBox from.'] as $txt) {
     if (!isset($deCat[$txt])) { echo "FAIL: no translation for '$txt' (help)\n"; $fail++; }
 }
 

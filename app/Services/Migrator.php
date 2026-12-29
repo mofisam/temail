@@ -145,7 +145,7 @@ final class Migrator
         $db = Database::conn();
         $raw = $db->raw();
         self::ensureTable();
-        $lock = $db->value("SELECT GET_LOCK('temail_migrate', 0)");
+        $lock = $db->value("SELECT GET_LOCK('temailbox_migrate', 0)");
         if ((int) $lock !== 1) {
             $res['error'] = 'Another update is already running. Wait a minute and try again.';
             return $res;
@@ -173,7 +173,7 @@ final class Migrator
                 Setting::set('schema_version', end($files));
             }
         } finally {
-            $db->value("SELECT RELEASE_LOCK('temail_migrate')");
+            $db->value("SELECT RELEASE_LOCK('temailbox_migrate')");
         }
         return $res;
     }

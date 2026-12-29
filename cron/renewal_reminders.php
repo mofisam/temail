@@ -4,7 +4,7 @@ declare(strict_types=1);
 // Cron entry point for the HOSTED (vendor) site: emails customers whose license ends soon (14 days, 3 days) or just ended.
 // Run once a day:
 //
-//     0 8 * * * /usr/bin/php /full/path/to/temail/cron/renewal_reminders.php >> /dev/null 2>&1
+//     0 8 * * * /usr/bin/php /full/path/to/temailbox/cron/renewal_reminders.php >> /dev/null 2>&1
 //
 // Needs MAIL_* and APP_URL in .env. Each reminder is sent once per expiry date; a renewal starts the cycle again.
 if (PHP_SAPI !== 'cli') {
@@ -21,7 +21,7 @@ use App\Services\LicenseNotices;
 use App\Services\VendorMail;
 
 if (!Config::installed()) {
-    fwrite(STDERR, "Temail is not installed yet.\n");
+    fwrite(STDERR, "TEmailBox is not installed yet.\n");
     exit(1);
 }
 if (!is_file(ROOT_PATH . '/app/Services/PaymentService.php')) {

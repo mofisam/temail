@@ -24,7 +24,7 @@ final class BuyController extends Controller
             $lengths[(int) $p['id']] = PlanTerms::options($p, $terms[(int) $p['id']] ?? []);
         }
         $this->view('buy/index', [
-            'title'   => 'Buy Temail',
+            'title'   => 'Buy TEmailBox',
             'wide'    => true,
             'plans'   => $plans,
             'lengths' => $lengths,
@@ -74,7 +74,7 @@ final class BuyController extends Controller
             $p = PaymentService::byKey($key) ?? $p;
         }
         $this->view('buy/receipt', [
-            'title' => 'Your Temail license', 'wide' => true,
+            'title' => 'Your TEmailBox license', 'wide' => true,
             'p' => $p, 'state' => $state, 'message' => $message,
             'token' => $state === 'paid' ? PaymentService::token($p) : null,
             'renewed' => ($p['renews_token_id'] ?? $p['upgrade_token_id']) !== null ? \App\Models\LicenseToken::find((int) ($p['renews_token_id'] ?? $p['upgrade_token_id'])) : null,

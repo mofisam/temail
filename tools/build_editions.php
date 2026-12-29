@@ -5,8 +5,8 @@ declare(strict_types=1);
 //
 //     php tools/build_editions.php --server=https://your-site.com [--out=/path/to/folder]
 //
-//   temail-hosted.zip      your own site (everything, including the license server and vendor admin)
-//   temail-selfhosted.zip  what customers get: no vendor admin, no token or plan code, no license server, no tests;
+//   temailbox-hosted.zip      your own site (everything, including the license server and vendor admin)
+//   temailbox-selfhosted.zip  what customers get: no vendor admin, no token or plan code, no license server, no tests;
 //                             it holds your server address and PUBLIC key only (never the private key)
 //
 // The public key is read from config/config.php ('license.public_key'); make it first with tools/make_license_keys.php.
@@ -98,19 +98,19 @@ use App\Services\SchemaSplit;
 $generatedSql = [];
 
 // ---- hosted package
-$hosted = $out . '/temail-hosted.zip';
+$hosted = $out . '/temailbox-hosted.zip';
 @unlink($hosted);
 $z = new ZipArchive();
 $z->open($hosted, ZipArchive::CREATE);
 foreach ($files as $rel) {
     if (!neverShip($rel)) {
-        $z->addFile($root . '/' . $rel, 'temail/' . $rel);
+        $z->addFile($root . '/' . $rel, 'temailbox/' . $rel);
     }
 }
 $z->close();
 
 // ---- self-hosted package
-$self = $out . '/temail-selfhosted.zip';
+$self = $out . '/temailbox-selfhosted.zip';
 @unlink($self);
 $z = new ZipArchive();
 $z->open($self, ZipArchive::CREATE);
@@ -123,21 +123,21 @@ foreach ($files as $rel) {
         // The customer's database is not the vendor's: no plans, payments, tokens or staff tables.
         $sql = $rel === 'database/schema.sql' ? SchemaSplit::customerSchema((string) file_get_contents($root . '/' . $rel)) : SchemaSplit::customerMigration((string) file_get_contents($root . '/' . $rel));
         $generatedSql[$rel] = $sql;
-        $z->addFromString('temail/' . $rel, $sql);
+        $z->addFromString('temailbox/' . $rel, $sql);
     } else {
-        $z->addFile($root . '/' . $rel, 'temail/' . $rel);
+        $z->addFile($root . '/' . $rel, 'temailbox/' . $rel);
     }
     $n++;
 }
 $editionPhp = "<?php\nreturn 'selfhosted';\n";
-$z->addFromString('temail/app/edition.php', $editionPhp);
+$z->addFromString('temailbox/app/edition.php', $editionPhp);
 // Server address and public key are written into program code, so changing them is a file change the integrity check reports.
 $anchorPhp = "<?php\n// Do not edit: this is where the license is checked. Changing it is reported to the vendor.\nreturn " . var_export(['server' => $server, 'public_key' => $public], true) . ";\n";
-$z->addFromString('temail/app/license_anchor.php', $anchorPhp);
+$z->addFromString('temailbox/app/license_anchor.php', $anchorPhp);
 $licServerPhp = "<?php\n// Where this copy checks its license. Do not edit.\nreturn " . var_export(['server' => $server, 'public_key' => $public], true) . ";\n";
-$z->addFromString('temail/config/license_server.php', $licServerPhp);
-$z->addEmptyDir('temail/storage/logs');
-$z->addEmptyDir('temail/storage/uploads');
+$z->addFromString('temailbox/config/license_server.php', $licServerPhp);
+$z->addEmptyDir('temailbox/storage/logs');
+$z->addEmptyDir('temailbox/storage/uploads');
 
 // Signed list of every program file (see IntegrityService). Built from the exact bytes going into the zip.
 require_once $root . '/app/Services/LicenseSigner.php';
@@ -160,7 +160,7 @@ $hashes['app/license_anchor.php'] = hash('sha256', $anchorPhp);
 $hashes['config/license_server.php'] = hash('sha256', $licServerPhp);
 ksort($hashes);
 $version = (string) (require $root . '/app/version.php');
-$z->addFromString('temail/' . \App\Services\IntegrityService::MANIFEST, \App\Services\IntegrityService::buildManifest($hashes, $version, (string) ($cfg['license']['private_key'] ?? '')));
+$z->addFromString('temailbox/' . \App\Services\IntegrityService::MANIFEST, \App\Services\IntegrityService::buildManifest($hashes, $version, (string) ($cfg['license']['private_key'] ?? '')));
 $z->close();
 
 // ---- safety check: nothing secret or vendor-only may be in the customer package
@@ -175,11 +175,11 @@ $zz = new ZipArchive();
 $zz->open($self);
 for ($i = 0; $i < $zz->numFiles; $i++) {
     $name = (string) $zz->getNameIndex($i);
-    $rel = substr($name, strlen('temail/'));
+    $rel = substr($name, strlen('temailbox/'));
     if (vendorOnly($rel) && !str_ends_with($name, '/')) {
         $bad[] = $name;
     }
-    if (!str_ends_with($name, '/') && $name !== 'temail/config/config.sample.php') {
+    if (!str_ends_with($name, '/') && $name !== 'temailbox/config/config.sample.php') {
         $c = (string) $zz->getFromIndex($i);
         if (str_ends_with($name, '.sql')) {
             foreach (SchemaSplit::VENDOR_TABLES as $t) {

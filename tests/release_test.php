@@ -12,16 +12,16 @@ function check(string $name, bool $ok): void
 use App\Services\ReleaseRules as R;
 
 check('versions', R::validVersion('1.0.0') && R::validVersion('2.10.3-beta1') && !R::validVersion('1.0') && !R::validVersion('v1.0.0') && !R::validVersion('1.0.0; rm'));
-$good = ['temail/app/Services/LicenseService.php', 'temail/public/index.php', 'temail/docs/CUSTOMER_INSTALL.md'];
+$good = ['temailbox/app/Services/LicenseService.php', 'temailbox/public/index.php', 'temailbox/docs/CUSTOMER_INSTALL.md'];
 check('customer package accepted', R::entriesError($good) === null);
-check('hosted package refused', R::entriesError(array_merge($good, ['temail/app/Services/PaymentService.php'])) !== null);
-check('admin code refused', R::entriesError(array_merge($good, ['temail/app/Controllers/Admin/PlanController.php'])) !== null);
-check('.env refused', R::entriesError(array_merge($good, ['temail/.env'])) !== null);
-check('config refused', R::entriesError(array_merge($good, ['temail/config/config.php'])) !== null);
-check('empty storage/logs folder entry is fine, a log file is not', R::entriesError(array_merge($good, ['temail/storage/logs/'])) === null && R::entriesError(array_merge($good, ['temail/storage/logs/app.log'])) !== null);
-check('not a Temail zip refused', R::entriesError(['a.txt']) !== null);
-check('path traversal refused', R::entriesError(array_merge($good, ['temail/../x.php'])) !== null);
-check('file label is safe', R::fileLabel('1.0.0') === 'temail-1.0.0.zip' && R::fileLabel('1.0/../x') === 'temail-1.0..x.zip');
+check('hosted package refused', R::entriesError(array_merge($good, ['temailbox/app/Services/PaymentService.php'])) !== null);
+check('admin code refused', R::entriesError(array_merge($good, ['temailbox/app/Controllers/Admin/PlanController.php'])) !== null);
+check('.env refused', R::entriesError(array_merge($good, ['temailbox/.env'])) !== null);
+check('config refused', R::entriesError(array_merge($good, ['temailbox/config/config.php'])) !== null);
+check('empty storage/logs folder entry is fine, a log file is not', R::entriesError(array_merge($good, ['temailbox/storage/logs/'])) === null && R::entriesError(array_merge($good, ['temailbox/storage/logs/app.log'])) !== null);
+check('not a TEmailBox zip refused', R::entriesError(['a.txt']) !== null);
+check('path traversal refused', R::entriesError(array_merge($good, ['temailbox/../x.php'])) !== null);
+check('file label is safe', R::fileLabel('1.0.0') === 'temailbox-1.0.0.zip' && R::fileLabel('1.0/../x') === 'temailbox-1.0..x.zip');
 $k = 'secret-key';
 $t = R::makeLink(7, 1000, $k);
 check('link verifies', R::verifyLink($t, $k, 1000 + 3600) === 7);

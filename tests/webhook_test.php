@@ -16,7 +16,7 @@ function check(string $name, bool $ok): void
     if (!$ok) { $fail++; }
 }
 
-check('https address is accepted', W::urlError('https://example.com/hooks/temail?x=1') === null);
+check('https address is accepted', W::urlError('https://example.com/hooks/temailbox?x=1') === null);
 check('http, ftp and junk are refused', W::urlError('http://example.com/x') !== null && W::urlError('ftp://example.com') !== null && W::urlError('nonsense') !== null && W::urlError('') !== null);
 check('user:password in address refused', W::urlError('https://bob:pw@example.com/') !== null);
 check('bad port and # part refused', W::urlError('https://example.com:99999/') !== null && W::urlError('https://example.com/#x') !== null);
@@ -56,10 +56,10 @@ WebhookService::$transport = static function (string $url, string $body, array $
 [$st] = WebhookService::post('https://example.com/h', $secret, ['id' => 'evt_9', 'type' => 'open', 'created_at' => 'x', 'data' => []]);
 $sigHeader = '';
 foreach ($seen['headers'] as $h) {
-    if (str_starts_with($h, 'X-Temail-Signature: ')) { $sigHeader = substr($h, 20); }
+    if (str_starts_with($h, 'X-TEmailBox-Signature: ')) { $sigHeader = substr($h, strlen('X-TEmailBox-Signature: ')); }
 }
 check('post sends signed JSON with the event name', $st === 204 && $seen['url'] === 'https://example.com/h' && W::verify($secret, $seen['body'], $sigHeader, time())
-    && in_array('X-Temail-Event: open', $seen['headers'], true) && json_decode($seen['body'], true)['id'] === 'evt_9');
+    && in_array('X-TEmailBox-Event: open', $seen['headers'], true) && json_decode($seen['body'], true)['id'] === 'evt_9');
 
 // The real transport must not reach private addresses or plain http.
 WebhookService::$transport = null;

@@ -141,7 +141,7 @@ final class PaymentService
         }
 
         // One fulfilment at a time per payment (browser return and webhook can arrive together).
-        $lock = 'temail_pay_' . substr(md5($reference), 0, 20);
+        $lock = 'temailbox_pay_' . substr(md5($reference), 0, 20);
         if ((int) $db->value('SELECT GET_LOCK(?, 10)', [$lock]) !== 1) {
             return ['pending', 'Still confirming your payment. Refresh in a moment.'];
         }

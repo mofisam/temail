@@ -25,8 +25,8 @@ check('an expired link does not', !R::usable($row('2026-12-08 11:59:59'), $now))
 check('a used link does not', !R::usable($row('2026-12-08 12:30:00', '2026-12-08 11:00:00'), $now));
 check('no row, no link', !R::usable(null, $now));
 check('limits: 3 per account and 10 per IP an hour', R::mayRequest(2, 9) && !R::mayRequest(3, 0) && !R::mayRequest(0, 10));
-$m = R::mail('Ada <b>', 'https://x.co/reset-password/abc', 'Temail');
-check('email carries the link, the lifetime and escapes the name', str_contains($m['text'], 'https://x.co/reset-password/abc') && str_contains($m['text'], '60 minutes') && str_contains($m['html'], 'Ada &lt;b&gt;') && str_contains($m['subject'], 'Temail'));
+$m = R::mail('Ada <b>', 'https://x.co/reset-password/abc', 'TEmailBox');
+check('email carries the link, the lifetime and escapes the name', str_contains($m['text'], 'https://x.co/reset-password/abc') && str_contains($m['text'], '60 minutes') && str_contains($m['html'], 'Ada &lt;b&gt;') && str_contains($m['subject'], 'TEmailBox'));
 check('email says to ignore it if not requested', str_contains($m['text'], 'ignore this email'));
 echo $fail === 0 ? "\nAll reset tests OK\n" : "\n$fail FAILED\n";
 exit($fail === 0 ? 0 : 1);
