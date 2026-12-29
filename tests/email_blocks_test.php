@@ -54,6 +54,29 @@ $empty = E::clean([['type' => 'image', 'src' => ''], ['type' => 'button', 'label
 check('empty blocks vanish from the email but stay clickable in the preview', !str_contains(E::render($empty, E::DEFAULT_THEME), 'padding:0px 0px 16px 0px') && substr_count(E::render($empty, E::DEFAULT_THEME, true), 'data-bid') === 2);
 check('old designs without spacing fields still open with the old look', E::clean([['type' => 'footer', 'text' => '', 'label' => 'U']])[0][0]['pt'] === 24 && E::clean([['type' => 'divider']])[0][0]['pt'] === 12);
 
+// more blocks
+[$nb, $nt, $ne] = E::clean([
+    ['type' => 'quote', 'text' => "Great <b>service</b>", 'author' => 'Ada'],
+    ['type' => 'list', 'text' => "One\n\nTwo <i>", 'numbered' => true],
+    ['type' => 'columns', 'image1' => 'https://x.com/a.png', 'title1' => 'A', 'text1' => 'Left', 'title2' => 'B', 'text2' => 'Right', 'gap' => 999],
+    ['type' => 'social', 'links' => ['facebook' => 'https://fb.com/x', 'x' => '', 'bogus' => 'https://evil.com']],
+    ['type' => 'coupon', 'code' => 'SAVE20', 'note' => 'Use at checkout'],
+    ['type' => 'video', 'src' => 'https://x.com/t.jpg', 'url' => 'https://youtu.be/abc', 'label' => 'Watch'],
+    ['type' => 'menu', 'text' => "Shop|https://x.com/shop\nBlog|https://x.com/blog\nNo link"],
+], ['font' => 'georgia', 'width' => 9999, 'radius' => -4, 'content' => '#FAFAFA', 'accent' => '#112233']);
+check('new blocks pass cleaning', $ne === null && count($nb) === 7);
+check('theme font, width, corners, content colour', $nt['font'] === 'georgia' && $nt['width'] === 700 && $nt['radius'] === 0 && $nt['content'] === '#fafafa');
+$nh = E::render($nb, $nt);
+check('quote and list escape text', str_contains($nh, 'Great &lt;b&gt;service&lt;/b&gt;') && str_contains($nh, '<ol ') && str_contains($nh, 'Two &lt;i&gt;') && substr_count($nh, '<li ') === 2);
+check('columns put two cells side by side', substr_count($nh, 'width="50%"') === 2 && str_contains($nh, 'Left') && str_contains($nh, 'Right') && str_contains($nb[2]['gap'] === 48 ? 'ok' : '', 'ok'));
+check('social shows only the networks that have a link', str_contains($nh, 'Facebook') && !str_contains($nh, '>X<') && !str_contains($nh, 'evil.com'));
+check('coupon, video and menu', str_contains($nh, 'SAVE20') && str_contains($nh, 'https://youtu.be/abc') && str_contains($nh, '&#9654; Watch') && str_contains($nh, 'Shop</a>') && str_contains($nh, 'No link'));
+check('frame uses the font, width and colour', str_contains($nh, "font-family:Georgia") && str_contains($nh, 'max-width:700px') && str_contains($nh, 'background:#fafafa'));
+check('bad theme font falls back', E::clean([], ['font' => 'comic'])[1]['font'] === 'arial');
+check('a bad link in a menu or social block is refused', E::clean([['type' => 'menu', 'text' => 'X|javascript:alert(1)']])[2] !== null && E::clean([['type' => 'social', 'links' => ['x' => 'javascript:alert(1)']]])[2] !== null && E::clean([['type' => 'columns', 'image1' => 'javascript:x']])[2] !== null);
+check('empty new blocks stay out of the email and show in the preview', E::render(E::clean([['type' => 'coupon'], ['type' => 'list'], ['type' => 'quote']])[0], E::DEFAULT_THEME) !== '' && substr_count(E::render(E::clean([['type' => 'coupon'], ['type' => 'list'], ['type' => 'quote']])[0], E::DEFAULT_THEME, true), 'data-bid') === 3);
+check('the new blocks and theme survive the round trip', (E::extract(E::render($nb, $nt)) ?? [null])[0] === $nb && E::extract(E::render($nb, $nt))[1] === $nt);
+
 // round trip
 $back = E::extract($html);
 check('the design can be opened again from its HTML', $back !== null && $back[0] === $b && $back[1] === $t);

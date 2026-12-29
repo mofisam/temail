@@ -20,7 +20,11 @@ function url(string $path = ''): string
 
 function asset(string $path): string
 {
-    return url('assets/' . ltrim($path, '/'));
+    $path = ltrim($path, '/');
+    // ?v= changes whenever the file changes, so browsers never keep showing an old stylesheet or script after an update
+    $file = ROOT_PATH . '/public/assets/' . $path;
+    $v = is_file($file) ? '?v=' . filemtime($file) . filesize($file) : '';
+    return url('assets/' . $path) . $v;
 }
 
 function csrf_field(): string

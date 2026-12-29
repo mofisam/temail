@@ -197,7 +197,8 @@
             var spRun = function () { spSum.textContent = (spSum.getAttribute('data-fmt') || '').replace(':batch', spB.value).replace(':delay', spD.value); };
             spB.addEventListener('input', spRun); spD.addEventListener('input', spRun); spRun();
         }
-        var q = function (n) { return f.querySelector('[data-sum="' + n + '"]'); };
+        var dummy = document.createElement('span');
+        var q = function (n) { return f.querySelector('[data-sum="' + n + '"]') || dummy; };
         var subj = f.querySelector('#subject');
         var smtp = f.querySelector('#smtp_account_id');
         var when = f.querySelector('#scheduled_local');

@@ -11,32 +11,51 @@ namespace App\Services;
 final class EmailBlocks
 {
     public const MAX_BLOCKS = 60;
-    public const TYPES = ['heading', 'text', 'image', 'button', 'divider', 'spacer', 'footer'];
+    public const TYPES = ['heading', 'text', 'image', 'button', 'divider', 'spacer', 'footer', 'quote', 'list', 'columns', 'social', 'coupon', 'video', 'menu'];
+
+    /** social networks the "social" block knows (key => label, colour) */
+    public const NETWORKS = [
+        'facebook' => ['Facebook', '#1877f2'], 'x' => ['X', '#111111'], 'instagram' => ['Instagram', '#c13584'], 'linkedin' => ['LinkedIn', '#0a66c2'],
+        'youtube' => ['YouTube', '#e00000'], 'tiktok' => ['TikTok', '#222222'], 'whatsapp' => ['WhatsApp', '#1fa855'], 'website' => ['Website', '#555555'],
+    ];
+
+    /** fonts an email can rely on (key => CSS stack) */
+    public const FONTS = [
+        'arial' => 'Arial,Helvetica,sans-serif', 'verdana' => 'Verdana,Geneva,sans-serif', 'tahoma' => 'Tahoma,Geneva,sans-serif',
+        'trebuchet' => '\'Trebuchet MS\',Helvetica,sans-serif', 'georgia' => 'Georgia,\'Times New Roman\',serif', 'times' => '\'Times New Roman\',Times,serif',
+        'courier' => '\'Courier New\',Courier,monospace',
+    ];
     private const MARK = '<!--tm-blocks:';
 
     /** top, right, bottom, left (px) a new block starts with */
     public const DEFAULT_PAD = [
         'heading' => [0, 0, 16, 0], 'text' => [0, 0, 16, 0], 'image' => [0, 0, 16, 0], 'button' => [0, 0, 16, 0],
         'divider' => [12, 0, 12, 0], 'spacer' => [0, 0, 0, 0], 'footer' => [24, 0, 0, 0],
+        'quote' => [0, 0, 16, 0], 'list' => [0, 0, 16, 0], 'columns' => [0, 0, 16, 0], 'social' => [0, 0, 16, 0], 'coupon' => [0, 0, 16, 0], 'video' => [0, 0, 16, 0], 'menu' => [0, 0, 16, 0],
     ];
 
-    public const DEFAULT_THEME = ['accent' => '#2f5bea', 'background' => '#f3f4f6'];
+    public const DEFAULT_THEME = ['accent' => '#2f5bea', 'background' => '#f3f4f6', 'content' => '#ffffff', 'font' => 'arial', 'width' => 600, 'radius' => 8];
 
     /**
      * Clean untrusted input. Unknown types and fields are dropped; every value is cut to length.
      * @param mixed $blocks decoded JSON
      * @param mixed $theme  decoded JSON
-     * @return array{0:list<array<string,mixed>>,1:array{accent:string,background:string},2:?string} [blocks, theme, error]
+     * @return array{0:list<array<string,mixed>>,1:array<string,mixed>,2:?string} [blocks, theme, error]
      */
     public static function clean(mixed $blocks, mixed $theme = null): array
     {
         $t = self::DEFAULT_THEME;
         if (is_array($theme)) {
-            foreach (['accent', 'background'] as $k) {
+            foreach (['accent', 'background', 'content'] as $k) {
                 if (isset($theme[$k]) && is_string($theme[$k]) && preg_match('/^#[0-9a-fA-F]{6}$/', $theme[$k])) {
                     $t[$k] = strtolower($theme[$k]);
                 }
             }
+        }
+        if (is_array($theme)) {
+            if (isset($theme['font']) && is_string($theme['font']) && isset(self::FONTS[$theme['font']])) { $t['font'] = $theme['font']; }
+            if (isset($theme['width']) && is_numeric($theme['width'])) { $t['width'] = max(480, min(700, (int) $theme['width'])); }
+            if (isset($theme['radius']) && is_numeric($theme['radius'])) { $t['radius'] = max(0, min(24, (int) $theme['radius'])); }
         }
         if (!is_array($blocks) || !array_is_list($blocks)) {
             return [[], $t, 'The design is not valid.'];
@@ -82,6 +101,54 @@ final class EmailBlocks
                 case 'footer':
                     $out[] = ['type' => 'footer', 'text' => $s('text', 500), 'label' => $s('label', 60) ?: 'Unsubscribe', 'size' => $int('size', 10, 18, 12)] + $common;
                     break;
+                case 'quote':
+                    $out[] = ['type' => 'quote', 'text' => $s('text', 600), 'author' => $s('author', 100), 'size' => $int('size', 12, 32, 18), 'color' => $hex('color'), 'align' => $align] + $common;
+                    break;
+                case 'list':
+                    $out[] = ['type' => 'list', 'text' => mb_substr(str_replace("\r", '', (string) ($b['text'] ?? '')), 0, 2000), 'numbered' => !empty($b['numbered']), 'size' => $int('size', 11, 28, 16), 'color' => $hex('color')] + $common;
+                    break;
+                case 'columns':
+                    $col = [];
+                    foreach ([1, 2] as $n) {
+                        $img = $s('image' . $n, 500);
+                        if ($img !== '' && !self::urlOk($img, false)) { return [[], $t, 'The image address must start with https:// (or http://).']; }
+                        $col['image' . $n] = $img;
+                        $col['title' . $n] = $s('title' . $n, 120);
+                        $col['text' . $n] = mb_substr(str_replace("\r", '', (string) ($b['text' . $n] ?? '')), 0, 1500);
+                    }
+                    $out[] = ['type' => 'columns', 'gap' => $int('gap', 0, 48, 20), 'size' => $int('size', 11, 24, 15), 'color' => $hex('color'), 'align' => $align] + $col + $common;
+                    break;
+                case 'social':
+                    $links = [];
+                    foreach (self::NETWORKS as $k => $_) {
+                        $u = isset($b['links'][$k]) && is_string($b['links'][$k]) ? mb_substr(trim($b['links'][$k]), 0, 500) : '';
+                        if ($u !== '' && !self::urlOk($u, false)) { return [[], $t, 'A link must start with https://, http://, mailto: or be a merge tag.']; }
+                        $links[$k] = $u;
+                    }
+                    $out[] = ['type' => 'social', 'links' => $links, 'mono' => !empty($b['mono']), 'radius' => $int('radius', 0, 40, 6), 'align' => $align] + $common;
+                    break;
+                case 'coupon':
+                    $out[] = ['type' => 'coupon', 'code' => $s('code', 40), 'note' => $s('note', 200), 'color' => $hex('color'), 'align' => $align] + $common;
+                    break;
+                case 'video':
+                    $src = $s('src', 500);
+                    $url = $s('url', 500);
+                    if ($src !== '' && !self::urlOk($src, false)) { return [[], $t, 'The image address must start with https:// (or http://).']; }
+                    if ($url !== '' && !self::urlOk($url, true)) { return [[], $t, 'A link must start with https://, http://, mailto: or be a merge tag.']; }
+                    $out[] = ['type' => 'video', 'src' => $src, 'url' => $url, 'label' => $s('label', 80), 'radius' => $int('radius', 0, 40, 8), 'align' => 'center'] + $common;
+                    break;
+                case 'menu':
+                    $lines = [];
+                    foreach (preg_split('/\n/', str_replace("\r", '', (string) ($b['text'] ?? ''))) ?: [] as $ln) {
+                        $ln = trim($ln);
+                        if ($ln === '') { continue; }
+                        $parts = array_map('trim', explode('|', $ln, 2));
+                        if (count($parts) === 2 && $parts[1] !== '' && !self::urlOk($parts[1], true)) { return [[], $t, 'A link must start with https://, http://, mailto: or be a merge tag.']; }
+                        $lines[] = mb_substr($parts[0], 0, 60) . '|' . ($parts[1] ?? '');
+                        if (count($lines) >= 8) { break; }
+                    }
+                    $out[] = ['type' => 'menu', 'text' => implode("\n", $lines), 'size' => $int('size', 11, 20, 14), 'color' => $hex('color'), 'align' => $align] + $common;
+                    break;
                 default:
                     $out[] = ['type' => 'divider', 'color' => $hex('color')] + $common;
             }
@@ -117,7 +184,7 @@ final class EmailBlocks
 
     /**
      * @param list<array<string,mixed>> $blocks already cleaned
-     * @param array{accent:string,background:string} $theme
+     * @param array<string,mixed> $theme
      * @param bool $editor true = the preview shown inside the builder (blocks are tagged so they can be clicked, empty
      *                     blocks get a visible placeholder). Never used for the HTML that is saved or sent.
      */
@@ -165,6 +232,73 @@ final class EmailBlocks
                     $h = (int) $b['height'];
                     $inner = '<div style="height:' . $h . 'px;line-height:' . $h . 'px;">&nbsp;</div>';
                     break;
+                case 'quote':
+                    if ($b['text'] === '') { if ($editor) { $inner = '<div style="height:60px;background:#e5e7eb;border-radius:6px;"></div>'; } break; }
+                    $c = $b['color'] !== '' ? $b['color'] : $accent;
+                    $inner = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="border-left:4px solid ' . $c . ';padding:4px 0 4px 16px;"><p style="margin:0;font-size:' . (int) $b['size'] . 'px;line-height:1.5;font-style:italic;color:#333333;text-align:' . $a . ';">' . nl2br(self::esc($b['text']), false) . '</p>'
+                        . ($b['author'] !== '' ? '<p style="margin:6px 0 0;font-size:13px;color:#6b7280;text-align:' . $a . ';">&mdash; ' . self::esc($b['author']) . '</p>' : '') . '</td></tr></table>';
+                    break;
+                case 'list':
+                    $items = array_values(array_filter(array_map('trim', explode("\n", $b['text'])), static fn($x) => $x !== ''));
+                    if (!$items) { if ($editor) { $inner = '<div style="height:60px;background:#e5e7eb;border-radius:6px;"></div>'; } break; }
+                    $c = $b['color'] !== '' ? $b['color'] : '#222222';
+                    $tag = $b['numbered'] ? 'ol' : 'ul';
+                    $inner = '<' . $tag . ' style="margin:0;padding:0 0 0 22px;font-size:' . (int) $b['size'] . 'px;line-height:1.6;color:' . $c . ';">';
+                    foreach ($items as $it) { $inner .= '<li style="margin:0 0 4px;">' . self::esc($it) . '</li>'; }
+                    $inner .= '</' . $tag . '>';
+                    break;
+                case 'columns':
+                    $c = $b['color'] !== '' ? $b['color'] : '#222222';
+                    $cells = '';
+                    $any = false;
+                    foreach ([1, 2] as $n) {
+                        $cell = '';
+                        if ($b['image' . $n] !== '') { $cell .= '<img src="' . self::esc($b['image' . $n]) . '" alt="" width="260" style="display:block;width:100%;max-width:100%;height:auto;border:0;margin:0 0 10px;border-radius:6px;">'; }
+                        if ($b['title' . $n] !== '') { $cell .= '<p style="margin:0 0 6px;font-size:' . ((int) $b['size'] + 3) . 'px;font-weight:bold;line-height:1.3;color:' . $c . ';text-align:' . $a . ';">' . self::esc($b['title' . $n]) . '</p>'; }
+                        if ($b['text' . $n] !== '') { $cell .= '<p style="margin:0;font-size:' . (int) $b['size'] . 'px;line-height:1.55;color:' . $c . ';text-align:' . $a . ';">' . nl2br(self::esc($b['text' . $n]), false) . '</p>'; }
+                        $any = $any || $cell !== '';
+                        $half = (int) floor((int) $b['gap'] / 2);
+                        $pad = $n === 1 ? '0 ' . $half . 'px 0 0' : '0 0 0 ' . $half . 'px';
+                        $cells .= '<td width="50%" valign="top" style="width:50%;padding:' . $pad . ';">' . $cell . '</td>';
+                    }
+                    if ($any || $editor) { $inner = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>' . $cells . '</tr></table>' . ($any ? '' : ''); }
+                    if (!$any && $editor) { $inner = '<div style="height:90px;background:#e5e7eb;border-radius:6px;"></div>'; }
+                    break;
+                case 'social':
+                    $parts = '';
+                    foreach (self::NETWORKS as $k => [$label, $col]) {
+                        if (($b['links'][$k] ?? '') === '') { continue; }
+                        $bg = $b['mono'] ? '#374151' : $col;
+                        $parts .= '<a href="' . self::esc($b['links'][$k]) . '" style="display:inline-block;margin:0 4px 6px 0;padding:7px 14px;background:' . $bg . ';color:#ffffff;text-decoration:none;font-size:13px;font-weight:bold;border-radius:' . (int) $b['radius'] . 'px;">' . self::esc($label) . '</a>';
+                    }
+                    if ($parts !== '') { $inner = '<div style="text-align:' . $a . ';">' . $parts . '</div>'; }
+                    elseif ($editor) { $inner = '<div style="height:40px;background:#e5e7eb;border-radius:6px;"></div>'; }
+                    break;
+                case 'coupon':
+                    if ($b['code'] === '') { if ($editor) { $inner = '<div style="height:80px;background:#e5e7eb;border-radius:6px;"></div>'; } break; }
+                    $c = $b['color'] !== '' ? $b['color'] : $accent;
+                    $inner = '<div style="text-align:' . $a . ';"><div style="display:inline-block;border:2px dashed ' . $c . ';border-radius:8px;padding:14px 28px;text-align:center;">'
+                        . ($b['note'] !== '' ? '<div style="font-size:13px;color:#6b7280;margin:0 0 4px;">' . self::esc($b['note']) . '</div>' : '')
+                        . '<div style="font-family:\'Courier New\',Courier,monospace;font-size:26px;font-weight:bold;letter-spacing:3px;color:' . $c . ';">' . self::esc($b['code']) . '</div></div></div>';
+                    break;
+                case 'video':
+                    if ($b['src'] === '') { if ($editor) { $inner = '<div style="height:160px;background:#111827;border-radius:6px;"></div>'; } break; }
+                    $img = '<img src="' . self::esc($b['src']) . '" alt="' . self::esc($b['label']) . '" width="536" style="display:block;width:100%;max-width:100%;height:auto;border:0;border-radius:' . (int) $b['radius'] . 'px;">';
+                    $lbl = $b['label'] !== '' ? '<p style="margin:8px 0 0;font-size:14px;text-align:center;"><a href="' . self::esc($b['url']) . '" style="color:' . $accent . ';font-weight:bold;text-decoration:none;">&#9654; ' . self::esc($b['label']) . '</a></p>' : '';
+                    $inner = ($b['url'] !== '' ? '<a href="' . self::esc($b['url']) . '">' . $img . '</a>' : $img) . ($b['url'] !== '' ? $lbl : '');
+                    break;
+                case 'menu':
+                    $c = $b['color'] !== '' ? $b['color'] : $accent;
+                    $links = [];
+                    foreach (explode("\n", $b['text']) as $ln) {
+                        if ($ln === '') { continue; }
+                        [$lab, $u] = array_pad(explode('|', $ln, 2), 2, '');
+                        if ($lab === '') { continue; }
+                        $links[] = $u !== '' ? '<a href="' . self::esc($u) . '" style="color:' . $c . ';text-decoration:none;font-weight:bold;">' . self::esc($lab) . '</a>' : self::esc($lab);
+                    }
+                    if ($links) { $inner = '<p style="margin:0;font-size:' . (int) $b['size'] . 'px;line-height:1.6;text-align:' . $a . ';">' . implode('&nbsp;&nbsp;|&nbsp;&nbsp;', $links) . '</p>'; }
+                    elseif ($editor) { $inner = '<div style="height:30px;background:#e5e7eb;border-radius:6px;"></div>'; }
+                    break;
                 case 'footer':
                     if ($b['text'] !== '') {
                         $inner .= '<p style="margin:0 0 4px;font-size:' . (int) $b['size'] . 'px;line-height:1.5;color:#6b7280;text-align:center;">' . nl2br(self::esc($b['text']), false) . '</p>';
@@ -182,14 +316,14 @@ final class EmailBlocks
         $marker = self::MARK . base64_encode((string) json_encode(['b' => $blocks, 't' => $theme], JSON_UNESCAPED_UNICODE)) . "-->\n";
         return $marker
             . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:' . $theme['background'] . ";\"><tr><td align=\"center\" style=\"padding:24px 12px;\">\n"
-            . '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:8px;"><tr><td style="padding:32px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#222222;">' . "\n"
+            . '<table role="presentation" width="' . (int) $theme['width'] . '" cellpadding="0" cellspacing="0" style="width:100%;max-width:' . (int) $theme['width'] . 'px;background:' . $theme['content'] . ';border-radius:' . (int) $theme['radius'] . 'px;"><tr><td style="padding:32px;font-family:' . self::FONTS[$theme['font']] . ';font-size:16px;line-height:1.6;color:#222222;">' . "\n"
             . $body
             . "</td></tr></table>\n</td></tr></table>\n";
     }
 
     /**
      * Find the blocks a design was made from.
-     * @return ?array{0:list<array<string,mixed>>,1:array{accent:string,background:string}} null when this HTML was not made by the builder
+     * @return ?array{0:list<array<string,mixed>>,1:array<string,mixed>} null when this HTML was not made by the builder
      */
     public static function extract(string $html): ?array
     {

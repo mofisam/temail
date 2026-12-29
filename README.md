@@ -505,3 +505,12 @@ The Templates page shows a live miniature of every email on its card (a sandboxe
 
 ### Part 48b: campaign form layout
 The campaign form no longer has a summary side panel or numbered steps. Name, template and subject are grouped behind an **Edit details** button (the page shows the name and subject as one line). **Who receives it**, **Sending** and **When** are three compact rows, each with a one-line summary and a **Change** button that opens a pop-up. A field that fails validation inside a hidden panel or pop-up opens it automatically. The Save bar stays at the bottom.
+
+### Part 48c: stylesheet cache
+`asset()` now adds `?v=<file time and size>`, so after an update the browser loads the new CSS/JS instead of an old cached copy (an old cached `app.css` made the new campaign form and builder look unstyled).
+
+### Part 49: more builder blocks and tools; campaign details back as before
+- The campaign form shows name, template and subject normally again (no hidden panel). Who receives it / Sending / When stay as rows with pop-ups.
+- New blocks: **Quote, List (bulleted or numbered), Columns (two), Social buttons, Coupon, Video (thumbnail + link), Menu (links)**. Every link and image address is checked by the server like before.
+- New tools: **Layers** list (click to select, drag to re-order), **merge-field buttons** under text fields, Ctrl+D to duplicate, and **Design** options for font, email width, email background and corner radius.
+- 24 new texts translated into 11 languages (1884 per language).

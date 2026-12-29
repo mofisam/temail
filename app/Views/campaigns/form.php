@@ -29,12 +29,8 @@ $textValue = $v('text_body');
     <?= csrf_field() ?>
 
     <div class="card mb-3">
-        <div class="cp-row cp-row-head">
-            <span class="cp-row-icon"><i class="bi bi-envelope-paper"></i></span>
-            <div class="cp-row-text"><div class="cp-row-title" data-sum="name">—</div><div class="cp-row-sum" data-sum="subject">—</div></div>
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-toggle="#cp-details" aria-expanded="false" aria-controls="cp-details"><i class="bi bi-pencil"></i> <?= e(t('Edit details')) ?></button>
-        </div>
-        <div class="cp-details" id="cp-details" data-collapsible hidden><div class="row g-3">
+        <div class="card-body">
+        <div class="row g-3">
             <div class="col-md-6"><label class="form-label" for="name"><?= e(t('Campaign name')) ?> <span class="text-body-secondary small"><?= e(t('(only you see this)')) ?></span></label>
                 <input class="form-control" id="name" name="name" value="<?= $v('name') ?>" required maxlength="150"></div>
             <div class="col-md-6"><label class="form-label" for="template_id"><?= e(t('Start from a template')) ?></label>
@@ -59,20 +55,20 @@ $textValue = $v('text_body');
         <?php require __DIR__ . '/../partials/editor.php'; ?>
     </div></div>
 
-    <div class="card cp-rows mb-3">
-        <div class="cp-row">
+    <div class="card cp-rows mb-3 list-group-flush">
+        <div class="cp-row d-flex align-items-center gap-3 p-3">
             <span class="cp-row-icon"><i class="bi bi-people"></i></span>
-            <div class="cp-row-text"><div class="cp-row-title"><?= e(trim(substr(t('2. Who receives it'), 2))) ?></div><div class="cp-row-sum"><span data-sum="count">—</span> <span class="text-body-secondary" data-sum="groups"></span></div></div>
+            <div class="cp-row-text flex-grow-1"><div class="cp-row-title"><?= e(trim(substr(t('2. Who receives it'), 2))) ?></div><div class="cp-row-sum"><span data-sum="count">—</span> <span class="text-body-secondary" data-sum="groups"></span></div></div>
             <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#cp-modal-who"><?= e(t('Change')) ?></button>
         </div>
-        <div class="cp-row">
+        <div class="cp-row d-flex align-items-center gap-3 p-3">
             <span class="cp-row-icon"><i class="bi bi-send"></i></span>
-            <div class="cp-row-text"><div class="cp-row-title"><?= e(trim(substr(t('3. Sending'), 2))) ?></div><div class="cp-row-sum"><span data-sum="smtp">—</span> · <span data-speed-summary data-fmt="<?= e(t(':batch emails per run, :delay s pause between emails')) ?>"></span></div></div>
+            <div class="cp-row-text flex-grow-1"><div class="cp-row-title"><?= e(trim(substr(t('3. Sending'), 2))) ?></div><div class="cp-row-sum"><span data-sum="smtp">—</span> · <span data-speed-summary data-fmt="<?= e(t(':batch emails per run, :delay s pause between emails')) ?>"></span></div></div>
             <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#cp-modal-send"><?= e(t('Change')) ?></button>
         </div>
-        <div class="cp-row">
+        <div class="cp-row d-flex align-items-center gap-3 p-3">
             <span class="cp-row-icon"><i class="bi bi-clock"></i></span>
-            <div class="cp-row-text"><div class="cp-row-title"><?= e(trim(substr(t('4. When'), 2))) ?></div><div class="cp-row-sum"><span data-sum="when">—</span></div></div>
+            <div class="cp-row-text flex-grow-1"><div class="cp-row-title"><?= e(trim(substr(t('4. When'), 2))) ?></div><div class="cp-row-sum"><span data-sum="when">—</span></div></div>
             <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#cp-modal-when"><?= e(t('Change')) ?></button>
         </div>
     </div>

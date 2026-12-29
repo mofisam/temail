@@ -28,9 +28,16 @@ $tagButtons = \App\Services\MergeTags::BUILT_IN;
     "replace" => t('Replace the HTML with a new design made from blocks? Your current HTML will be lost.'),
     "discard" => t('You changed the HTML by hand. Going back to blocks will discard those changes. Continue?'),
     "unsubscribe" => t('Unsubscribe'),
+    "quote" => t('Quote'), "list" => t('List'), "columns" => t('Columns'), "social" => t('Social'), "coupon" => t('Coupon'), "video" => t('Video'), "menu" => t('Menu'),
+    "layers" => t('Layers'), "author" => t('Author'), "numbered" => t('Numbered list'), "items" => t('One item per line'),
+    "col1" => t('Column 1'), "col2" => t('Column 2'), "title" => t('Title'), "gap" => t('Space between columns (px)'),
+    "code" => t('Coupon code'), "short_note" => t('Short note'), "video_src" => t('Video thumbnail address (https://…)'), "video_link" => t('Video link'), "caption" => t('Caption'),
+    "menu_items" => t('One link per line, like: Text|https://…'), "mono" => t('Same colour for all buttons'),
+    "font" => t('Font'), "email_width" => t('Email width (px)'), "content_bg" => t('Email background'),
+    "divider_hint" => t('A thin line. Use Style to change its colour and Spacing to change the space around it.'),
 ]; ?>
 
-<div data-editor data-builder-text="<?= e(json_encode($builderText, JSON_UNESCAPED_UNICODE)) ?>" data-builder-url="<?= e(url('builder')) ?>" data-sample="<?= e(json_encode($sample)) ?>">
+<div data-editor data-builder-text="<?= e(json_encode($builderText, JSON_UNESCAPED_UNICODE)) ?>" data-builder-url="<?= e(url('builder')) ?>" data-merge-tags="<?= e(json_encode(array_map(null, array_keys($tagButtons), array_values($tagButtons)), JSON_UNESCAPED_UNICODE)) ?>" data-sample="<?= e(json_encode($sample)) ?>">
     <div class="d-flex flex-wrap align-items-center gap-1 mb-2">
         <span class="small text-body-secondary me-1"><?= e(t('Insert:')) ?></span>
         <?php foreach ($tagButtons as $tag => $label): ?>
